@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { KeyloClient } from './client'
-import { dashboardMetricsSchema, type DashboardRange } from './dashboard-contracts'
+import {
+  dashboardMetricsSchema,
+  platformDashboardMetricsSchema,
+  type DashboardRange,
+} from './dashboard-contracts'
 import { located, scenario, specification } from './openapi-pairing'
 
 const day = 86_400_000
@@ -34,6 +38,65 @@ function metrics(range: DashboardRange = '7d') {
   }
 }
 
+function platformMetrics(range: DashboardRange = '7d') {
+  const { organization_id: _org, ...data } = metrics(range)
+  const current = { ...counts, system: 0 }
+  return {
+    ...data,
+    scope: 'platform',
+    current,
+    buckets: data.buckets.map((bucket, index) => ({
+      ...bucket,
+      current: index === 0 ? current : empty,
+    })),
+  }
+}
+
+describe('平台看板统计', () => {
+  it('接受三个周期，拒绝组织范围、组织标识和平台未记录的结果', () => {
+    for (const range of ['7d', '30d', '13w'] as const) {
+      expect(platformDashboardMetricsSchema.safeParse(platformMetrics(range)).success).toBe(true)
+    }
+    const data = platformMetrics()
+    const denied = { total: 3, success: 1, failed: 1, denied: 1, system: 0 }
+    const system = { ...data.current, system: 1 }
+    for (const value of [
+      metrics(),
+      { ...data, organization_id: 'org-1' },
+      {
+        ...data,
+        current: denied,
+        buckets: data.buckets.map((bucket, i) => (i ? bucket : { ...bucket, current: denied })),
+      },
+      {
+        ...data,
+        current: system,
+        buckets: data.buckets.map((bucket, i) => (i ? bucket : { ...bucket, current: system })),
+      },
+    ]) {
+      expect(platformDashboardMetricsSchema.safeParse(value).success).toBe(false)
+    }
+    expect(dashboardMetricsSchema.safeParse(data).success).toBe(false)
+  })
+
+  it('客户端拒绝错误范围和周期，并在发送前校验输入', async () => {
+    const fetcher = vi.fn<typeof fetch>()
+    const client = new KeyloClient(fetcher)
+    fetcher.mockResolvedValueOnce(Response.json(metrics()))
+    await expect(client.getPlatformDashboardMetrics('7d')).rejects.toMatchObject({
+      code: 'invalid_response',
+    })
+    fetcher.mockResolvedValueOnce(Response.json(platformMetrics('30d')))
+    await expect(client.getPlatformDashboardMetrics('7d')).rejects.toMatchObject({
+      code: 'invalid_response',
+    })
+    await expect(client.getPlatformDashboardMetrics('90d' as DashboardRange)).rejects.toMatchObject(
+      { code: 'invalid_input' },
+    )
+    expect(fetcher).toHaveBeenCalledTimes(2)
+  })
+})
+
 describe('组织看板统计', () => {
   it('接受完整时间窗和实际记录数', () => {
     for (const range of ['7d', '30d', '13w'] as const) {
@@ -47,7 +110,20 @@ describe('组织看板统计', () => {
     wrongBucket.buckets[2]!.start = date(end - 4 * day)
     const wrongTotal = { ...metrics(), current: { ...counts, total: 4 } }
     const wrongSystem = { ...metrics(), current: { ...counts, system: 4 } }
-    for (const value of [wrongWindow, wrongBucket, wrongTotal, wrongSystem]) {
+    const wrongMicrosecond = metrics()
+    wrongMicrosecond.buckets[0]!.start = wrongMicrosecond.buckets[0]!.start.replace(
+      '.123Z',
+      '.123001Z',
+    )
+    const invalidUtc = { ...metrics(), observed_at: '2026-12-27T12:00:00.123+01:00' }
+    for (const value of [
+      wrongWindow,
+      wrongBucket,
+      wrongTotal,
+      wrongSystem,
+      wrongMicrosecond,
+      invalidUtc,
+    ]) {
       expect(dashboardMetricsSchema.safeParse(value).success).toBe(false)
     }
   })
@@ -86,6 +162,22 @@ describe.skipIf(!specification)('组织看板配对规格', () => {
       },
     ])
     await expect(client.getOrganizationDashboardMetrics('org-1', '7d')).resolves.toEqual(data)
+    verifyCalls()
+  })
+  it('核对平台权限、查询参数和响应结构', async () => {
+    const { operation } = located('getPlatformDashboardMetrics')
+    expect(operation['x-required-permission']).toBe('platform.audit.read')
+    expect(operation['x-access-scope']).toBe('platform')
+    const data = platformMetrics()
+    const { client, verifyCalls } = scenario([
+      {
+        id: 'getPlatformDashboardMetrics',
+        status: 200,
+        query: { range: '7d' },
+        json: data,
+      },
+    ])
+    await expect(client.getPlatformDashboardMetrics('7d')).resolves.toEqual(data)
     verifyCalls()
   })
 })

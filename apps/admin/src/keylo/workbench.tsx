@@ -9,7 +9,7 @@ import { readBusinessScope } from './business-read'
 import { keyloClient } from './client'
 import { ErrorNotice, useRetrySeconds } from './feedback'
 import { PageLink } from './navigation'
-import { OrganizationDashboard } from './organization-dashboard'
+import { AuditDashboard } from './organization-dashboard'
 import { PublishedAnnouncementCard } from './published-announcement'
 import { useKeylo } from './store'
 
@@ -203,7 +203,7 @@ export function WorkbenchPanel() {
               </Button>
             </div>
           )}
-          <OrganizationDashboard />
+          <AuditDashboard />
           {!query.isError && query.data && <WorkbenchContent data={query.data} />}
         </>
       )}

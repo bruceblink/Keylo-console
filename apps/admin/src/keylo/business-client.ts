@@ -36,6 +36,7 @@ import { type AuditParams, type PageParams } from './contracts'
 import {
   dashboardMetricsSchema,
   dashboardRangeSchema,
+  platformDashboardMetricsSchema,
   type DashboardRange,
 } from './dashboard-contracts'
 import { Phase05Client } from './phase05-client'
@@ -98,6 +99,17 @@ export abstract class BusinessClient extends Phase05Client {
       signal,
     )
     requireValue(data.organization_id === org && data.range === selected)
+    return data
+  }
+
+  async getPlatformDashboardMetrics(range: DashboardRange, signal?: AbortSignal) {
+    const selected = inputValue(dashboardRangeSchema, range)
+    const data = await this.read(
+      '/platform/dashboard/metrics?range=' + selected,
+      platformDashboardMetricsSchema,
+      signal,
+    )
+    requireValue(data.range === selected)
     return data
   }
 
