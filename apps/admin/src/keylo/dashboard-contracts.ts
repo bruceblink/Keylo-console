@@ -46,7 +46,12 @@ const windowSchema = z.strictObject({
   buckets: z.array(bucket).min(7).max(30),
 })
 
-function validWindow(value: z.infer<typeof windowSchema>) {
+export function dashboardWindowBounds(value: {
+  range: DashboardRange
+  window_start: string
+  observed_at: string
+  previous_start: string
+}) {
   const { buckets, width } = dimensions[value.range]
   const start = utcMicros(value.window_start)
   const end = utcMicros(value.observed_at)
@@ -56,12 +61,20 @@ function validWindow(value: z.infer<typeof windowSchema>) {
     start === undefined ||
     end === undefined ||
     previous === undefined ||
-    value.buckets.length !== buckets ||
     end - start !== BigInt(buckets) * interval ||
     start - previous !== BigInt(buckets) * interval
   ) {
+    return undefined
+  }
+  return { start, interval, buckets }
+}
+
+function validWindow(value: z.infer<typeof windowSchema>) {
+  const bounds = dashboardWindowBounds(value)
+  if (!bounds || value.buckets.length !== bounds.buckets) {
     return false
   }
+  const { start, interval } = bounds
   if (
     !value.buckets.every(
       (item, index) =>

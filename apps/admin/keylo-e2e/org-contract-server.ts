@@ -89,6 +89,67 @@ function dashboardMetrics(url: URL, scope: 'organization' | 'platform') {
   }
 }
 
+// 使用与指标相同的时间窗口生成详情测试响应。
+function dashboardInsights(url: URL, scope: 'organization' | 'platform', sample: boolean) {
+  const metrics = dashboardMetrics(url, scope)
+  if (metrics.status !== 200) {
+    return metrics
+  }
+  const range = url.searchParams.get('range') ?? '30d'
+  const days = range === '7d' ? 7 : range === '13w' ? 91 : 30
+  const end = Date.parse('2026-12-27T12:00:00Z')
+  const window = days * 86_400_000
+  return {
+    status: 200,
+    json: {
+      scope,
+      ...(scope === 'organization' ? { organization_id: 'org-first' } : {}),
+      range,
+      status: 'available',
+      basis: 'recorded_audit_events',
+      coverage: 'unknown',
+      observed_at: new Date(end).toISOString(),
+      window_start: new Date(end - window).toISOString(),
+      previous_start: new Date(end - 2 * window).toISOString(),
+      management_users: { current: sample ? 2 : 0, previous: 0 },
+      modules: {
+        total: sample ? 3 : 0,
+        top: sample
+          ? [
+              { module: 'dictionaries', count: 2 },
+              { module: 'announcements', count: 1 },
+            ].sort((a, b) => b.count - a.count)
+          : [],
+      },
+      recent: sample
+        ? [
+            {
+              id: 'event-3',
+              action: 'dictionary.create',
+              module: 'dictionaries',
+              result: 'success',
+              occurred_at: '2026-12-27T11:00:00Z',
+            },
+            {
+              id: 'event-2',
+              action: 'announcement.publish',
+              module: 'announcements',
+              result: 'failed',
+              occurred_at: '2026-12-27T10:00:00Z',
+            },
+            {
+              id: 'event-1',
+              action: 'dictionary.replace',
+              module: 'dictionaries',
+              result: 'success',
+              occurred_at: '2026-12-27T09:00:00Z',
+            },
+          ]
+        : [],
+    },
+  }
+}
+
 type Write = { path: string; key: string; match?: string; proof?: string; body: unknown }
 
 // 仅模拟组织接口。写入记录保留在测试内，用于核对复验和回执的请求约定。
@@ -96,6 +157,7 @@ export class OrgContractServer extends ContractServer {
   permissions = [...orgPermissions]
   platformPermissions: string[] = []
   revokePlatformDashboard = false
+  insightsSample = false
   modules = ['organization-management']
   writes: Write[] = []
   reads: string[] = []
@@ -197,7 +259,7 @@ export class OrgContractServer extends ContractServer {
     if (reply) {
       return reply
     }
-    if (path === '/platform/dashboard/metrics') {
+    if (path === '/platform/dashboard/metrics' || path === '/platform/dashboard/insights') {
       this.reads.push(`${path}${url.search}`)
       if (!this.signedIn) {
         return failure(401, 'unauthenticated')
@@ -215,7 +277,9 @@ export class OrgContractServer extends ContractServer {
         this.platformPermissions = []
         return failure(403, 'permission_denied')
       }
-      return dashboardMetrics(url, 'platform')
+      return path.endsWith('/insights')
+        ? dashboardInsights(url, 'platform', this.insightsSample)
+        : dashboardMetrics(url, 'platform')
     }
     if (!path.startsWith('/organizations/')) {
       return super.defaultReply(key, request)
@@ -285,18 +349,26 @@ export class OrgContractServer extends ContractServer {
     if (this.selected !== 'org-first' || !this.modules.includes('organization-management')) {
       return failure(404, 'not_found')
     }
-    if (path.endsWith('/dashboard/metrics') && path !== `${orgPath}/dashboard/metrics`) {
+    if (
+      (path.endsWith('/dashboard/metrics') || path.endsWith('/dashboard/insights')) &&
+      path !== `${orgPath}/dashboard/metrics` &&
+      path !== `${orgPath}/dashboard/insights`
+    ) {
       return failure(404, 'not_found')
     }
     if (
-      (path === `${orgPath}/dashboard/metrics` || path === `${orgPath}/workbench`) &&
+      (path === `${orgPath}/dashboard/metrics` ||
+        path === `${orgPath}/dashboard/insights` ||
+        path === `${orgPath}/workbench`) &&
       !this.modules.includes('resources')
     ) {
       return failure(404, 'not_found')
     }
     const permission = path.endsWith('/invitations')
       ? 'organization.invitations.create'
-      : path.endsWith('/audit-events') || path.endsWith('/dashboard/metrics')
+      : path.endsWith('/audit-events') ||
+          path.endsWith('/dashboard/metrics') ||
+          path.endsWith('/dashboard/insights')
         ? 'organization.audit.read'
         : path.endsWith('/roles') && path.includes('/members/')
           ? request.method() === 'PUT'
@@ -329,6 +401,9 @@ export class OrgContractServer extends ContractServer {
     this.reads.push(`${path}${url.search}`)
     if (path === `${orgPath}/dashboard/metrics`) {
       return dashboardMetrics(url, 'organization')
+    }
+    if (path === `${orgPath}/dashboard/insights`) {
+      return dashboardInsights(url, 'organization', this.insightsSample)
     }
     if (path === `${orgPath}/workbench`) {
       return {
