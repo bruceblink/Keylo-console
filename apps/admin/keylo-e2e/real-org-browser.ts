@@ -26,7 +26,7 @@ export function required(name: string) {
 class SafeFailure extends Error {}
 class StepFailure extends SafeFailure {}
 
-export function requireStatus(response: Response, expected: number) {
+export function requireStatus(response: Pick<Response, 'status'>, expected: number) {
   if (response.status() !== expected) {
     throw new SafeFailure(`HTTP ${response.status()}`)
   }

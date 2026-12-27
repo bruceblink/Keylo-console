@@ -29,12 +29,14 @@ export class ContractServer {
   }
 
   session() {
+    const permissions: string[] = this.selected === first.id ? [permission] : []
+    const platformPermissions: string[] = []
     return {
       user: { id: 'user-one', name: 'Test administrator' },
       organizations: [first, second],
       active_organization_id: this.selected,
-      permissions: this.selected === first.id ? [permission] : [],
-      platform_permissions: [],
+      permissions,
+      platform_permissions: platformPermissions,
       csrf_token: 'session-csrf',
     }
   }

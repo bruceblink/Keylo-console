@@ -2,6 +2,7 @@ import { expect, type Page } from '@playwright/test'
 
 import { failure } from './contract-server'
 import { test } from './org-contract-cases'
+import { etag } from './org-contract-server'
 import { type OrgContractServer } from './org-contract-server'
 import { orgLogin } from './org-contract-ui'
 
@@ -13,11 +14,11 @@ const accounts = Array.from({ length: 23 }, (_, index) => ({
   status: index % 2 ? 'disabled' : 'active',
 }))
 
-function accountButton(page: Page, name = 'Account 1') {
+export function accountButton(page: Page, name = 'Account 1') {
   return page.getByRole('button', { name: `查看账号详情 ${name}`, exact: true })
 }
 
-function installAccounts(api: OrgContractServer) {
+export function installAccounts(api: OrgContractServer) {
   api.modules = ['organization-management', 'resources']
   api.platformPermissions = ['platform.accounts.read']
   const queries: string[] = []
@@ -65,7 +66,7 @@ function installAccounts(api: OrgContractServer) {
         }
         return denied()
       }
-      return { status: 200, json: account }
+      return { status: 200, json: account, headers: { ETag: etag } }
     })
   }
   return {

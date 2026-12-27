@@ -35,7 +35,11 @@ export const platformAccountParamsSchema = z.strictObject({
   user_class: platformAccountSchema.shape.user_class.optional(),
 })
 export const platformAccountIdSchema = text.refine((value) => !hasControl(value))
+export const platformAccountStatusUpdateSchema = z.strictObject({
+  status: platformAccountSchema.shape.status,
+})
 
 export type PlatformAccount = z.infer<typeof platformAccountSchema>
 export type PlatformAccountPage = z.infer<typeof platformAccountPageSchema>
 export type PlatformAccountParams = z.infer<typeof platformAccountParamsSchema>
+export type PlatformAccountStatusUpdate = z.infer<typeof platformAccountStatusUpdateSchema>

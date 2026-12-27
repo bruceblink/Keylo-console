@@ -232,6 +232,15 @@ PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwr
 返回 403、旧详情消失，以及恢复权限并刷新会话后可重新读取。截图保存在本轮独立输出目录，
 用于核对桌面和 320 像素布局。仅使用合成数据。完成后仅清理本轮隔离资源。
 
+全局账号启停另用 `real platform account status` 用例。沿用上述隔离库与
+`KEYLO_E2E_PLATFORM_ACCOUNTS=1`，并保留准备阶段生成的普通成员账号变量。
+平台管理员在页面停用并重新启用该合成成员。用例核对旧会话失效、新登录、
+操作回执和平台审计。失败时尝试恢复该成员的原状态，随后清理隔离资源。
+
+```bash
+PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=real --headed --grep 'real platform account status' --output "$test_output/account-status"
+```
+
 ### 06.1 组织成员详情真实浏览器验收
 
 复用 D4 的隔离数据库、受限运行角色、安装输入和测试身份。使用仅有

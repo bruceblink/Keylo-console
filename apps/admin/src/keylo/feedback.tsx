@@ -102,6 +102,10 @@ function errorMessage(error: unknown) {
       return m.keylo_invalid_credentials()
     case 'last_admin':
       return m.keylo_error_last_admin()
+    case 'last_platform_admin':
+      return m.keylo_platform_accounts_last_platform_admin()
+    case 'self_disable_forbidden':
+      return m.keylo_platform_accounts_self_disable()
     case 'version_conflict':
     case 'precondition_failed':
       return m.keylo_error_version()

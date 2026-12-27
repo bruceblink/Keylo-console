@@ -3,7 +3,9 @@ import { Button } from '@/components/ui/button'
 import { m } from '@/paraglide/messages.js'
 import { skipToken, useQuery } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
+import { useRef, useState } from 'react'
 
+import { BusinessWriteNotice, type useBusinessWrite } from './business-write'
 import { KeyloError, keyloClient } from './client'
 import { ErrorNotice, useRetrySeconds } from './feedback'
 import { ListStatus } from './list-panel'
@@ -54,15 +56,147 @@ function AccountFacts({ account }: { account: PlatformAccount }) {
   )
 }
 
+type AccountWriter = ReturnType<typeof useBusinessWrite>
+type AccountStatusValue = PlatformAccount['status']
+
+function AccountStatusActions({
+  account,
+  etag,
+  writer,
+  refresh,
+  onSubmitTarget,
+}: {
+  account: PlatformAccount
+  etag: string
+  writer: AccountWriter
+  refresh: () => Promise<unknown>
+  onSubmitTarget: (id: string) => void
+}) {
+  const session = useKeylo((state) => state.session)
+  const [confirm, setConfirm] = useState<AccountStatusValue>()
+  const trigger = useRef<HTMLButtonElement>(null)
+  const cancel = useRef<HTMLButtonElement>(null)
+  const allowed =
+    session?.platform_permissions.includes('platform.accounts.read') &&
+    session.platform_permissions.includes('platform.accounts.write')
+  if (!allowed || (account.id === session?.user.id && account.status === 'active')) {
+    return null
+  }
+  const next = account.status === 'active' ? 'disabled' : 'active'
+  function submit() {
+    if (!confirm || confirm !== next || writer.blocked || writer.feedback.busy) {
+      return
+    }
+    const status = confirm
+    setConfirm(undefined)
+    onSubmitTarget(account.id)
+    writer.submit(
+      (operationId, proof) =>
+        keyloClient.replacePlatformAccountStatus(account.id, { status }, etag, operationId, proof),
+      {
+        onSuccess: () => setConfirm(undefined),
+        onVerification: () => setConfirm(undefined),
+        onConflict: async () => {
+          setConfirm(undefined)
+          await refresh()
+        },
+      },
+    )
+  }
+  return confirm ? (
+    <section className="border-border grid gap-3 rounded-xl border p-4">
+      <p className="font-medium wrap-anywhere">
+        {confirm === 'disabled'
+          ? m.keylo_platform_accounts_confirm_disable_target({ name: account.name })
+          : m.keylo_platform_accounts_confirm_enable_target({ name: account.name })}
+      </p>
+      {confirm === 'disabled' && (
+        <p className="text-muted-foreground text-sm">
+          {m.keylo_platform_accounts_disable_effect()}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant={confirm === 'disabled' ? 'destructive' : 'default'}
+          disabled={writer.feedback.busy || writer.blocked}
+          onClick={submit}
+        >
+          {confirm === 'disabled'
+            ? m.keylo_platform_accounts_confirm_disable()
+            : m.keylo_platform_accounts_confirm_enable()}
+        </Button>
+        <Button
+          ref={cancel}
+          type="button"
+          variant="outline"
+          onClick={() => {
+            setConfirm(undefined)
+            requestAnimationFrame(() => trigger.current?.focus())
+          }}
+        >
+          {m.keylo_cancel()}
+        </Button>
+      </div>
+    </section>
+  ) : (
+    <Button
+      ref={trigger}
+      type="button"
+      variant={next === 'disabled' ? 'destructive' : 'outline'}
+      disabled={writer.feedback.busy || writer.blocked}
+      onClick={() => {
+        writer.clear()
+        setConfirm(next)
+        requestAnimationFrame(() => cancel.current?.focus())
+      }}
+    >
+      {next === 'disabled'
+        ? m.keylo_platform_accounts_disable()
+        : m.keylo_platform_accounts_enable()}
+    </Button>
+  )
+}
+
+function AccountDrawerNotice({
+  writer,
+  id,
+  target,
+}: {
+  writer: AccountWriter
+  id: string
+  target?: string
+}) {
+  if (target !== id && !writer.blocked) {
+    return null
+  }
+  return (
+    <>
+      {target !== id && (
+        <p role="status" className="text-muted-foreground text-sm">
+          {m.keylo_platform_accounts_other_operation()}
+        </p>
+      )}
+      <BusinessWriteNotice writer={writer} />
+    </>
+  )
+}
+
 /** 只在打开详情时读取账号。权限变化后由会话处理器关闭页面。 */
 export function PlatformAccountDrawer({
   id,
   onClose,
   onRefreshList,
+  writer,
+  operationTarget,
+  onSubmitTarget,
 }: {
   id?: string
   onClose: () => void
   onRefreshList: () => void
+  writer: AccountWriter
+  operationTarget?: string
+  onSubmitTarget: (id: string) => void
 }) {
   const { handleError } = useOrgAccess()
   const version = useKeylo((state) => state.scopeVersion)
@@ -100,9 +234,9 @@ export function PlatformAccountDrawer({
   }
   return (
     <DetailDrawerShell
-      open
+      open={!writer.verifying}
       onOpenChange={(open) => {
-        if (!open) {
+        if (!open && !writer.feedback.busy) {
           onClose()
         }
       }}
@@ -134,19 +268,32 @@ export function PlatformAccountDrawer({
         </div>
       }
     >
-      {query.isPending ? (
-        <p role="status" className="text-muted-foreground text-sm">
-          {m.keylo_loading()}
-        </p>
-      ) : unavailable ? (
-        <p role="status" className="text-muted-foreground text-sm">
-          {m.keylo_platform_accounts_unavailable()}
-        </p>
-      ) : query.isError ? (
-        <ErrorNotice error={query.error} seconds={seconds} />
-      ) : (
-        <AccountFacts account={query.data} />
-      )}
+      <div className="grid gap-4">
+        <AccountDrawerNotice writer={writer} id={id} target={operationTarget} />
+        {query.isPending ? (
+          <p role="status" className="text-muted-foreground text-sm">
+            {m.keylo_loading()}
+          </p>
+        ) : unavailable ? (
+          <p role="status" className="text-muted-foreground text-sm">
+            {m.keylo_platform_accounts_unavailable()}
+          </p>
+        ) : query.isError ? (
+          <ErrorNotice error={query.error} seconds={seconds} />
+        ) : (
+          <>
+            <AccountFacts account={query.data.data} />
+            <AccountStatusActions
+              key={`${id}:${query.data.etag}`}
+              account={query.data.data}
+              etag={query.data.etag}
+              writer={writer}
+              refresh={refreshDetail}
+              onSubmitTarget={onSubmitTarget}
+            />
+          </>
+        )}
+      </div>
     </DetailDrawerShell>
   )
 }

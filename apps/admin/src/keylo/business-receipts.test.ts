@@ -33,6 +33,25 @@ afterEach(() => {
   useBusinessReceipts.getState().clear()
 })
 
+it('账号状态回执仅对同时具有平台读写权限的会话开放', () => {
+  const platform = { type: 'platform' } as const
+  for (const permissions of [
+    [],
+    ['platform.accounts.read'],
+    ['platform.accounts.write'],
+  ] as Session['platform_permissions'][]) {
+    expect(
+      receiptKey({ ...session, platform_permissions: permissions }, platform, 'accounts'),
+    ).toBeUndefined()
+  }
+  const allowed: Session = {
+    ...session,
+    platform_permissions: ['platform.accounts.read', 'platform.accounts.write'],
+  }
+  expect(receiptKey(allowed, platform, 'accounts')).toBeDefined()
+  expect(receiptKey(allowed, scope, 'accounts')).toBeUndefined()
+})
+
 describe('业务回执的页面范围', () => {
   it('阶段 05 回执按当前组织和各项写入权限分开保存', () => {
     const allowed: Session = {
@@ -79,7 +98,9 @@ describe('业务回执的页面范围', () => {
     expect(receiptKey(session, { type: 'platform' }, 'announcements')).not.toBe(key)
     expect(Object.keys(useBusinessReceipts.getState().receipts[key]!)).toEqual(['id', 'reason'])
   })
+})
 
+describe('业务回执的恢复', () => {
   it('切换组织时隐藏原组织回执，保留平台回执并可返回查询', () => {
     useKeylo.setState({ session })
     const organizationKey = receiptKey(session, scope, 'dictionaries')!

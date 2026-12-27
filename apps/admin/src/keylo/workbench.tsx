@@ -15,6 +15,10 @@ import { useKeylo } from './store'
 
 function activityLabel(action: Workbench['recent_activity'][number]['action']) {
   switch (action) {
+    case 'account.enable':
+      return m.keylo_account_action_enable()
+    case 'account.disable':
+      return m.keylo_account_action_disable()
     case 'dictionary.create':
       return m.keylo_workbench_action_dictionary_create()
     case 'dictionary.replace':

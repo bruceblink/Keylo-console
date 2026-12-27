@@ -11,6 +11,7 @@ import {
   queryString,
   segment,
   strongEtag,
+  writeHeaders,
 } from './business-client-support'
 export { KeyloError } from './business-client-support'
 
@@ -43,8 +44,10 @@ import {
   platformAccountPageSchema,
   platformAccountParamsSchema,
   platformAccountSchema,
+  platformAccountStatusUpdateSchema,
   type PlatformAccountPage,
   type PlatformAccountParams,
+  type PlatformAccountStatusUpdate,
 } from './platform-account-contracts'
 
 /** 同源请求只使用内存中的防伪令牌；会话 Cookie 由浏览器管理。 */
@@ -309,7 +312,7 @@ export class KeyloClient extends BusinessClient {
     if (!platformAccountIdSchema.safeParse(userId).success) {
       throw localError('invalid_path')
     }
-    const { data } = await this.request(
+    const { data, headers } = await this.request(
       '/platform/accounts/' + segment(userId),
       platformAccountSchema,
       'GET',
@@ -321,7 +324,34 @@ export class KeyloClient extends BusinessClient {
     if (data.id !== userId) {
       throw localError('invalid_response')
     }
-    return data
+    return { data, etag: strongEtag(headers) }
+  }
+
+  async replacePlatformAccountStatus(
+    userId: string,
+    input: PlatformAccountStatusUpdate,
+    etag: string,
+    operationId: string,
+    proof?: string,
+  ) {
+    if (!platformAccountIdSchema.safeParse(userId).success) {
+      throw localError('invalid_path')
+    }
+    const body = inputValue(platformAccountStatusUpdateSchema, input)
+    const { data, headers } = await this.request(
+      '/platform/accounts/' + segment(userId) + '/status',
+      platformAccountSchema,
+      'PUT',
+      body,
+      45000,
+      [200],
+      { headers: writeHeaders(operationId, proof, etag) },
+    )
+    const updatedEtag = strongEtag(headers)
+    if (data.id !== userId || data.status !== body.status || updatedEtag === etag) {
+      throw localError('invalid_response')
+    }
+    return { data, etag: updatedEtag }
   }
 
   async listOrganizationMembers(org: string, params: PageParams, signal?: AbortSignal) {

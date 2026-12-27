@@ -50,6 +50,13 @@ export function receiptKey(
   }
   const prefix = scope.type === 'platform' ? 'platform' : 'organization'
   const permissions = scope.type === 'platform' ? session.platform_permissions : session.permissions
+  if (resource === 'accounts') {
+    return scope.type === 'platform' &&
+      session.platform_permissions.includes('platform.accounts.read') &&
+      session.platform_permissions.includes('platform.accounts.write')
+      ? JSON.stringify([scope.type, resource])
+      : undefined
+  }
   if (scope.type === 'organization') {
     if (
       scope.organizationId !== session.active_organization_id ||

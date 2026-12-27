@@ -108,6 +108,32 @@ describe('组织审计详情', () => {
     ).toBe(false)
   })
 
+  it('账号动作只出现在平台账号模块', () => {
+    const data = insights()
+    const { organization_id: _organization, ...shared } = data
+    for (const action of ['account.enable', 'account.disable']) {
+      const recent = [{ ...data.recent[0], action, module: 'accounts' }]
+      const modules = { total: 1, top: [{ module: 'accounts', count: 1 }] }
+      const platform = {
+        ...shared,
+        scope: 'platform',
+        management_users: { current: 1, previous: 0 },
+        modules,
+        recent,
+      }
+      expect(platformDashboardInsightsSchema.safeParse(platform).success).toBe(true)
+      expect(dashboardInsightsSchema.safeParse({ ...data, modules, recent }).success).toBe(false)
+      expect(
+        platformDashboardInsightsSchema.safeParse({
+          ...platform,
+          recent: [{ ...recent[0], module: 'dictionaries' }],
+        }).success,
+      ).toBe(false)
+    }
+  })
+})
+
+describe('审计详情客户端', () => {
   it('客户端校验组织和周期并传递取消信号', async () => {
     const fetcher = vi.fn<typeof fetch>()
     const client = new KeyloClient(fetcher)

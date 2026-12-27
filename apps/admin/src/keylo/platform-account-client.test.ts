@@ -94,10 +94,14 @@ describe('平台账号客户端', () => {
       client.listPlatformAccounts({ ...page, q: '🙂'.repeat(128) }),
     ).resolves.toBeDefined()
   })
+})
 
+describe('平台账号详情客户端', () => {
   it('详情校验身份、拒绝多余字段和非法类别', async () => {
     const { client, fetcher } = clientFor(account)
-    await expect(client.getPlatformAccount('user-1')).resolves.toEqual(account)
+    await expect(client.getPlatformAccount('user-1')).rejects.toMatchObject({
+      code: 'invalid_response',
+    })
     expect(fetcher.mock.calls[0]?.[0]).toBe('/api/v1/platform/accounts/user-1')
     await expect(client.getPlatformAccount('other')).rejects.toMatchObject({
       code: 'invalid_response',
@@ -121,13 +125,82 @@ describe('平台账号客户端', () => {
     expect(fetcher).toHaveBeenCalledTimes(before)
   })
 
+  it('详情拒绝弱版本和不同账号', async () => {
+    const etag = `"${'a'.repeat(64)}"`
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json(account, { headers: { ETag: 'W/' + etag } }))
+      .mockResolvedValueOnce(
+        Response.json({ ...account, id: 'other' }, { headers: { ETag: etag } }),
+      )
+    const client = new KeyloClient(fetcher)
+    await expect(client.getPlatformAccount('user-1')).rejects.toMatchObject({
+      code: 'invalid_response',
+    })
+    await expect(client.getPlatformAccount('user-1')).rejects.toMatchObject({
+      code: 'invalid_response',
+    })
+  })
+})
+
+describe('平台账号状态客户端', () => {
+  it('读取强版本并用原操作头提交状态，拒绝不一致的响应', async () => {
+    const etag = `"${'a'.repeat(64)}"`
+    const next = `"${'b'.repeat(64)}"`
+    const session = {
+      user: { id: 'actor', name: 'Admin' },
+      organizations: [],
+      permissions: [],
+      platform_permissions: ['platform.accounts.read', 'platform.accounts.write'],
+      csrf_token: 'csrf',
+    }
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json(session))
+      .mockResolvedValueOnce(Response.json(account, { headers: { ETag: etag } }))
+      .mockResolvedValueOnce(
+        Response.json({ ...account, status: 'disabled' }, { headers: { ETag: next } }),
+      )
+      .mockResolvedValueOnce(
+        Response.json({ ...account, status: 'active' }, { headers: { ETag: next } }),
+      )
+      .mockResolvedValueOnce(
+        Response.json({ ...account, id: 'other', status: 'disabled' }, { headers: { ETag: next } }),
+      )
+    const client = new KeyloClient(fetcher)
+    await client.session()
+    await expect(client.getPlatformAccount('user-1')).resolves.toEqual({ data: account, etag })
+    const input = { status: 'disabled' as const }
+    await expect(
+      client.replacePlatformAccountStatus('user-1', input, etag, 'operation-12345678', 'proof'),
+    ).resolves.toEqual({ data: { ...account, status: 'disabled' }, etag: next })
+    const [path, request] = fetcher.mock.calls[2]!
+    expect(path).toBe('/api/v1/platform/accounts/user-1/status')
+    expect(request).toMatchObject({ method: 'PUT', body: JSON.stringify(input) })
+    const headers = new Headers(request?.headers)
+    expect(headers.get('If-Match')).toBe(etag)
+    expect(headers.get('Idempotency-Key')).toBe('operation-12345678')
+    expect(headers.get('X-Step-Up-Proof')).toBe('proof')
+    expect(headers.get('X-CSRF-Token')).toBe('csrf')
+    await expect(
+      client.replacePlatformAccountStatus('user-1', input, etag, 'operation-12345678'),
+    ).rejects.toMatchObject({ code: 'invalid_response' })
+    await expect(
+      client.replacePlatformAccountStatus('user-1', input, etag, 'operation-12345678'),
+    ).rejects.toMatchObject({ code: 'invalid_response' })
+    await expect(
+      client.replacePlatformAccountStatus('user-1', input, 'W/' + etag, 'operation-12345678'),
+    ).rejects.toMatchObject({ code: 'invalid_etag' })
+    expect(fetcher).toHaveBeenCalledTimes(5)
+  })
+
   it('会话接受独立的平台账号读取权限', () => {
     expect(
       sessionSchema.safeParse({
         user: { id: 'u1', name: 'Admin' },
         organizations: [],
         permissions: [],
-        platform_permissions: ['platform.accounts.read'],
+        platform_permissions: ['platform.accounts.read', 'platform.accounts.write'],
         csrf_token: 'token',
       }).success,
     ).toBe(true)

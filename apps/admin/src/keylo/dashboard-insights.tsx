@@ -22,6 +22,7 @@ import { refreshSession } from './session-actions'
 import { useKeylo } from './store'
 
 const moduleLabels: Record<DashboardModule, () => string> = {
+  accounts: m.keylo_platform_accounts_page,
   approval_workflows: m.keylo_approval_workflow_page,
   approvals: m.keylo_approval_page,
   announcements: m.keylo_workbench_announcements,
@@ -35,6 +36,8 @@ const moduleLabels: Record<DashboardModule, () => string> = {
 }
 
 const actionLabels: Record<DashboardAction, () => string> = {
+  'account.enable': m.keylo_account_action_enable,
+  'account.disable': m.keylo_account_action_disable,
   'approval.workflow.draft': m.keylo_insights_workflow_draft,
   'approval.workflow.publish': m.keylo_insights_workflow_publish,
   'approval.workflow.deactivate': m.keylo_insights_workflow_deactivate,
@@ -78,6 +81,7 @@ const modulePaths: Record<
     parameters: '/organization/parameters',
   },
   platform: {
+    accounts: '/platform/accounts',
     announcements: '/platform/announcements',
     dictionaries: '/platform/dictionaries',
     parameters: '/platform/parameters',

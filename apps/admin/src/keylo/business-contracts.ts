@@ -155,6 +155,8 @@ const counts = {
 const activity = z.strictObject({
   id: text,
   action: z.enum([
+    'account.enable',
+    'account.disable',
     'dictionary.create',
     'dictionary.replace',
     'parameter.replace',
@@ -169,7 +171,14 @@ const activity = z.strictObject({
     'invitation.create',
   ]),
   result: z.enum(['success', 'failed']),
-  target_type: z.enum(['dictionary', 'parameter', 'announcement', 'member', 'invitation']),
+  target_type: z.enum([
+    'account',
+    'dictionary',
+    'parameter',
+    'announcement',
+    'member',
+    'invitation',
+  ]),
   target_id: text,
   occurred_at: utcTimestamp,
   operation_id: operationIdSchema,
@@ -198,7 +207,14 @@ export const workbenchSchema = z
   .refine(
     (value) =>
       value.announcements.length <= value.announcement_limit &&
-      (value.show_activity || value.recent_activity.length === 0),
+      (value.show_activity || value.recent_activity.length === 0) &&
+      value.recent_activity.every((item) => {
+        const accountAction = item.action === 'account.enable' || item.action === 'account.disable'
+        return (
+          accountAction === (item.target_type === 'account') &&
+          (!accountAction || value.scope === 'platform')
+        )
+      }),
   )
 const platformAuditEventSchema = z.strictObject({
   id: z.string(),

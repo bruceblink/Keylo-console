@@ -10,6 +10,7 @@ import './real-business-login-statistics'
 import './real-business-dictionary-job-health'
 import './real-business-member-detail'
 import './real-platform-accounts'
+import './real-platform-account-status'
 import './real-dashboard-permission-revocation'
 import './real-dashboard-platform-permission-revocation'
 

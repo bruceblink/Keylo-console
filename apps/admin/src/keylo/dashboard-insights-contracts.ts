@@ -4,6 +4,7 @@ import { utcMicros } from './announcement-logic'
 import { dashboardRangeSchema, dashboardWindowBounds } from './dashboard-contracts'
 
 const modules = [
+  'accounts',
   'approval_workflows',
   'approvals',
   'announcements',
@@ -19,6 +20,8 @@ const moduleSchema = z.enum(modules)
 export type DashboardModule = z.infer<typeof moduleSchema>
 
 const actionModules = {
+  'account.enable': 'accounts',
+  'account.disable': 'accounts',
   'approval.workflow.draft': 'approval_workflows',
   'approval.workflow.publish': 'approval_workflows',
   'approval.workflow.deactivate': 'approval_workflows',
@@ -48,6 +51,8 @@ const actionModules = {
 export type DashboardAction = keyof typeof actionModules
 
 const platformActions = new Set<DashboardAction>([
+  'account.enable',
+  'account.disable',
   'dictionary.create',
   'dictionary.replace',
   'parameter.replace',
@@ -59,6 +64,7 @@ const platformActions = new Set<DashboardAction>([
   'announcement.archive',
 ])
 const platformModules = new Set<DashboardModule>([
+  'accounts',
   'dictionaries',
   'parameters',
   'announcements',
@@ -108,7 +114,9 @@ function validInsights(value: Insights) {
   const topCount = top.reduce((sum, item) => sum + item.count, 0)
   if (
     new Set(top.map((item) => item.module)).size !== top.length ||
-    (value.scope === 'platform' && top.some((item) => !platformModules.has(item.module))) ||
+    (value.scope === 'platform'
+      ? top.some((item) => !platformModules.has(item.module))
+      : top.some((item) => item.module === 'accounts')) ||
     topCount > total ||
     (top.length < 5 && topCount !== total) ||
     !top.every((item, index) => {
@@ -133,6 +141,7 @@ function validInsights(value: Insights) {
       time >= bounds.start &&
       time < end &&
       actionModules[item.action] === item.module &&
+      (value.scope === 'platform' || item.module !== 'accounts') &&
       (value.scope !== 'platform' ||
         (platformActions.has(item.action) && item.result !== 'denied')) &&
       (previousTime === undefined ||

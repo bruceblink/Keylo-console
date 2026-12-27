@@ -60,6 +60,10 @@ function resultLabel(result: AuditEvent['result']) {
 
 function actionLabel(action: string) {
   switch (action) {
+    case 'account.enable':
+      return m.keylo_account_action_enable()
+    case 'account.disable':
+      return m.keylo_account_action_disable()
     case 'member.roles.replace':
       return m.keylo_audit_action_roles()
     case 'invitation.create':

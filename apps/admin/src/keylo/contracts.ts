@@ -4,6 +4,7 @@ const text = z.string().min(1)
 const organization = z.object({ id: text, name: text })
 const platformPermissionSchema = z.enum([
   'platform.accounts.read',
+  'platform.accounts.write',
   'platform.announcements.publish',
   'platform.announcements.read',
   'platform.announcements.write',

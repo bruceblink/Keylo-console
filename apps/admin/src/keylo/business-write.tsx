@@ -26,6 +26,7 @@ import { useOrgAccess } from './org-access'
 import { keyloQueries, useKeylo } from './store'
 
 export type BusinessResource =
+  | 'accounts'
   | 'dictionaries'
   | 'parameters'
   | 'announcements'
@@ -49,6 +50,9 @@ function refreshBusiness(scope: BusinessScope, resource: BusinessResource) {
     predicate: ({ queryKey }) => {
       if (queryKey[0] !== 'keylo') {
         return false
+      }
+      if (resource === 'accounts' && queryKey[1] === 'platform' && queryKey[2] === 'accounts') {
+        return true
       }
       if (queryKey[1] === 'business') {
         const related =
@@ -249,7 +253,13 @@ export function useBusinessWrite(scope: BusinessScope, resource: BusinessResourc
     verifying,
     blocked: Boolean(pending),
     scope,
+    resource,
     refresh: () => refreshBusiness(scope, resource),
+    clear: () => {
+      setConflict(false)
+      setNotice(undefined)
+      feedback.clear()
+    },
   }
 }
 
@@ -299,12 +309,22 @@ export function BusinessWriteNotice({ writer }: { writer: ReturnType<typeof useB
       ? session?.platform_permissions.includes('platform.audit.read')
       : session?.active_organization_id === writer.scope.organizationId &&
         session.permissions.includes('organization.audit.read')
-  const hint = businessErrorHint(feedback.error)
+  const accountError =
+    writer.resource === 'accounts' && feedback.error instanceof KeyloError
+      ? feedback.error.code
+      : undefined
+  const hint = accountError === 'invalid_transition' ? undefined : businessErrorHint(feedback.error)
+  const message =
+    accountError === 'last_admin'
+      ? m.keylo_platform_accounts_last_admin()
+      : accountError === 'invalid_transition'
+        ? m.keylo_platform_accounts_invalid_transition()
+        : undefined
   return (
     <>
       {conflict && <p role="alert">{m.business_conflict()}</p>}
       {hint && <p role="alert">{hint}</p>}
-      <ErrorNotice error={feedback.error} seconds={feedback.seconds} />
+      <ErrorNotice error={feedback.error} seconds={feedback.seconds} message={message} />
       {notice && (
         <section className="bg-card grid min-w-0 gap-2 rounded-xl border p-4">
           <p role={notice.result.status === 'written' ? 'status' : 'alert'}>

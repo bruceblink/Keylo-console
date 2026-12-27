@@ -6,6 +6,7 @@ import { Eye, RefreshCw, Search } from 'lucide-react'
 import { useRef, useState } from 'react'
 
 import { getBusinessAccess } from './business-access'
+import { BusinessWriteNotice, useBusinessWrite } from './business-write'
 import { keyloClient } from './client'
 import { ErrorNotice, useRetrySeconds } from './feedback'
 import {
@@ -190,10 +191,30 @@ function AccountList({
   )
 }
 
+function AccountsHeader({ refresh, disabled }: { refresh: () => void; disabled: boolean }) {
+  return (
+    <ListPanelToolbar>
+      <PageHeader
+        compact
+        title={m.keylo_platform_accounts_page()}
+        description={m.keylo_platform_accounts_description()}
+        actions={
+          <Button variant="outline" disabled={disabled} onClick={refresh}>
+            <RefreshCw aria-hidden="true" />
+            {m.keylo_data_refresh()}
+          </Button>
+        }
+      />
+    </ListPanelToolbar>
+  )
+}
+
 function PlatformAccountsContent() {
+  const writer = useBusinessWrite({ type: 'platform' }, 'accounts')
   const [filters, setFilters] = useState<Filters>({})
   const [page, setPage] = useState(1)
   const [detailId, setDetailId] = useState<string>()
+  const [operationTarget, setOperationTarget] = useState<string>()
   const trigger = useRef<HTMLButtonElement | null>(null)
   const version = useKeylo((state) => state.scopeVersion)
   const { handleError } = useOrgAccess()
@@ -223,6 +244,10 @@ function PlatformAccountsContent() {
   const seconds = useRetrySeconds(query.error, query.errorUpdatedAt)
 
   function closeDetail() {
+    if (writer.feedback.busy) {
+      return
+    }
+    writer.clear()
     setDetailId(undefined)
     const button = trigger.current
     requestAnimationFrame(() => {
@@ -234,24 +259,12 @@ function PlatformAccountsContent() {
 
   return (
     <div className="min-w-0 md:flex md:flex-1 md:flex-col">
+      {!detailId && <BusinessWriteNotice writer={writer} />}
       <ListPanel fill>
-        <ListPanelToolbar>
-          <PageHeader
-            compact
-            title={m.keylo_platform_accounts_page()}
-            description={m.keylo_platform_accounts_description()}
-            actions={
-              <Button
-                variant="outline"
-                disabled={query.isFetching || Boolean(seconds)}
-                onClick={() => void query.refetch()}
-              >
-                <RefreshCw aria-hidden="true" />
-                {m.keylo_data_refresh()}
-              </Button>
-            }
-          />
-        </ListPanelToolbar>
+        <AccountsHeader
+          disabled={query.isFetching || Boolean(seconds)}
+          refresh={() => void query.refetch()}
+        />
         <AccountFilters
           filters={filters}
           onChange={(next) => {
@@ -302,6 +315,9 @@ function PlatformAccountsContent() {
       <PlatformAccountDrawer
         id={detailId}
         onClose={closeDetail}
+        writer={writer}
+        operationTarget={operationTarget}
+        onSubmitTarget={setOperationTarget}
         onRefreshList={() => void query.refetch()}
       />
     </div>

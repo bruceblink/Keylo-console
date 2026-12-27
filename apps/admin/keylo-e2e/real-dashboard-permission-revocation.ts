@@ -89,7 +89,7 @@ export async function replaceRoles(page: Page, path: string, etag: string, roleI
         cache: 'no-store',
       })
       if (!session.ok) {
-        return { status: session.status(), etag: null, data: undefined }
+        return { status: session.status, etag: null, data: undefined }
       }
       const current = await session.json()
       const response = await fetch(path, {
