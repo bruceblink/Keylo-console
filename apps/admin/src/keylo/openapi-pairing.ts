@@ -211,6 +211,7 @@ type Turn = {
   responseHeaders?: Record<string, string>
   exampleName?: string
   attachment?: { filename: string; content: string }
+  json?: unknown
 }
 
 function responseData(turn: Turn, index: number, rotateCsrf: boolean): unknown {
@@ -257,7 +258,16 @@ export function scenario(turns: Turn[], rotateCsrf = false) {
         },
       })
     }
-    return Response.json(responseData(turn, calls.length - 1, rotateCsrf), {
+    const data =
+      turn.json === undefined ? responseData(turn, calls.length - 1, rotateCsrf) : turn.json
+    if (turn.json !== undefined) {
+      const schema = dereference(response).content?.['application/json']?.schema
+      if (!schema) {
+        throw new Error('OpenAPI 缺少 JSON 结构')
+      }
+      checkExample(schema, data)
+    }
+    return Response.json(data, {
       status: turn.status,
       headers: turn.responseHeaders,
     })

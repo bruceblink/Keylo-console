@@ -3,6 +3,28 @@ import { expect } from '@playwright/test'
 import { test } from './org-contract-cases'
 import { orgLogin } from './org-contract-ui'
 
+test('organization dashboard displays recorded zero counts and changes range', async ({
+  page,
+  orgApi,
+}) => {
+  orgApi.modules.push('resources')
+  await orgLogin(page)
+  await expect(page.getByRole('heading', { name: '组织审计看板' })).toBeVisible()
+  await expect(
+    page.getByText('管理操作', { exact: true }).locator('..').getByText('0', { exact: true }),
+  ).toBeVisible()
+  await expect(page.getByText(/历史覆盖范围未知/)).toBeVisible()
+  await page.getByRole('button', { name: '7 天', exact: true }).click()
+  await expect(page.getByRole('button', { name: '7 天', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await page.getByText('查看数据表', { exact: true }).click()
+  await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(7)
+  await expect(page.getByRole('table').locator('tbody td')).toHaveText(Array(28).fill('0'))
+  expect(orgApi.reads).toContain('/organizations/org-first/dashboard/metrics?range=7d')
+})
+
 test('product shell retains desktop navigation state across authorized page navigation', async ({
   page,
   orgApi,
