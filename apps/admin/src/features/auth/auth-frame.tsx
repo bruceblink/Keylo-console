@@ -8,7 +8,17 @@ import { useTheme } from '@/context/theme-provider'
 import { cn } from '@/lib/utils'
 import { m } from '@/paraglide/messages.js'
 
-export function AuthFrame({ siteName, children }: { siteName: string; children: React.ReactNode }) {
+export function AuthFrame({
+  siteName,
+  children,
+  onLocaleChange,
+  localeKey,
+}: {
+  siteName: string
+  children: React.ReactNode
+  onLocaleChange?: () => void
+  localeKey?: string
+}) {
   const { resolvedTheme, themeColors } = useTheme()
   return (
     <main className="bg-muted/60 flex min-h-svh items-center justify-center px-4 py-6 sm:p-8">
@@ -32,9 +42,9 @@ export function AuthFrame({ siteName, children }: { siteName: string; children: 
             !themeColors[resolvedTheme] && 'auth-form-default',
           )}
         >
-          <div className="absolute end-3 top-2 flex md:end-4 md:top-4">
+          <div key={localeKey} className="absolute end-3 top-2 flex md:end-4 md:top-4">
             <ThemeSwitch />
-            <LocaleSwitch />
+            <LocaleSwitch onChange={onLocaleChange} />
           </div>
           <div className="w-full max-w-sm">{children}</div>
         </div>

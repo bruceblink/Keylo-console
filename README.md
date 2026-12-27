@@ -29,7 +29,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-访问 `http://localhost:5173`。使用 `pnpm build` 构建静态资源至 `apps/admin/dist`。正式部署须由同一 HTTPS 来源提供静态资源和 `/api/v1`；联合部署包仍在开发中。
+访问 `http://localhost:5173`。使用 `pnpm build` 构建静态资源至 `apps/admin/dist`。正式部署须由同一 HTTPS 来源提供静态资源和 Keylo API。见[同源部署](docs/deployment.md)。
 
 ## 文档
 

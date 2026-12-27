@@ -14,7 +14,7 @@ const localeNames = {
   en: 'English',
 }
 
-export function LocaleSwitch() {
+export function LocaleSwitch({ onChange }: { onChange?: () => void }) {
   const label = m.locale_switch()
 
   return (
@@ -27,13 +27,13 @@ export function LocaleSwitch() {
         <Languages aria-hidden="true" className="size-[1.2rem]" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <LocaleMenuItems />
+        <LocaleMenuItems onChange={onChange} />
       </DropdownMenuContent>
     </DropdownMenu>
   )
 }
 
-export function LocaleMenuItems() {
+export function LocaleMenuItems({ onChange }: { onChange?: () => void } = {}) {
   const currentLocale = getLocale()
 
   return locales.map((locale) => (
@@ -41,7 +41,13 @@ export function LocaleMenuItems() {
       key={locale}
       lang={locale}
       aria-current={currentLocale === locale}
-      onClick={() => void setLocale(locale)}
+      onClick={() => {
+        if (onChange) {
+          void Promise.resolve(setLocale(locale, { reload: false })).then(onChange)
+        } else {
+          void setLocale(locale)
+        }
+      }}
     >
       {localeNames[locale]}
       {currentLocale === locale && <Check aria-hidden="true" className="ms-auto" />}

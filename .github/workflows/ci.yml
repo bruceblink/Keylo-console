@@ -83,7 +83,7 @@ jobs:
       - name: 获取并校验固定配对的 Keylo OpenAPI
         if: steps.plan.outputs.units != 'false'
         env:
-          PAIRED_BACKEND_COMMIT: 85ddd858dabf7ee5309d571ea1a214e77fdd123e
+          PAIRED_BACKEND_COMMIT: 01dabed7c169bc315ec8650659b14df3c3e9182e
           PAIRED_SPEC_SHA256: b3ddfb273275890eb66e77e1ea39485a2df0002838c5b6056bf649a0e1eb21ab
         run: |
           set -euo pipefail

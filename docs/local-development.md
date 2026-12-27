@@ -9,6 +9,9 @@ pnpm dev
 
 打开 http://localhost:5173。请先按 [Keylo 部署手册](https://github.com/bruceblink/Keylo/blob/main/docs/operations/DEPLOYMENT.md)启动独立 Rust 服务。开发代理默认连接 `http://127.0.0.1:2345`。可用 `KEYLO_API_ORIGIN` 指定无路径和凭据的 HTTP 或 HTTPS 来源。开发和预览都使用 5173，只能择一运行。端口被占用时启动会失败。首次访问通过 `/api/v1/bootstrap` 判断是否可以安装。首次安装前 `/readyz` 可能仍显示未就绪。
 
+OIDC 和账户恢复也使用此 5173 实例。代理只转发明确的协议路径，页面由 Console 提供。
+按 [同源部署](deployment.md)配置公开 issuer、回调和邮件链接。测试默认后台无头运行。
+
 ### 本机 PostgreSQL 接入
 
 在独立的 Keylo 开发环境中，按部署手册准备 PostgreSQL、Redis、迁移和服务所需的密钥与配置。使用 Keylo 仓库的 Compose 模板时，在该仓库目录运行
