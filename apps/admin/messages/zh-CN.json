@@ -2663,6 +2663,8 @@
   "keylo_dashboard_window": "本期时间",
   "keylo_dashboard_coverage": "仅统计已记录的审计事件，历史覆盖范围未知。系统操作包含在总数内。",
   "keylo_dashboard_trend": "管理操作趋势",
+  "keylo_dashboard_trend_peak": "本期单个时间段最多记录 {count} 次管理操作，首次出现在 {start} 至 {end} UTC。",
+  "keylo_dashboard_trend_empty": "本期记录 0 次管理操作。",
   "keylo_dashboard_table": "查看数据表",
   "keylo_dashboard_time": "时间（UTC）",
   "keylo_workbench_page": "工作台",

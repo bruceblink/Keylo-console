@@ -236,6 +236,15 @@ test('real business platform audit dashboard', async ({ browser, baseURL }) => {
       const afterOrg = await openDefault(page, org)
       const afterPlatform = await switchScope(page, 'platform', org)
       expect(afterPlatform.current.success).toBeGreaterThan(beforePlatform.current.success)
+      const count = Math.max(...afterPlatform.buckets.map((bucket) => bucket.current.total))
+      const first = afterPlatform.buckets.find((bucket) => bucket.current.total === count)!
+      const utc = (value: string) => value.slice(0, 19).replace('T', ' ')
+      await expect(
+        page.getByText(
+          `本期单个时间段最多记录 ${count} 次管理操作，首次出现在 ${utc(first.start)} 至 ${utc(first.end)} UTC。`,
+          { exact: true },
+        ),
+      ).toBeVisible()
       // 独占的隔离测试环境中，期间没有其他组织审计写入。
       expect(afterOrg.current).toEqual(beforeOrg.current)
     })

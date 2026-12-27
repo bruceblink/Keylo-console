@@ -28,6 +28,19 @@ type Metrics = {
   buckets: { start: string; end: string; current: Counts; previous: Counts }[]
 }
 
+async function checkTrendSummary(page: Page, data: Metrics) {
+  const count = Math.max(...data.buckets.map((bucket) => bucket.current.total))
+  expect(count).toBeGreaterThan(0)
+  const first = data.buckets.find((bucket) => bucket.current.total === count)!
+  const utc = (value: string) => value.slice(0, 19).replace('T', ' ')
+  await expect(
+    page.getByText(
+      `本期单个时间段最多记录 ${count} 次管理操作，首次出现在 ${utc(first.start)} 至 ${utc(first.end)} UTC。`,
+      { exact: true },
+    ),
+  ).toBeVisible()
+}
+
 async function openDashboard(page: Page, range: string, action: () => Promise<unknown>) {
   const [response] = await Promise.all([
     page.waitForResponse((reply) => {
@@ -90,6 +103,7 @@ test('real business organization dashboard', async ({ browser, baseURL }) => {
     )
     const initial = await openDashboard(page, '30d', () => page.goto('/setup/admin'))
     expect(initial.current.success).toBeGreaterThan(0)
+    await checkTrendSummary(page, initial)
     expect(initial.buckets).toHaveLength(30)
     const event = events.items.find((item) => item.operation_id === operation)
     expect(event).toBeDefined()
@@ -106,12 +120,14 @@ test('real business organization dashboard', async ({ browser, baseURL }) => {
       await range.press('Enter')
     })
     expect(week.buckets).toHaveLength(7)
+    await checkTrendSummary(page, week)
     const quarter = await openDashboard(page, '13w', async () => {
       const range = page.getByRole('button', { name: '13 周', exact: true })
       await range.focus()
       await range.press('Space')
     })
     expect(quarter.buckets).toHaveLength(13)
+    await checkTrendSummary(page, quarter)
     await page.getByText('查看数据表', { exact: true }).click()
     await expect(page.getByRole('columnheader', { name: '成功', exact: true })).toBeVisible()
     await expect(page.getByRole('columnheader', { name: '拒绝', exact: true })).toBeVisible()

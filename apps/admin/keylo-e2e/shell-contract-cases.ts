@@ -19,6 +19,7 @@ test('organization dashboard displays recorded zero counts and changes range', a
     page.getByText('管理操作', { exact: true }).locator('..').getByText('0', { exact: true }),
   ).toBeVisible()
   await expect(page.getByText(/历史覆盖范围未知/)).toBeVisible()
+  await expect(page.getByText('本期记录 0 次管理操作。', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: '7 天', exact: true }).click()
   await expect(page.getByRole('button', { name: '7 天', exact: true })).toHaveAttribute(
     'aria-pressed',
@@ -27,6 +28,7 @@ test('organization dashboard displays recorded zero counts and changes range', a
   await page.getByText('查看数据表', { exact: true }).click()
   await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(7)
   await expect(page.getByRole('table').locator('tbody td')).toHaveText(Array(28).fill('0'))
+  await expect(page.getByText('本期记录 0 次管理操作。', { exact: true })).toBeVisible()
   expect(orgApi.reads).toContain('/organizations/org-first/dashboard/metrics?range=7d')
 })
 

@@ -1,7 +1,119 @@
-import { expect } from '@playwright/test'
+import { expect, type Request } from '@playwright/test'
 
 import { test } from './org-contract-cases'
 import { orgLogin } from './org-contract-ui'
+
+// 两个时间段各有两条成功记录，验证并列峰值选择较早的时间段。
+function trendMetrics(request: Request) {
+  const url = new URL(request.url())
+  const range = url.searchParams.get('range') ?? '30d'
+  const scope = url.pathname.includes('/platform/') ? 'platform' : 'organization'
+  const days = range === '7d' ? 7 : range === '13w' ? 91 : 30
+  const width = (range === '13w' ? 7 : 1) * 86_400_000
+  const end = Date.parse('2026-12-27T12:00:00Z')
+  const start = end - days * 86_400_000
+  const iso = (value: number) => new Date(value).toISOString()
+  const counts = (total: number) => ({ total, success: total, failed: 0, denied: 0, system: 0 })
+  const size = (days * 86_400_000) / width
+  const peaks = range === '30d' ? [13, 16, 25, 28] : [2, 5]
+  return {
+    status: 200,
+    json: {
+      scope,
+      ...(scope === 'organization' ? { organization_id: 'org-first' } : {}),
+      range,
+      status: 'available',
+      basis: 'recorded_audit_events',
+      coverage: 'unknown',
+      observed_at: iso(end),
+      window_start: iso(start),
+      previous_start: iso(start - days * 86_400_000),
+      current: counts(peaks.length * 2),
+      previous: counts(0),
+      buckets: Array.from({ length: size }, (_, index) => ({
+        start: iso(start + index * width),
+        end: iso(start + (index + 1) * width),
+        current: counts(peaks.includes(index) ? 2 : 0),
+        previous: counts(0),
+      })),
+    },
+  }
+}
+
+test('dashboard trend summary identifies the first tied peak in both scopes and languages', async ({
+  page,
+  orgApi,
+}) => {
+  orgApi.modules = ['organization-management', 'resources']
+  orgApi.platformPermissions = ['platform.audit.read']
+  orgApi.override('GET', '/organizations/org-first/dashboard/metrics', trendMetrics)
+  orgApi.override('GET', '/platform/dashboard/metrics', trendMetrics)
+  await orgLogin(page)
+  await page.goto('/setup/admin')
+  await expect(
+    page.getByText(
+      '本期单个时间段最多记录 2 次管理操作，首次出现在 2026-12-10 12:00:00 至 2026-12-11 12:00:00 UTC。',
+      { exact: true },
+    ),
+  ).toBeVisible()
+  const week = page.getByRole('button', { name: '7 天', exact: true })
+  await week.focus()
+  const [response] = await Promise.all([
+    page.waitForResponse((reply) => {
+      const url = new URL(reply.url())
+      return (
+        url.pathname === '/api/v1/organizations/org-first/dashboard/metrics' &&
+        url.searchParams.get('range') === '7d'
+      )
+    }),
+    week.press('Enter'),
+  ])
+  expect(response.status()).toBe(200)
+  await expect(week).toHaveAttribute('aria-pressed', 'true')
+  const peak =
+    '本期单个时间段最多记录 2 次管理操作，首次出现在 2026-12-22 12:00:00 至 2026-12-23 12:00:00 UTC。'
+  await expect(page.getByText(peak, { exact: true })).toBeVisible()
+  const platform = page
+    .getByRole('group', { name: '审计范围' })
+    .getByRole('button', { name: '平台' })
+  await platform.focus()
+  await platform.press('Enter')
+  await expect(page.getByRole('heading', { name: '平台审计看板' })).toBeVisible()
+  await expect(page.getByText(peak, { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '切换语言' }).click()
+  await page.getByRole('menuitem', { name: 'English' }).click()
+  await expect(page.getByRole('heading', { name: 'Organization audit dashboard' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '30 days', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await expect(
+    page.getByText(
+      'The highest number of management operations in one interval was 2, first recorded from 2026-12-10 12:00:00 to 2026-12-11 12:00:00 UTC.',
+      { exact: true },
+    ),
+  ).toBeVisible()
+  const englishPlatform = page
+    .getByRole('group', { name: 'Audit scope' })
+    .getByRole('button', { name: 'Platform' })
+  await englishPlatform.focus()
+  await englishPlatform.press('Enter')
+  const englishWeek = page.getByRole('button', { name: '7 days', exact: true })
+  await englishWeek.focus()
+  await englishWeek.press('Space')
+  await expect(englishWeek).toHaveAttribute('aria-pressed', 'true')
+  await expect(
+    page.getByText(
+      'The highest number of management operations in one interval was 2, first recorded from 2026-12-22 12:00:00 to 2026-12-23 12:00:00 UTC.',
+      { exact: true },
+    ),
+  ).toBeVisible()
+  const table = page.getByText('View data table', { exact: true })
+  await table.focus()
+  await table.press('Enter')
+  await expect(page.getByRole('columnheader', { name: 'Successful', exact: true })).toBeVisible()
+  await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(7)
+})
 
 test('dashboard scope switches independently of the organization workbench', async ({
   page,

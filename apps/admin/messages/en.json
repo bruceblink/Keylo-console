@@ -2663,6 +2663,8 @@
   "keylo_dashboard_window": "Current period",
   "keylo_dashboard_coverage": "Counts include recorded audit events only. Historical coverage is unknown. System operations are included in the total.",
   "keylo_dashboard_trend": "Management operation trend",
+  "keylo_dashboard_trend_peak": "The highest number of management operations in one interval was {count}, first recorded from {start} to {end} UTC.",
+  "keylo_dashboard_trend_empty": "No management operations were recorded in this period.",
   "keylo_dashboard_table": "View data table",
   "keylo_dashboard_time": "Time (UTC)",
   "keylo_workbench_page": "Workbench",
