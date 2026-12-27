@@ -1,0 +1,262 @@
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { formatDateTime } from '@/lib/format-date'
+import { m } from '@/paraglide/messages.js'
+import { getLocale } from '@/paraglide/runtime.js'
+import { useQuery } from '@tanstack/react-query'
+
+import { type BusinessScope } from './business-access'
+import { readBusinessScope } from './business-read'
+import { keyloClient } from './client'
+import { getConsoleAccess, type ConsolePath } from './console-routes'
+import { type DashboardRange } from './dashboard-contracts'
+import {
+  type DashboardAction,
+  type DashboardInsights,
+  type DashboardModule,
+  type PlatformDashboardInsights,
+} from './dashboard-insights-contracts'
+import { ErrorNotice, useRetrySeconds } from './feedback'
+import { PageLink } from './navigation'
+import { useKeylo } from './store'
+
+const moduleLabels: Record<DashboardModule, () => string> = {
+  approval_workflows: m.keylo_approval_workflow_page,
+  approvals: m.keylo_approval_page,
+  announcements: m.keylo_workbench_announcements,
+  dictionaries: m.keylo_workbench_dictionaries,
+  files: m.keylo_insights_files,
+  invitations: m.keylo_insights_invitations,
+  jobs: m.keylo_insights_jobs,
+  members: m.keylo_workbench_members,
+  parameters: m.keylo_workbench_parameters,
+  other: m.keylo_insights_other,
+}
+
+const actionLabels: Record<DashboardAction, () => string> = {
+  'approval.workflow.draft': m.keylo_insights_workflow_draft,
+  'approval.workflow.publish': m.keylo_insights_workflow_publish,
+  'approval.workflow.deactivate': m.keylo_insights_workflow_deactivate,
+  'approval.submit': m.keylo_insights_approval_submit,
+  'approval.approve': m.keylo_insights_approval_approve,
+  'approval.reject': m.keylo_insights_approval_reject,
+  'approval.withdraw': m.keylo_insights_approval_withdraw,
+  'approval.expire': m.keylo_insights_approval_expire,
+  'approval.execute': m.keylo_insights_approval_execute,
+  'announcement.create': m.keylo_workbench_action_announcement_create,
+  'announcement.replace': m.keylo_workbench_action_announcement_replace,
+  'announcement.publish': m.keylo_workbench_action_announcement_publish,
+  'announcement.withdraw': m.keylo_workbench_action_announcement_withdraw,
+  'announcement.reopen': m.keylo_workbench_action_announcement_reopen,
+  'announcement.archive': m.keylo_workbench_action_announcement_archive,
+  'dictionary.create': m.keylo_workbench_action_dictionary_create,
+  'dictionary.replace': m.keylo_workbench_action_dictionary_replace,
+  'dictionary.import': m.keylo_insights_dictionary_import,
+  'file.create': m.keylo_insights_file_create,
+  'invitation.create': m.keylo_audit_action_invite,
+  'job.create': m.keylo_insights_job_create,
+  'job.cancel': m.keylo_insights_job_cancel,
+  'member.roles.replace': m.keylo_audit_action_roles,
+  'parameter.replace': m.keylo_workbench_action_parameter_replace,
+  'parameter.reset': m.keylo_workbench_action_parameter_reset,
+}
+
+type Insights = DashboardInsights | PlatformDashboardInsights
+
+const modulePaths: Record<
+  'organization' | 'platform',
+  Partial<Record<DashboardModule, ConsolePath>>
+> = {
+  organization: {
+    approval_workflows: '/organization/approval-workflow',
+    approvals: '/organization/approvals',
+    announcements: '/organization/announcements',
+    dictionaries: '/organization/dictionaries',
+    files: '/organization/files',
+    members: '/organization/members',
+    parameters: '/organization/parameters',
+  },
+  platform: {
+    announcements: '/platform/announcements',
+    dictionaries: '/platform/dictionaries',
+    parameters: '/platform/parameters',
+  },
+}
+
+function ModuleName({ scope, module }: { scope: Insights['scope']; module: DashboardModule }) {
+  const { bootstrap, session, deniedPaths, transitioning, logoutUncertain, organizationUncertain } =
+    useKeylo()
+  const path = modulePaths[scope][module]
+  const allowed =
+    path &&
+    !transitioning &&
+    !logoutUncertain &&
+    !organizationUncertain &&
+    !deniedPaths.includes(path) &&
+    getConsoleAccess(bootstrap, session, path) === 'allowed'
+  return allowed ? (
+    <PageLink href={path} className="text-primary underline">
+      {moduleLabels[module]()}
+    </PageLink>
+  ) : (
+    moduleLabels[module]()
+  )
+}
+
+function ManagementUsers({ data }: { data: Insights }) {
+  return (
+    <Card className="min-w-0 gap-3 p-4">
+      <h4 className="font-semibold">{m.keylo_insights_users()}</h4>
+      <dl className="grid grid-cols-2 gap-3">
+        <div>
+          <dt className="text-muted-foreground text-sm">{m.keylo_dashboard_window()}</dt>
+          <dd className="text-2xl font-semibold tabular-nums">{data.management_users.current}</dd>
+        </div>
+        <div>
+          <dt className="text-muted-foreground text-sm">{m.keylo_dashboard_previous()}</dt>
+          <dd className="text-2xl font-semibold tabular-nums">{data.management_users.previous}</dd>
+        </div>
+      </dl>
+      <p className="text-muted-foreground text-sm">{m.keylo_insights_users_hint()}</p>
+    </Card>
+  )
+}
+
+function ModuleRanking({ data }: { data: Insights }) {
+  const { total, top } = data.modules
+  const percent = new Intl.NumberFormat(getLocale(), { style: 'percent', maximumFractionDigits: 1 })
+  return (
+    <Card className="min-w-0 gap-3 p-4">
+      <h4 className="font-semibold">{m.keylo_insights_modules()}</h4>
+      <p className="text-muted-foreground text-sm">{m.keylo_insights_modules_hint({ total })}</p>
+      {total === 0 ? (
+        <p className="text-muted-foreground text-sm">{m.keylo_insights_empty_modules()}</p>
+      ) : (
+        <ol className="grid gap-2">
+          {top.map(({ module, count }) => (
+            <li key={module} className="grid gap-1">
+              <div className="flex flex-wrap justify-between gap-2 text-sm">
+                <span>
+                  <ModuleName scope={data.scope} module={module} />
+                </span>
+                <span className="tabular-nums">
+                  {count} · {percent.format(count / total)}
+                </span>
+              </div>
+              <div aria-hidden="true" className="bg-muted h-1.5 overflow-hidden rounded-full">
+                <div
+                  className="bg-primary h-full rounded-full"
+                  style={{ width: `${(count / total) * 100}%` }}
+                />
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+    </Card>
+  )
+}
+
+function RecentEvents({ data }: { data: Insights }) {
+  return (
+    <Card className="min-w-0 gap-3 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 className="font-semibold">{m.keylo_insights_recent()}</h4>
+        <PageLink
+          href={data.scope === 'organization' ? '/organization/audit' : '/platform/audit'}
+          className="text-primary text-sm underline"
+        >
+          {m.keylo_insights_audit_link()}
+        </PageLink>
+      </div>
+      {data.recent.length === 0 ? (
+        <p className="text-muted-foreground text-sm">{m.keylo_insights_empty_recent()}</p>
+      ) : (
+        <ol className="divide-border divide-y">
+          {data.recent.map((event) => (
+            <li
+              key={event.id}
+              className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
+            >
+              <span>
+                {actionLabels[event.action]()} · {moduleLabels[event.module]()}
+              </span>
+              <span className="text-muted-foreground">
+                {event.result === 'success'
+                  ? m.keylo_audit_success()
+                  : event.result === 'failed'
+                    ? m.keylo_audit_failed()
+                    : m.keylo_audit_denied()}
+                {' · '}
+                <time dateTime={event.occurred_at}>
+                  {formatDateTime(event.occurred_at, 'UTC')} UTC
+                </time>
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </Card>
+  )
+}
+
+/** 详情查询与当前看板共享授权范围和时间区间，失败时隐藏旧结果。 */
+export function DashboardInsightsPanel({
+  scope,
+  range,
+  version,
+}: {
+  scope: BusinessScope
+  range: DashboardRange
+  version: number
+}) {
+  const query = useQuery({
+    queryKey: [
+      'keylo',
+      'workbench',
+      scope.type,
+      scope.type === 'organization' ? scope.organizationId : '',
+      version,
+      'dashboard',
+      range,
+      'insights',
+    ],
+    queryFn: ({ signal }) =>
+      readBusinessScope(
+        (): Promise<Insights> =>
+          scope.type === 'organization'
+            ? keyloClient.getOrganizationDashboardInsights(scope.organizationId, range, signal)
+            : keyloClient.getPlatformDashboardInsights(range, signal),
+        version,
+        scope.type === 'organization'
+          ? '/organization/dashboard/metrics'
+          : '/platform/dashboard/metrics',
+      ),
+    retryOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  })
+  const seconds = useRetrySeconds(query.error, query.errorUpdatedAt)
+  if (query.isPending) {
+    return <p role="status">{m.keylo_loading()}</p>
+  }
+  if (query.isError) {
+    return (
+      <div className="grid justify-items-start gap-3">
+        <ErrorNotice error={query.error} seconds={seconds} />
+        <Button variant="outline" disabled={Boolean(seconds)} onClick={() => void query.refetch()}>
+          {m.keylo_retry()}
+        </Button>
+      </div>
+    )
+  }
+  return (
+    <div className="grid min-w-0 gap-3">
+      <div className="grid min-w-0 gap-3 md:grid-cols-2">
+        <ManagementUsers data={query.data} />
+        <ModuleRanking data={query.data} />
+      </div>
+      <RecentEvents data={query.data} />
+    </div>
+  )
+}
