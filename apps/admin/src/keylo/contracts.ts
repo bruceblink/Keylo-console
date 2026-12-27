@@ -99,18 +99,30 @@ export const memberSchema = z.strictObject({
   name: text,
   status: z.enum(['active', 'disabled']),
 })
-export const roleSchema = z.strictObject({
-  id: text,
-  name: text,
-  permissions: z
-    .array(organizationPermissionSchema)
-    .refine((items) => new Set(items).size === items.length),
-  grantable: z.boolean(),
-  removable: z.boolean(),
-  restriction_reason: z
-    .enum(['role_not_managed', 'permission_denied', 'delegation_scope'])
-    .optional(),
-})
+const roleOwner = z
+  .string()
+  .min(1)
+  .refine((value) => value.trim().length > 0 && !/[\p{Cc}]/u.test(value))
+export const roleSchema = z
+  .strictObject({
+    id: text,
+    name: text,
+    permissions: z
+      .array(organizationPermissionSchema)
+      .refine((items) => new Set(items).size === items.length),
+    grantable: z.boolean(),
+    removable: z.boolean(),
+    restriction_reason: z
+      .enum(['role_not_managed', 'permission_denied', 'delegation_scope'])
+      .optional(),
+    owner_organization_id: roleOwner.optional(),
+  })
+  .refine(
+    (role) =>
+      role.owner_organization_id === undefined ||
+      (!['keylo-console-org-admin', 'keylo-console-org-member'].includes(role.id) &&
+        !['organization_admin', 'organization_member'].includes(role.name)),
+  )
 export const memberPageSchema = z.strictObject({
   items: z.array(memberSchema),
   pagination: paginationSchema,

@@ -1,8 +1,28 @@
 import { describe, expect, it } from 'vitest'
 
-import { example, located, scenario, specification } from './openapi-pairing'
+import { example, located, scenario, spec, specification } from './openapi-pairing'
 
 describe.skipIf(!specification)('组织角色详情与关联成员规格', () => {
+  it('核对自定义角色归属为可选字段，且内置角色不得包含归属', () => {
+    const role = spec().components.schemas.Role
+    expect(role.required).not.toContain('owner_organization_id')
+    expect(role.properties?.owner_organization_id).toMatchObject({
+      type: 'string',
+      minLength: 1,
+      'x-non-blank': true,
+      'x-no-control-characters': true,
+    })
+    expect(role).toMatchObject({
+      allOf: [
+        {
+          not: {
+            required: ['owner_organization_id'],
+            properties: { id: { enum: ['keylo-console-org-admin', 'keylo-console-org-member'] } },
+          },
+        },
+      ],
+    })
+  })
   it('核对路径、权限和分页约定', () => {
     const detail = located('getOrganizationRole')
     const members = located('listOrganizationRoleMembers')

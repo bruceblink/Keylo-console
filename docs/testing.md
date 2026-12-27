@@ -282,6 +282,21 @@ PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwr
 截图保存在输出目录，文件名为 `role-detail-desktop.png`、`role-detail-320.png`、
 `role-members-desktop.png` 和 `role-members-320.png`。
 
+### 06.1 本组织自定义角色分配真实浏览器验收
+
+使用相同的隔离数据库和 `KEYLO_E2E_MEMBER_HEALTH_READER=1` 准备数据。准备脚本仅增加
+未绑定的“参数查看员”角色，权限为 `organization.parameters.read`。
+普通成员原有角色只保留成员读取权限。用例使用管理员分配和撤销该角色，同时用普通成员
+的原会话检查参数读取权限。测试核对关联成员、撤销后的空列表和角色仍可见，并恢复原绑定。
+恢复前如发现其他角色变更，测试停止并报告。截图保存桌面和 320 像素的角色详情及关联成员。
+
+```bash
+export KEYLO_E2E_REAL=1
+export KEYLO_E2E_MEMBER_HEALTH_READER=1
+unset KEYLO_E2E_AUDIT_READER KEYLO_E2E_LOGIN_READER KEYLO_E2E_DICTIONARY_HEALTH_READER
+PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=real --headed --grep 'real owned organization role' --output "$test_output/owned-role"
+```
+
 真实测试不随默认命令执行。产品代理配置可用 `pnpm test:dev-config` 检查。当前验收使用已有的 5173 产品服务。不要将旧测试的 `E2E_BASE_URL` 指向产品管理台。
 
 首次运行或升级 Playwright 后，先安装匹配的 Chromium。Browser Mode 用于独立的组件测试。完整端到端命令还会运行旧 TypeScript 管理台回归，使用参考配置和 4173。需要当前单一产品服务时，运行上面的 `test:e2e:keylo`。

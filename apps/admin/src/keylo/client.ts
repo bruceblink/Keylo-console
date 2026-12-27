@@ -9,6 +9,7 @@ import {
   operationKey,
   organizationPath,
   queryString,
+  requireValue,
   segment,
   strongEtag,
   writeHeaders,
@@ -40,6 +41,7 @@ import {
   type LoginRequest,
   type PageParams,
   type ReplaceRolesRequest,
+  type Role,
 } from './contracts'
 import {
   platformAccountIdSchema,
@@ -57,6 +59,16 @@ function organizationRolePath(org: string, role: string) {
     throw localError('invalid_path')
   }
   return `${organizationPath(org)}/roles/${segment(role)}`
+}
+
+/** 所有返回的角色都必须属于当前组织，或为服务端明确标记的共享角色。 */
+function requireRoleOrganization(organization: string, roles: readonly Role[]) {
+  requireValue(
+    roles.every(
+      (role) =>
+        role.owner_organization_id === undefined || role.owner_organization_id === organization,
+    ),
+  )
 }
 
 /** 同源请求只使用内存中的防伪令牌；会话 Cookie 由浏览器管理。 */
@@ -402,6 +414,7 @@ export class KeyloClient extends BusinessClient {
       [200],
       { signal },
     )
+    requireRoleOrganization(org, data.items)
     return data
   }
 
@@ -418,6 +431,7 @@ export class KeyloClient extends BusinessClient {
     if (data.id !== role) {
       throw localError('invalid_response')
     }
+    requireRoleOrganization(org, [data])
     return data
   }
 
@@ -454,6 +468,7 @@ export class KeyloClient extends BusinessClient {
     if (data.member_id !== member) {
       throw localError('invalid_response')
     }
+    requireRoleOrganization(org, data.protected_roles)
     return { data, etag: strongEtag(headers) }
   }
 
@@ -486,6 +501,7 @@ export class KeyloClient extends BusinessClient {
     if (data.member_id !== member) {
       throw localError('invalid_response')
     }
+    requireRoleOrganization(org, data.protected_roles)
     return { data, etag: strongEtag(headers) }
   }
 

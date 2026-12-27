@@ -10,8 +10,7 @@ import { ErrorNotice, useRetrySeconds } from './feedback'
 import { organizationKey, readOrganization } from './member-queries'
 import { PageLink } from './navigation'
 import { useOrgAccess } from './org-access'
-import { roleLabel } from './org-ui'
-import { RolePermissions, RoleRestriction } from './role-display'
+import { RoleOrigin, roleName, RolePermissions, RoleRestriction } from './role-display'
 import { useKeylo } from './store'
 
 function roleMembersPath(organization: string, role: string) {
@@ -25,7 +24,13 @@ function RoleFacts({ role }: { role: Role }) {
       <dl className="grid gap-4 @sm:grid-cols-2">
         <div className="grid min-w-0 gap-1.5">
           <dt className="text-muted-foreground">{m.keylo_role_name()}</dt>
-          <dd className="font-medium wrap-anywhere">{roleLabel(role.name)}</dd>
+          <dd className="font-medium wrap-anywhere">{roleName(role)}</dd>
+        </div>
+        <div className="grid min-w-0 gap-1.5">
+          <dt className="text-muted-foreground">{m.keylo_role_origin()}</dt>
+          <dd>
+            <RoleOrigin role={role} />
+          </dd>
         </div>
         <div className="grid min-w-0 gap-1.5">
           <dt className="text-muted-foreground">{m.keylo_role_id()}</dt>

@@ -116,6 +116,54 @@ test('角色详情按需读取并返回键盘焦点', async () => {
   await expect.element(trigger).toHaveFocus()
 })
 
+test('角色列表和详情区分本组织自定义与共享角色', async () => {
+  const owned = {
+    id: 'custom-role',
+    name: '参数查看员',
+    owner_organization_id: org,
+    permissions: role.permissions,
+    grantable: true,
+    removable: true,
+  }
+  const { roles, detail } = mount('roles')
+  roles.mockResolvedValue({ items: [owned, role], pagination })
+  detail.mockResolvedValue(owned)
+  await expect.element(page.getByText('本组织自定义', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('共享角色', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '查看角色详情 参数查看员', exact: true }).click()
+  const drawer = page.getByRole('dialog', { name: '角色详情' })
+  await expect.element(drawer.getByText('本组织自定义', { exact: true })).toBeVisible()
+})
+
+test('成员角色选择和核对变更保留角色名称并显示归属', async () => {
+  const owned = {
+    id: 'custom-role',
+    name: '参数查看员',
+    owner_organization_id: org,
+    permissions: role.permissions,
+    grantable: true,
+    removable: true,
+  }
+  const { roles } = mount('members', '', [
+    ...session.permissions,
+    'organization.members.roles.write',
+  ])
+  roles.mockResolvedValue({ items: [owned], pagination })
+  vi.spyOn(keyloClient, 'getMemberRoles').mockResolvedValue({
+    data: { member_id: member.id, role_ids: [], has_protected_roles: false, protected_roles: [] },
+    etag: `"${'a'.repeat(64)}"`,
+  })
+  await page.getByRole('button', { name: '管理角色' }).click()
+  const dialog = page.getByRole('dialog', { name: '成员角色' })
+  const checkbox = dialog.getByRole('checkbox', { name: '参数查看员', exact: true })
+  await expect.element(checkbox).toBeVisible()
+  await expect.element(dialog.getByText('本组织自定义', { exact: true })).toBeVisible()
+  await checkbox.click()
+  await dialog.getByRole('button', { name: '核对变更' }).click()
+  await expect.element(dialog.getByText('参数查看员', { exact: true })).toBeVisible()
+  await expect.element(dialog.getByText('本组织自定义', { exact: true })).toBeVisible()
+})
+
 test('角色详情 404 允许刷新列表', async () => {
   const { detail } = mount('roles')
   detail.mockRejectedValue(new KeyloError(404, { code: 'not_found', message: '', request_id: '' }))

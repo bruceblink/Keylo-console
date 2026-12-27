@@ -19,9 +19,9 @@ import {
 } from './list-panel'
 import { organizationKey, readOrganization } from './member-queries'
 import { useOrgAccess } from './org-access'
-import { PageHeader, Pagination, roleLabel } from './org-ui'
+import { PageHeader, Pagination } from './org-ui'
 import { RoleDetailDrawer } from './role-detail'
-import { RolePermissions, RoleRestriction } from './role-display'
+import { RoleOrigin, roleName, RolePermissions, RoleRestriction } from './role-display'
 import { usePageTitle } from './title'
 
 export function RolesPage({ organizationId }: { organizationId: string }) {
@@ -93,14 +93,17 @@ export function RolesPage({ organizationId }: { organizationId: string }) {
                           type="button"
                           variant="ghost"
                           className="text-primary h-auto max-w-full justify-start px-0 text-start wrap-anywhere whitespace-normal hover:underline"
-                          aria-label={m.keylo_role_view_detail({ name: roleLabel(role.name) })}
+                          aria-label={m.keylo_role_view_detail({ name: roleName(role) })}
                           onClick={(event) => {
                             trigger.current = event.currentTarget
                             setRoleId(role.id)
                           }}
                         >
-                          {roleLabel(role.name)}
+                          {roleName(role)}
                         </Button>
+                        <div>
+                          <RoleOrigin role={role} />
+                        </div>
                         <RoleRestriction role={role} />
                       </ListCell>
                       <ListCell className="whitespace-normal">

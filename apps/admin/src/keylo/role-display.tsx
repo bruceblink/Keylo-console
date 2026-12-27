@@ -1,7 +1,19 @@
 import { m } from '@/paraglide/messages.js'
 
 import type { Role } from './contracts'
-import { permissionLabel } from './org-ui'
+import { permissionLabel, roleLabel } from './org-ui'
+
+export function roleName(role: Role) {
+  return role.owner_organization_id === undefined ? roleLabel(role.name) : role.name
+}
+
+export function RoleOrigin({ role }: { role: Role }) {
+  return (
+    <span className="border-border bg-muted/50 text-muted-foreground w-fit max-w-full rounded-full border px-2 py-0.5 text-xs wrap-anywhere">
+      {role.owner_organization_id === undefined ? m.keylo_role_shared() : m.keylo_role_owned()}
+    </span>
+  )
+}
 
 export function RoleRestriction({ role }: { role: Role }) {
   if (role.grantable && role.removable && !role.restriction_reason) {

@@ -8,7 +8,7 @@ import { ErrorNotice, useRetrySeconds } from './feedback'
 import { organizationKey, readOrganization } from './member-queries'
 import { PageLink } from './navigation'
 import { useOrgAccess } from './org-access'
-import { roleLabel } from './org-ui'
+import { roleName } from './role-display'
 import { useKeylo } from './store'
 
 export function parseRoleFilter(search: string, organization: string): string | null | undefined {
@@ -153,7 +153,7 @@ export function RoleMemberFilterNotice({
         </>
       ) : (
         <p className="text-sm font-medium wrap-anywhere">
-          {m.keylo_role_filter_label({ name: roleLabel(query.data.name) })}
+          {m.keylo_role_filter_label({ name: roleName(query.data) })}
         </p>
       )}
       <PageLink className={buttonVariants({ variant: 'outline' })} href="/organization/members">
