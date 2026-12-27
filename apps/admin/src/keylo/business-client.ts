@@ -39,6 +39,10 @@ import {
   platformDashboardMetricsSchema,
   type DashboardRange,
 } from './dashboard-contracts'
+import {
+  dashboardInsightsSchema,
+  platformDashboardInsightsSchema,
+} from './dashboard-insights-contracts'
 import { Phase05Client } from './phase05-client'
 
 function requireValue(condition: boolean): asserts condition {
@@ -89,6 +93,28 @@ export abstract class BusinessClient extends Phase05Client {
       signal,
     })
     return { data, etag: strongEtag(headers) }
+  }
+
+  async getOrganizationDashboardInsights(org: string, range: DashboardRange, signal?: AbortSignal) {
+    const selected = inputValue(dashboardRangeSchema, range)
+    const data = await this.read(
+      `${organizationPath(org)}/dashboard/insights?range=${selected}`,
+      dashboardInsightsSchema,
+      signal,
+    )
+    requireValue(data.organization_id === org && data.range === selected)
+    return data
+  }
+
+  async getPlatformDashboardInsights(range: DashboardRange, signal?: AbortSignal) {
+    const selected = inputValue(dashboardRangeSchema, range)
+    const data = await this.read(
+      '/platform/dashboard/insights?range=' + selected,
+      platformDashboardInsightsSchema,
+      signal,
+    )
+    requireValue(data.range === selected)
+    return data
   }
 
   async getOrganizationDashboardMetrics(org: string, range: DashboardRange, signal?: AbortSignal) {

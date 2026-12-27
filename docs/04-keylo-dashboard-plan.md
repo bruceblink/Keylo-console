@@ -86,3 +86,27 @@ Playwright 1.66.1 运行真实有界面 Chromium。安装会话 1/1、平台真�
 平台查询的 `EXPLAIN ANALYZE` 覆盖 13 周本期和上期，共 182 天。数据库仅有 1 条合成记录，计划使用 `idx_console_platform_audit_page` 的 Index Scan，执行时间为 0.107 ms。该结果仅用于核验小样本查询计划。
 
 当前候选的正式 CI、合并及生产环境尚未验收。D1 后续统计、D2 登录统计、D3 任务健康和 D4 健康诊断仍待完成。
+
+### D1 管理用户、模块排行和关键动态配对验收
+
+Keylo 候选为 [PR #104](https://github.com/bruceblink/Keylo/pull/104) 的 [246cf09274ae3495187bcbb5cdbf80b3ecafa09a](https://github.com/bruceblink/Keylo/commit/246cf09274ae3495187bcbb5cdbf80b3ecafa09a)。OpenAPI 版本为 `1.9.0`，包含 72 个已实现操作，文件 SHA-256 为 `4cf0b0e12e59e380dc3293def6ba377d455d3dfc6a59c3d9c1d908ff712b9630`。
+
+新增平台和组织的 `/dashboard/insights` 接口。平台要求 `platform.audit.read`，组织要求当前组织的 `organization.audit.read`。接口在同一详情事务内使用统一观测时刻，按 UTC 半开时间窗统计 7 天、30 天或 13 周。本期与上期长度相同，历史覆盖范围未知。
+
+- 管理用户按审计主体去重，包含失败和拒绝记录，排除系统主体及受邀者自行接受邀请的记录。该数值不代表登录活跃用户数。
+- 模块按本期全范围记录数计算占比，包含审批到期等系统事件。返回固定排序的前五项和全量分母。未知操作归入 `other`，接口不返回原始操作文本。
+- 关键动态最多返回 10 条，按时间和稳定排序规则排列，只返回安全摘要字段。页面按当前范围和权限展示。
+
+Console 本次增量基于已验收的 [PR #11](https://github.com/bruceblink/keylo-console/pull/11) 提交 `d5c8b566b05b25641ac25a51ba5e1663197816f5`。该 PR 的 CI 已全部通过。
+
+Keylo 工作区格式、编译检查、严格 Clippy 和构建通过，接口规格测试 48/48 通过。Docker PostgreSQL 17.12 的首轮测试 4/4、冻结候选新增用例 1/1 通过。测试前后均核对临时角色和数据库数量，结果均为 `0|0`。
+
+使用固定后端 OpenAPI 执行 `pnpm test --maxWorkers=4`，1,999 项通过、77 项跳过、0 项失败，236 个文件通过、13 个跳过。执行 `PLAYWRIGHT_CHANNEL=chromium pnpm --filter @likanug-console/admin test:e2e:keylo --workers=2`，82/82 通过。静态检查和生产构建通过，静态检查保留已有 1 条告警。
+
+只读 `EXPLAIN ANALYZE` 覆盖 13 周本期与上期，共 182 天。平台和组织各使用 3 条合成记录。三条平台查询使用 `idx_console_platform_audit_page`，组织查询使用 `idx_console_org_audit_request` 或 `idx_console_org_audit_page`。该小样本仅用于查询计划核验。
+
+本候选在全新隔离库中通过真实有界面 Chromium 复验。使用 Playwright 1.66.1、macOS ARM64 和 Docker PostgreSQL 17.12。数据库地址为 `localhost:55432`，Vite 的 5173 端口连接 Keylo `246cf09` 的 2345 端口。运行角色受限。验收结束后，临时库和角色清理核对结果为 `0|0`。
+
+安装和会话测试 1/1、`real dashboard insights` 1/1、原组织看板回归 1/1 均通过。新增测试覆盖双范围空态、平台字典与参数、两个组织管理员的三次操作去重、排行分母和占比、关键动态、审计入口、窄屏及普通成员访问返回 403。
+
+本次验收覆盖 D1 已记录管理操作的用户去重、模块排行和关键动态。当前 Console 候选的 GitHub CI 仍在执行，合并、部署和生产环境尚未验收。D2 登录统计、D3 任务健康及 D4 健康诊断仍未完成。

@@ -149,3 +149,145 @@ test('changing the active organization clears the previous dashboard', async ({ 
     false,
   )
 })
+
+test('audit insights follow scope and period and show localized recorded activity', async ({
+  page,
+  orgApi,
+}) => {
+  orgApi.modules = ['organization-management', 'resources']
+  orgApi.platformPermissions = ['platform.audit.read']
+  orgApi.insightsSample = true
+  await orgLogin(page)
+  await page.goto('/setup/admin')
+  await expect(page.getByRole('heading', { name: '管理操作用户' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '热门模块 Top 5' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '关键动态' })).toBeVisible()
+  await expect(page.getByText('创建字典 · 字典', { exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: '查看审计记录' })).toHaveAttribute(
+    'href',
+    '/organization/audit',
+  )
+  await page.getByRole('button', { name: '7 天', exact: true }).click()
+  await expect
+    .poll(() => orgApi.reads.includes('/organizations/org-first/dashboard/insights?range=7d'))
+    .toBe(true)
+  await page.getByRole('group', { name: '审计范围' }).getByRole('button', { name: '平台' }).click()
+  await expect(page.getByRole('link', { name: '查看审计记录' })).toHaveAttribute(
+    'href',
+    '/platform/audit',
+  )
+  await expect.poll(() => orgApi.reads.includes('/platform/dashboard/insights?range=7d')).toBe(true)
+  await page.getByRole('button', { name: '切换语言' }).click()
+  await page.getByRole('menuitem', { name: 'English' }).click()
+  await expect(page.getByRole('heading', { name: 'Management users' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Key activity' })).toBeVisible()
+})
+
+test('audit insights show recorded zero and respect missing permissions', async ({
+  page,
+  orgApi,
+}) => {
+  orgApi.modules = ['organization-management', 'resources']
+  orgApi.permissions = []
+  await orgLogin(page)
+  await page.goto('/setup/admin')
+  await expect(page.getByRole('heading', { name: '工作台', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '关键动态' })).toHaveCount(0)
+  expect(orgApi.reads.some((path) => path.includes('/dashboard/insights'))).toBe(false)
+})
+
+test('module links require access to the matching scoped page', async ({ page, orgApi }) => {
+  orgApi.modules = ['organization-management', 'resources']
+  orgApi.insightsSample = true
+  orgApi.permissions = ['organization.audit.read']
+  orgApi.platformPermissions = ['platform.audit.read', 'platform.dictionaries.read']
+  await orgLogin(page)
+  await page.goto('/setup/admin')
+  const ranking = page.getByRole('heading', { name: '热门模块 Top 5' }).locator('..')
+  await expect(ranking.getByText('字典', { exact: true })).toBeVisible()
+  await expect(ranking.getByRole('link', { name: '字典' })).toHaveCount(0)
+  await page.getByRole('group', { name: '审计范围' }).getByRole('button', { name: '平台' }).click()
+  await expect(ranking.getByRole('link', { name: '字典' })).toHaveAttribute(
+    'href',
+    '/platform/dictionaries',
+  )
+  await expect(ranking.getByRole('link', { name: '公告' })).toHaveCount(0)
+  orgApi.permissions = ['organization.audit.read', 'organization.dictionaries.read']
+  await page.reload()
+  await expect(ranking.getByRole('link', { name: '字典' })).toHaveAttribute(
+    'href',
+    '/organization/dictionaries',
+  )
+})
+
+test('empty audit insights can open the scoped audit list', async ({ page, orgApi }) => {
+  orgApi.modules = ['organization-management', 'resources']
+  await orgLogin(page)
+  await page.goto('/setup/admin')
+  await expect(page.getByText('本期暂无已记录的操作。')).toBeVisible()
+  await expect(page.getByText('本期暂无已记录的关键动态。')).toBeVisible()
+  await page.getByRole('link', { name: '查看审计记录' }).click()
+  await expect(page).toHaveURL(/\/organization\/audit$/)
+})
+
+for (const status of [429, 503]) {
+  test(`audit insights recover from ${status} without hiding the metrics`, async ({
+    page,
+    orgApi,
+  }) => {
+    orgApi.modules = ['organization-management', 'resources']
+    orgApi.readFailure = {
+      path: '/organizations/org-first/dashboard/insights',
+      status,
+      code: status === 429 ? 'rate_limited' : 'unavailable',
+    }
+    await orgLogin(page)
+    await page.goto('/setup/admin')
+    await expect(page.getByRole('heading', { name: '组织审计看板' })).toBeVisible()
+    await expect(page.getByRole('alert')).toBeVisible()
+    const retry = page.getByRole('button', { name: '重试', exact: true })
+    if (status === 429) {
+      await expect(retry).toBeDisabled()
+    }
+    await expect(retry).toBeEnabled()
+    orgApi.readFailure = undefined
+    await retry.click()
+    await expect(page.getByRole('heading', { name: '管理操作用户' })).toBeVisible()
+  })
+}
+
+test('late organization insights cannot replace platform activity', async ({ page, orgApi }) => {
+  orgApi.modules = ['organization-management', 'resources']
+  orgApi.platformPermissions = ['platform.audit.read']
+  let release!: () => void
+  const delayed = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/api/v1/organizations/org-first/dashboard/insights?*', async (route) => {
+    await delayed
+    try {
+      await route.fulfill({ status: 403, json: { code: 'permission_denied' } })
+    } catch (error) {
+      if (!route.request().failure()) {
+        throw error
+      }
+    }
+  })
+  await orgLogin(page)
+  const pending = page.waitForRequest((request) =>
+    new URL(request.url()).pathname.endsWith('/organizations/org-first/dashboard/insights'),
+  )
+  await page.goto('/setup/admin')
+  await pending
+  await page.getByRole('group', { name: '审计范围' }).getByRole('button', { name: '平台' }).click()
+  await expect(page.getByRole('link', { name: '查看审计记录' })).toHaveAttribute(
+    'href',
+    '/platform/audit',
+  )
+  release()
+  await expect(page.getByRole('heading', { name: '平台审计看板' })).toBeVisible()
+  await expect(page.getByRole('link', { name: '查看审计记录' })).toHaveAttribute(
+    'href',
+    '/platform/audit',
+  )
+})

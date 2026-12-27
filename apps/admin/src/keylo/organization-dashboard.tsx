@@ -13,6 +13,7 @@ import {
   type PlatformDashboardMetrics,
 } from './dashboard-contracts'
 import { utcLabel } from './dashboard-format'
+import { DashboardInsightsPanel } from './dashboard-insights'
 import { ErrorNotice, useRetrySeconds } from './feedback'
 import { OrganizationDashboardTrend } from './organization-dashboard-trend'
 import { useKeylo } from './store'
@@ -148,6 +149,7 @@ function DashboardQuery({ scope, version }: { scope: BusinessScope; version: num
         </div>
       )}
       {!query.isError && query.data && <DashboardData data={query.data} />}
+      <DashboardInsightsPanel scope={scope} range={range} version={version} />
     </section>
   )
 }
