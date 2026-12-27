@@ -29,7 +29,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 
 import { resourcesEnabled } from './business-access'
 import {
@@ -127,6 +127,15 @@ function ConsoleNavigation({ siteName, current }: { siteName: string; current: s
   const { bootstrap, session, transitioning, logoutUncertain, organizationUncertain, deniedPaths } =
     useKeylo()
   const { isMobile, state, setOpenMobile } = useSidebar()
+  // 浏览器前进、后退和页面链接都会发送 popstate。移动端导航随路由关闭。
+  useEffect(() => {
+    if (!isMobile) {
+      return
+    }
+    const closeNavigation = () => setOpenMobile(false)
+    window.addEventListener('popstate', closeNavigation)
+    return () => window.removeEventListener('popstate', closeNavigation)
+  }, [isMobile, setOpenMobile])
   const iconOnly = !isMobile && state === 'collapsed'
   const safe = !transitioning && !logoutUncertain && !organizationUncertain
   const links = (Object.keys(consoleRoutes) as ConsolePath[]).filter(

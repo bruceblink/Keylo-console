@@ -26,7 +26,17 @@ Console 候选 `apps/admin/src/keylo/workbench.tsx` 的 WorkbenchPanel 已通过
 
 ## 4. 实施顺序与真实数据
 
-D0 已完成 P0 外壳：67 项浏览器契约、320/390px 移动导航、明暗截图、真实 PostgreSQL/Keylo/Chromium 安装会话、审批、文件任务 3/3；全量 CI 通过并正常合并。主线复验仍需确认。补验浏览器前进/后退时抽屉关闭、键盘调整侧栏宽度及关闭后焦点恢复。
+D0 已完成 P0 外壳：67 项浏览器接口测试、320/390px 移动导航、明暗截图、真实 PostgreSQL/Keylo/Chromium 安装会话、审批、文件任务 3/3；全量 CI 通过并正常合并。
+
+D0 导航历史补验基于主线 `f9d4a37f72f9bf330aa78dd3d4ecad1b075c8738`。旧实现的两条红测发现，320/390px 移动抽屉在浏览器后退后仍保持打开。键盘调整侧栏宽度的持久化和关闭后的焦点恢复原已通过。修复在 Keylo Console 移动导航中处理 `popstate`，公共侧栏保持不变。修复后外壳模拟测试 8/8 通过。
+
+真实有界面 Chromium 使用 Playwright 1.66.1、macOS ARM64 和 Docker PostgreSQL 17.12。数据库通过 `127.0.0.1:55432` 访问，运行角色受限。Vite 的 5173 端口连接 Keylo `246cf09274ae3495187bcbb5cdbf80b3ecafa09a` 的 2345 端口。安装会话 1/1、`real console navigation history` 1/1 通过。测试覆盖 320/390px 前进和后退、导航选中项、Escape 和显式关闭后的焦点，以及桌面 ArrowLeft/ArrowRight 每次调整 16px 和刷新后保留宽度。临时数据库和角色清理核对结果为 `0|0`。
+
+冻结候选使用 `KEYLO_OPENAPI_FILE` 指向主线固定的 Keylo `eade83f` 规格。版本为 `1.5.0`，SHA-256 为 `fb318f8ee506463158afc63f6b7a24b92d95502850218105e8607f960f58c42c`。真实界面使用上文的 Keylo `246cf09`，两项验证分别记录。
+
+执行 `pnpm test --maxWorkers=4`，1,987 项通过、77 项跳过、0 项失败，234 个文件通过、13 个跳过。执行 `PLAYWRIGHT_CHANNEL=chromium pnpm --filter @likanug-console/admin test:e2e:keylo --workers=1`，71/71 通过。`pnpm run check:static` 和 `pnpm build` 通过，静态检查保留已有 1 条告警。
+
+本次修复是独立候选，其 CI 和合并仍待确认。
 
 D1 真实管理看板（独立于工作区标签、搜索和其他 P2 列表的开发）：
 
