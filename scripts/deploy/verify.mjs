@@ -457,7 +457,7 @@ function failMigration() {
     '-U',
     'postgres',
     '-d',
-    'likanug-console',
+    'likanug_console',
     '-v',
     'ON_ERROR_STOP=1',
     '-c',
