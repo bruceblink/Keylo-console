@@ -14,6 +14,7 @@ import {
 } from './dashboard-contracts'
 import { utcLabel } from './dashboard-format'
 import { DashboardInsightsPanel } from './dashboard-insights'
+import { DashboardLoginStatistics } from './dashboard-login-statistics'
 import { ErrorNotice, useRetrySeconds } from './feedback'
 import { OrganizationDashboardTrend } from './organization-dashboard-trend'
 import { useKeylo } from './store'
@@ -86,8 +87,15 @@ function DashboardData({ data }: { data: AuditMetrics }) {
   )
 }
 
-function DashboardQuery({ scope, version }: { scope: BusinessScope; version: number }) {
-  const [range, setRange] = useState<DashboardRange>('30d')
+function AuditMetricsQuery({
+  scope,
+  range,
+  version,
+}: {
+  scope: BusinessScope
+  range: DashboardRange
+  version: number
+}) {
   const query = useQuery({
     queryKey: [
       'keylo',
@@ -113,12 +121,49 @@ function DashboardQuery({ scope, version }: { scope: BusinessScope; version: num
   })
   const seconds = useRetrySeconds(query.error, query.errorUpdatedAt)
   return (
+    <>
+      {query.isPending && <p role="status">{m.keylo_loading()}</p>}
+      {query.isError && (
+        <div className="grid justify-items-start gap-3">
+          <ErrorNotice error={query.error} seconds={seconds} />
+          <Button
+            variant="outline"
+            disabled={Boolean(seconds)}
+            onClick={() => void query.refetch()}
+          >
+            {m.keylo_retry()}
+          </Button>
+        </div>
+      )}
+      {!query.isError && query.data && <DashboardData data={query.data} />}
+    </>
+  )
+}
+
+function DashboardQuery({ scope, version }: { scope: BusinessScope; version: number }) {
+  const [range, setRange] = useState<DashboardRange>('30d')
+  const { session, deniedPaths } = useKeylo()
+  const auditAllowed =
+    scope.type === 'organization'
+      ? session?.permissions.includes('organization.audit.read') &&
+        !deniedPaths.includes(dashboardPath)
+      : session?.platform_permissions.includes('platform.audit.read') &&
+        !deniedPaths.includes(platformPath)
+  const loginAllowed =
+    scope.type === 'organization'
+      ? session?.permissions.includes('organization.login_statistics.read')
+      : session?.platform_permissions.includes('platform.login_statistics.read')
+  return (
     <section className="grid min-w-0 gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-lg font-semibold">
-          {scope.type === 'organization'
-            ? m.keylo_dashboard_title()
-            : m.keylo_dashboard_platform_title()}
+          {auditAllowed
+            ? scope.type === 'organization'
+              ? m.keylo_dashboard_title()
+              : m.keylo_dashboard_platform_title()
+            : scope.type === 'organization'
+              ? m.keylo_dashboard_login_organization_title()
+              : m.keylo_dashboard_login_platform_title()}
         </h3>
         <div role="group" aria-label={m.keylo_dashboard_range()} className="flex flex-wrap gap-1">
           {ranges.map((item) => (
@@ -135,21 +180,13 @@ function DashboardQuery({ scope, version }: { scope: BusinessScope; version: num
           ))}
         </div>
       </div>
-      {query.isPending && <p role="status">{m.keylo_loading()}</p>}
-      {query.isError && (
-        <div className="grid justify-items-start gap-3">
-          <ErrorNotice error={query.error} seconds={seconds} />
-          <Button
-            variant="outline"
-            disabled={Boolean(seconds)}
-            onClick={() => void query.refetch()}
-          >
-            {m.keylo_retry()}
-          </Button>
-        </div>
+      {auditAllowed && (
+        <>
+          <AuditMetricsQuery scope={scope} range={range} version={version} />
+          <DashboardInsightsPanel scope={scope} range={range} version={version} />
+        </>
       )}
-      {!query.isError && query.data && <DashboardData data={query.data} />}
-      <DashboardInsightsPanel scope={scope} range={range} version={version} />
+      {loginAllowed && <DashboardLoginStatistics scope={scope} range={range} version={version} />}
     </section>
   )
 }
@@ -226,13 +263,15 @@ export function AuditDashboard() {
   const organization =
     org &&
     session.organizations.some((item) => item.id === org) &&
-    session.permissions.includes('organization.audit.read') &&
-    !deniedPaths.includes(dashboardPath)
+    ((session.permissions.includes('organization.audit.read') &&
+      !deniedPaths.includes(dashboardPath)) ||
+      session.permissions.includes('organization.login_statistics.read'))
       ? { type: 'organization' as const, organizationId: org }
       : undefined
   const platformAllowed =
-    session.platform_permissions.includes('platform.audit.read') &&
-    !deniedPaths.includes(platformPath)
+    (session.platform_permissions.includes('platform.audit.read') &&
+      !deniedPaths.includes(platformPath)) ||
+    session.platform_permissions.includes('platform.login_statistics.read')
   if (!organization && !platformAllowed) {
     return null
   }

@@ -10,6 +10,7 @@ const permissionLabels: Partial<Record<string, () => string>> = {
   'organization.members.roles.read': m.keylo_perm_read_roles,
   'organization.members.roles.write': m.keylo_perm_write_roles,
   'organization.audit.read': m.keylo_perm_audit,
+  'organization.login_statistics.read': m.keylo_perm_login_statistics,
   'organization.announcements.read': m.keylo_perm_announcements_read,
   'organization.announcements.write': m.keylo_perm_announcements_write,
   'organization.announcements.publish': m.keylo_perm_announcements_publish,

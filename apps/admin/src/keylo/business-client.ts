@@ -43,6 +43,10 @@ import {
   dashboardInsightsSchema,
   platformDashboardInsightsSchema,
 } from './dashboard-insights-contracts'
+import {
+  dashboardLoginStatisticsSchema,
+  platformDashboardLoginStatisticsSchema,
+} from './dashboard-login-contracts'
 import { Phase05Client } from './phase05-client'
 
 function requireValue(condition: boolean): asserts condition {
@@ -103,6 +107,32 @@ export abstract class BusinessClient extends Phase05Client {
       signal,
     )
     requireValue(data.organization_id === org && data.range === selected)
+    return data
+  }
+
+  async getOrganizationDashboardLoginStatistics(
+    org: string,
+    range: DashboardRange,
+    signal?: AbortSignal,
+  ) {
+    const selected = inputValue(dashboardRangeSchema, range)
+    const data = await this.read(
+      `${organizationPath(org)}/dashboard/login-statistics?range=${selected}`,
+      dashboardLoginStatisticsSchema,
+      signal,
+    )
+    requireValue(data.organization_id === org && data.range === selected)
+    return data
+  }
+
+  async getPlatformDashboardLoginStatistics(range: DashboardRange, signal?: AbortSignal) {
+    const selected = inputValue(dashboardRangeSchema, range)
+    const data = await this.read(
+      '/platform/dashboard/login-statistics?range=' + selected,
+      platformDashboardLoginStatisticsSchema,
+      signal,
+    )
+    requireValue(data.range === selected)
     return data
   }
 

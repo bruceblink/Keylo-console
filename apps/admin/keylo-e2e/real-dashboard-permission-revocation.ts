@@ -56,7 +56,7 @@ async function findMember(
   return findMember(page, next, username, number + 1)
 }
 
-async function openBinding(page: Page, username: string) {
+export async function openBinding(page: Page, username: string) {
   const members = await membersPage(page)
   const member = await findMember(page, members, username)
   const path = `${new URL(members.url()).pathname}/${encodeURIComponent(member.id)}/roles`
@@ -81,7 +81,7 @@ async function readBinding(page: Page, path: string): Promise<VersionedBinding> 
 }
 
 /** 使用管理员当前浏览器会话。每次写入使用新操作 ID 和刚读取的版本。 */
-async function replaceRoles(page: Page, path: string, etag: string, roleIds: string[]) {
+export async function replaceRoles(page: Page, path: string, etag: string, roleIds: string[]) {
   const result = await page.evaluate(
     async ({ path, etag, roleIds, operation }) => {
       const session = await fetch('/api/v1/session', {
@@ -119,7 +119,7 @@ async function replaceRoles(page: Page, path: string, etag: string, roleIds: str
   return etagOf(result.etag)
 }
 
-async function restoreRoles(page: Page, path: string, original: VersionedBinding) {
+export async function restoreRoles(page: Page, path: string, original: VersionedBinding) {
   const current = await readBinding(page, path)
   if (isDeepStrictEqual(current.data.role_ids, original.data.role_ids)) {
     return

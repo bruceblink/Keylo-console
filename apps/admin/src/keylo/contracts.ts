@@ -9,6 +9,7 @@ const platformPermissionSchema = z.enum([
   'platform.audit.read',
   'platform.dictionaries.read',
   'platform.dictionaries.write',
+  'platform.login_statistics.read',
   'platform.parameters.read',
   'platform.parameters.write',
 ])
@@ -28,6 +29,7 @@ const organizationPermissionSchema = z.enum([
   'organization.files.read',
   'organization.files.write',
   'organization.invitations.create',
+  'organization.login_statistics.read',
   'organization.members.read',
   'organization.members.roles.read',
   'organization.members.roles.write',
