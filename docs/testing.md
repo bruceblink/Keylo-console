@@ -206,6 +206,26 @@ PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwr
 PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=real --headed --grep 'real dashboard platform permission revocation' --output "$test_output/platform-revocation"
 ```
 
+### 06.1 组织成员详情真实浏览器验收
+
+复用 D4 的隔离数据库、受限运行角色、安装输入和测试身份。使用仅有
+`organization.members.read` 的成员账号检查详情。测试管理员须能访问当前组织和另一组织。
+已有 D4 测试身份时可直接运行浏览器用例。新建测试库时，先按 D4 步骤准备身份。
+继续使用已有的 5173 管理台和连接隔离库的 2345 服务。
+
+在运行浏览器测试的终端保留 D4 的测试身份变量，并设置以下选项。成员读取场景须互斥。
+
+```bash
+export KEYLO_E2E_REAL=1
+export KEYLO_E2E_MEMBER_HEALTH_READER=1
+unset KEYLO_E2E_AUDIT_READER KEYLO_E2E_LOGIN_READER KEYLO_E2E_DICTIONARY_HEALTH_READER
+PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=real --headed --grep 'real organization member detail and permission recovery' --output "$test_output/member-detail"
+```
+
+核对成员详情的四个字段与列表一致，跨组织读取返回 404。撤销成员角色后，详情读取
+返回 403，页面清除旧数据。恢复角色并刷新会话后可再次查看。测试同时检查键盘焦点、
+320 像素布局并保存桌面和手机截图。测试结束后核对角色已恢复，仅清理本轮隔离资源。
+
 真实测试不随默认命令执行。产品代理配置可用 `pnpm test:dev-config` 检查。当前验收使用已有的 5173 产品服务。不要将旧测试的 `E2E_BASE_URL` 指向产品管理台。
 
 首次运行或升级 Playwright 后，先安装匹配的 Chromium。Browser Mode 用于独立的组件测试。完整端到端命令还会运行旧 TypeScript 管理台回归，使用参考配置和 4173。需要当前单一产品服务时，运行上面的 `test:e2e:keylo`。

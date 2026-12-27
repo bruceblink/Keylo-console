@@ -22,6 +22,7 @@ import {
   invitationSchema,
   memberPageSchema,
   memberRolesSchema,
+  memberSchema,
   operationSchema,
   pendingSchema,
   proofSchema,
@@ -279,6 +280,22 @@ export class KeyloClient extends BusinessClient {
       [200],
       { signal },
     )
+    return data
+  }
+
+  async getOrganizationMember(org: string, member: string, signal?: AbortSignal) {
+    const { data } = await this.request(
+      `${organizationPath(org)}/members/${segment(member)}`,
+      memberSchema,
+      'GET',
+      undefined,
+      45000,
+      [200],
+      { signal },
+    )
+    if (data.id !== member) {
+      throw localError('invalid_response')
+    }
     return data
   }
 

@@ -1,4 +1,5 @@
 import './org-contract-cases'
+import './member-detail-contract-cases'
 import './platform-dashboard-contract-cases'
 import './org-contract-extra-cases'
 import './shell-contract-cases'

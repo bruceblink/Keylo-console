@@ -193,6 +193,7 @@ describe.skipIf(!specification)('组织接口约定', () => {
     const permissions = {
       inviteMember: 'organization.invitations.create',
       listOrganizationMembers: 'organization.members.read',
+      getOrganizationMember: 'organization.members.read',
       listOrganizationRoles: 'organization.roles.read',
       getMemberRoles: 'organization.members.roles.read',
       replaceMemberRoles: 'organization.members.roles.write',
@@ -232,6 +233,35 @@ describe.skipIf(!specification)('组织接口约定', () => {
         .operation.parameters?.map(dereference)
         .find((p) => p.name === 'If-Match'),
     ).toMatchObject({ in: 'header', required: true })
+  })
+})
+
+describe.skipIf(!specification)('组织成员详情接口约定', () => {
+  it('按成员读取权限核对详情和拒绝响应', async () => {
+    const pathParams = { organization_id: 'org-1', member_id: 'principal-1' }
+    const { client, verifyCalls } = scenario([
+      { id: 'getOrganizationMember', status: 200, pathParams },
+      { id: 'getOrganizationMember', status: 403, pathParams },
+      {
+        id: 'getOrganizationMember',
+        status: 404,
+        pathParams,
+        json: { code: 'not_found', message: '资源不存在或不可见', request_id: 'req-4' },
+      },
+    ])
+    const { operation } = located('getOrganizationMember')
+    expect(operation['x-access-scope']).toBe('organization')
+    expect(operation['x-required-permission']).toBe('organization.members.read')
+    await expect(client.getOrganizationMember('org-1', 'principal-1')).resolves.toEqual(
+      example(operation.responses['200']!),
+    )
+    await expect(client.getOrganizationMember('org-1', 'principal-1')).rejects.toMatchObject({
+      status: 403,
+    })
+    await expect(client.getOrganizationMember('org-1', 'principal-1')).rejects.toMatchObject({
+      status: 404,
+    })
+    verifyCalls()
   })
 })
 

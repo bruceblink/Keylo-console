@@ -33,6 +33,20 @@ const members = [
   { id: 'member-two', user_id: 'user-protected', name: 'Protected member', status: 'active' },
 ]
 
+function visibleMembers(large: boolean) {
+  return large
+    ? [
+        ...members,
+        ...Array.from({ length: 19 }, (_, i) => ({
+          id: `member-extra-${i}`,
+          user_id: `user-extra-${i}`,
+          name: `Extra member ${i}`,
+          status: 'active',
+        })),
+      ]
+    : members
+}
+
 function paginate<T>(items: T[], url: URL) {
   const page = Number(url.searchParams.get('page') ?? 1)
   const size = Number(url.searchParams.get('page_size') ?? 20)
@@ -356,6 +370,12 @@ export class OrgContractServer extends ContractServer {
       return failure(404, 'not_found')
     }
     if (
+      /^\/organizations\/[^/]+\/members\/[^/]+$/.test(path) &&
+      !path.startsWith(`${orgPath}/members/`)
+    ) {
+      return failure(404, 'not_found')
+    }
+    if (
       (path.endsWith('/dashboard/metrics') || path.endsWith('/dashboard/insights')) &&
       path !== `${orgPath}/dashboard/metrics` &&
       path !== `${orgPath}/dashboard/insights`
@@ -432,18 +452,17 @@ export class OrgContractServer extends ContractServer {
       }
     }
     if (path === `${orgPath}/members`) {
-      const items = this.largeLists
-        ? [
-            ...members,
-            ...Array.from({ length: 19 }, (_, i) => ({
-              id: `member-extra-${i}`,
-              user_id: `user-extra-${i}`,
-              name: `Extra member ${i}`,
-              status: 'active',
-            })),
-          ]
-        : members
-      return { status: 200, json: paginate(items, url) }
+      return { status: 200, json: paginate(visibleMembers(this.largeLists), url) }
+    }
+    if (
+      path.startsWith(`${orgPath}/members/`) &&
+      !path.slice(`${orgPath}/members/`.length).includes('/')
+    ) {
+      const id = decodeURIComponent(path.slice(`${orgPath}/members/`.length))
+      const member = visibleMembers(this.largeLists).find((item) => item.id === id)
+      return member && !url.search
+        ? { status: 200, json: member }
+        : failure(member ? 400 : 404, member ? 'validation_failed' : 'not_found')
     }
     if (path === `${orgPath}/roles`) {
       const items = this.largeLists

@@ -72,6 +72,70 @@ describe('成员角色 API', () => {
   })
 })
 
+describe('组织成员详情 API', () => {
+  const member = { id: 'principal-1', user_id: 'user-1', name: 'member', status: 'active' }
+
+  it('读取成员详情并传递取消信号', async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(response(member))
+    const client = new KeyloClient(fetcher)
+    const signal = new AbortController().signal
+    await expect(client.getOrganizationMember('org a', member.id, signal)).resolves.toEqual(member)
+    expect(fetcher.mock.calls[0][0]).toBe('/api/v1/organizations/org%20a/members/principal-1')
+    expect(fetcher.mock.calls[0][1]).toMatchObject({ method: 'GET', signal })
+  })
+
+  it('拒绝其他成员、额外字段和错误响应', async () => {
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(response({ ...member, id: 'principal-2' }))
+      .mockResolvedValueOnce(response({ ...member, role_ids: ['admin'] }))
+      .mockResolvedValueOnce(
+        response({ code: 'permission_denied', message: '', request_id: 'r' }, 403),
+      )
+      .mockResolvedValueOnce(response({ code: 'not_found', message: '', request_id: 'r' }, 404))
+    const client = new KeyloClient(fetcher)
+    await expect(client.getOrganizationMember('org', member.id)).rejects.toMatchObject({
+      code: 'invalid_response',
+    })
+    await expect(client.getOrganizationMember('org', member.id)).rejects.toMatchObject({
+      code: 'invalid_response',
+    })
+    await expect(client.getOrganizationMember('org', member.id)).rejects.toMatchObject({
+      status: 403,
+      code: 'permission_denied',
+    })
+    await expect(client.getOrganizationMember('org', member.id)).rejects.toMatchObject({
+      status: 404,
+      code: 'not_found',
+    })
+  })
+
+  it('非法路径和已取消的读取不发送请求', async () => {
+    const fetcher = vi.fn<typeof fetch>()
+    const client = new KeyloClient(fetcher)
+    await Promise.all(
+      [
+        ['..', member.id],
+        ['org', '..'],
+        ['org', 'a/b'],
+        ['org', ''],
+      ].map(async ([org, id]) => {
+        await expect(client.getOrganizationMember(org, id)).rejects.toMatchObject({
+          code: 'invalid_path',
+        })
+      }),
+    )
+    const controller = new AbortController()
+    controller.abort()
+    await expect(
+      client.getOrganizationMember('org', member.id, controller.signal),
+    ).rejects.toMatchObject({
+      name: 'AbortError',
+    })
+    expect(fetcher).not.toHaveBeenCalled()
+  })
+})
+
 describe('组织列表与邀请 API', () => {
   it('分页和审计过滤使用原生字段，拒绝未知响应字段', async () => {
     const page = { items: [], pagination: { page: 1, page_size: 20, total: 0, total_pages: 0 } }

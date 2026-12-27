@@ -91,7 +91,7 @@ export const paginationSchema = z.strictObject({
   total: z.number().int().min(0),
   total_pages: z.number().int().min(0),
 })
-const memberSchema = z.strictObject({
+export const memberSchema = z.strictObject({
   id: text,
   user_id: text,
   name: text,

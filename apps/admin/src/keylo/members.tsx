@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { m } from '@/paraglide/messages.js'
 import { useQuery } from '@tanstack/react-query'
-import { RefreshCw, UserPlus } from 'lucide-react'
+import { Eye, RefreshCw, UserPlus } from 'lucide-react'
 import { useRef, useState } from 'react'
 
 import { keyloClient } from './client'
@@ -19,6 +19,7 @@ import {
   ListStatus,
   ListTable,
 } from './list-panel'
+import { MemberDetailDrawer } from './member-detail'
 import { MemberInviteDialog } from './member-invite-dialog'
 import { MemberOperationNotice, useMemberNotice, type RoleResume } from './member-operation'
 import { organizationKey, readOrganization } from './member-queries'
@@ -28,37 +29,96 @@ import { PageHeader, Pagination } from './org-ui'
 import { useKeylo } from './store'
 import { usePageTitle } from './title'
 
+function MemberListHeader({
+  refreshing,
+  locked,
+  onRefresh,
+  onInvite,
+}: {
+  refreshing: boolean
+  locked: boolean
+  onRefresh: () => void
+  onInvite: (button: HTMLButtonElement) => void
+}) {
+  return (
+    <ListPanelToolbar>
+      <PageHeader
+        compact
+        title={m.keylo_members_page()}
+        description={m.keylo_members_description()}
+        actions={
+          <>
+            <Button variant="outline" disabled={refreshing} onClick={onRefresh}>
+              <RefreshCw aria-hidden="true" />
+              {m.keylo_data_refresh()}
+            </Button>
+            <Can permission="organization.invitations.create">
+              <Button disabled={locked} onClick={(event) => onInvite(event.currentTarget)}>
+                <UserPlus aria-hidden="true" />
+                {m.keylo_invite_title()}
+              </Button>
+            </Can>
+          </>
+        }
+      />
+    </ListPanelToolbar>
+  )
+}
+
 function MemberList({
   members,
   canManage,
   onOpen,
+  onDetail,
 }: {
   members: Member[]
   canManage: boolean
   onOpen: (member: Member, trigger: HTMLButtonElement) => void
+  onDetail: (member: Member, trigger: HTMLButtonElement) => void
 }) {
+  const { can } = useOrgAccess()
+  const canReadRoles = can('organization.members.roles.read')
   return (
     <ListTable label={m.keylo_members_page()}>
       <ListHeader>
         <ListRow>
-          <ListHead className="min-w-24 @sm/list-panel:w-3/5">{m.keylo_member_name()}</ListHead>
+          <ListHead
+            className={
+              canReadRoles ? 'min-w-24 @sm/list-panel:w-3/5' : 'min-w-24 @sm/list-panel:w-4/5'
+            }
+          >
+            {m.keylo_member_name()}
+          </ListHead>
           <ListHead className="@sm/list-panel:w-1/5">{m.keylo_member_status()}</ListHead>
-          <ListHead className="text-end @sm/list-panel:w-1/5">{m.keylo_member_actions()}</ListHead>
+          {canReadRoles && (
+            <ListHead className="text-end @sm/list-panel:w-1/5">
+              {m.keylo_member_actions()}
+            </ListHead>
+          )}
         </ListRow>
       </ListHeader>
       <ListBody>
         {members.map((member) => (
           <ListRow key={member.id}>
             <ListCell className="min-w-24 font-medium wrap-anywhere whitespace-normal">
-              {member.name}
+              <Button
+                type="button"
+                variant="ghost"
+                className="text-primary h-auto max-w-full justify-start px-0 text-start wrap-anywhere whitespace-normal hover:underline"
+                aria-label={m.keylo_member_view_detail({ name: member.name })}
+                onClick={(event) => onDetail(member, event.currentTarget)}
+              >
+                <span className="min-w-0 wrap-anywhere">{member.name}</span>
+                <Eye aria-hidden="true" className="size-3.5 shrink-0" />
+              </Button>
             </ListCell>
             <ListCell>
               <ListStatus tone={member.status === 'active' ? 'success' : 'neutral'}>
                 {member.status === 'active' ? m.keylo_member_active() : m.keylo_member_disabled()}
               </ListStatus>
             </ListCell>
-            <ListCell className="text-end">
-              <Can permission="organization.members.roles.read">
+            {canReadRoles && (
+              <ListCell className="text-end">
                 <Button
                   variant="ghost"
                   size="sm"
@@ -66,8 +126,8 @@ function MemberList({
                 >
                   {canManage ? m.keylo_member_manage_roles() : m.keylo_member_view_roles()}
                 </Button>
-              </Can>
-            </ListCell>
+              </ListCell>
+            )}
           </ListRow>
         ))}
       </ListBody>
@@ -85,6 +145,7 @@ function MemberResults({
   onRefresh,
   onPage,
   onOpen,
+  onDetail,
 }: {
   data?: MemberPage
   error: unknown
@@ -95,6 +156,7 @@ function MemberResults({
   onRefresh: () => void
   onPage: (page: number) => void
   onOpen: (member: Member, trigger: HTMLButtonElement) => void
+  onDetail: (member: Member, trigger: HTMLButtonElement) => void
 }) {
   return (
     <>
@@ -110,7 +172,12 @@ function MemberResults({
       {data && (
         <>
           {data.items.length ? (
-            <MemberList members={data.items} canManage={canManage} onOpen={onOpen} />
+            <MemberList
+              members={data.items}
+              canManage={canManage}
+              onOpen={onOpen}
+              onDetail={onDetail}
+            />
           ) : (
             <p className="text-muted-foreground py-16 text-center text-sm">
               {m.keylo_member_empty()}
@@ -176,6 +243,7 @@ function MembersContent({ organizationId }: { organizationId: string }) {
   const [page, setPage] = useState(1)
   const [invite, setInvite] = useState(false)
   const [member, setMember] = useState<Member>()
+  const [detailId, setDetailId] = useState<string>()
   const [resume, setResume] = useState<{ draft: RoleResume; error: unknown }>()
   const trigger = useRef<HTMLButtonElement | null>(null)
   const { can, handleError } = useOrgAccess()
@@ -202,6 +270,7 @@ function MembersContent({ organizationId }: { organizationId: string }) {
   function close() {
     setInvite(false)
     setMember(undefined)
+    setDetailId(undefined)
     setResume(undefined)
     const button = trigger.current
     requestAnimationFrame(() => {
@@ -214,37 +283,15 @@ function MembersContent({ organizationId }: { organizationId: string }) {
   return (
     <div className="min-w-0 md:flex md:flex-1 md:flex-col">
       <ListPanel fill>
-        <ListPanelToolbar>
-          <PageHeader
-            compact
-            title={m.keylo_members_page()}
-            description={m.keylo_members_description()}
-            actions={
-              <>
-                <Button
-                  variant="outline"
-                  disabled={query.isFetching || Boolean(seconds)}
-                  onClick={() => void query.refetch()}
-                >
-                  <RefreshCw aria-hidden="true" />
-                  {m.keylo_data_refresh()}
-                </Button>
-                <Can permission="organization.invitations.create">
-                  <Button
-                    disabled={locked}
-                    onClick={(event) => {
-                      trigger.current = event.currentTarget
-                      setInvite(true)
-                    }}
-                  >
-                    <UserPlus aria-hidden="true" />
-                    {m.keylo_invite_title()}
-                  </Button>
-                </Can>
-              </>
-            }
-          />
-        </ListPanelToolbar>
+        <MemberListHeader
+          refreshing={query.isFetching || Boolean(seconds)}
+          locked={locked}
+          onRefresh={() => void query.refetch()}
+          onInvite={(button) => {
+            trigger.current = button
+            setInvite(true)
+          }}
+        />
         {notice && (
           <div className="p-4">
             <MemberOperationNotice
@@ -275,6 +322,10 @@ function MembersContent({ organizationId }: { organizationId: string }) {
             trigger.current = button
             setMember(item)
           }}
+          onDetail={(item, button) => {
+            trigger.current = button
+            setDetailId(item.id)
+          }}
         />
       </ListPanel>
       <MemberDialogs
@@ -286,6 +337,12 @@ function MembersContent({ organizationId }: { organizationId: string }) {
         resume={resume}
         onClose={close}
         publish={publish}
+      />
+      <MemberDetailDrawer
+        organizationId={organizationId}
+        memberId={detailId}
+        onClose={close}
+        onRefreshList={() => void query.refetch()}
       />
     </div>
   )
