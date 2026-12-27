@@ -1,0 +1,61 @@
+import { ChartContainer, type ChartConfig } from '@/components/ui/chart'
+import { m } from '@/paraglide/messages.js'
+import { CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts'
+
+import { type DashboardMetrics } from './dashboard-contracts'
+
+const config = {
+  success: { label: m.keylo_dashboard_success(), color: 'var(--chart-1)' },
+  failed: { label: m.keylo_dashboard_failed(), color: 'var(--chart-2)' },
+  denied: { label: m.keylo_dashboard_denied(), color: 'var(--chart-3)' },
+} satisfies ChartConfig
+
+/** 绘制已授权组织的审计桶数据。数据表由外层组件提供。 */
+export function OrganizationDashboardChart({ data }: { data: DashboardMetrics }) {
+  const points = data.buckets.map((bucket) => ({
+    start: bucket.start,
+    success: bucket.current.success,
+    failed: bucket.current.failed,
+    denied: bucket.current.denied,
+  }))
+  return (
+    <div aria-hidden="true" className="min-w-0">
+      <ChartContainer config={config} className="aspect-auto h-48 w-full sm:h-60">
+        <LineChart data={points} accessibilityLayer={false} margin={{ left: 0, right: 12, top: 8 }}>
+          <CartesianGrid vertical={false} strokeDasharray="3 3" />
+          <XAxis
+            dataKey="start"
+            tickFormatter={(value: string) => value.slice(5, 10)}
+            tickLine={false}
+            axisLine={false}
+            minTickGap={32}
+          />
+          <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={36} />
+          <Line
+            dataKey="success"
+            stroke="var(--chart-1)"
+            strokeWidth={2}
+            dot={false}
+            isAnimationActive={false}
+          />
+          <Line
+            dataKey="failed"
+            stroke="var(--chart-2)"
+            strokeWidth={2}
+            strokeDasharray="5 4"
+            dot={false}
+            isAnimationActive={false}
+          />
+          <Line
+            dataKey="denied"
+            stroke="var(--chart-3)"
+            strokeWidth={2}
+            strokeDasharray="2 4"
+            dot={false}
+            isAnimationActive={false}
+          />
+        </LineChart>
+      </ChartContainer>
+    </div>
+  )
+}

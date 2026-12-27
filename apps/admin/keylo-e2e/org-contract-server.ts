@@ -47,6 +47,48 @@ function paginate<T>(items: T[], url: URL) {
   }
 }
 
+// 按接口时间边界生成连续空桶，供工作台模拟请求使用。
+function dashboardMetrics(url: URL) {
+  const ranges = { '7d': [7, 1], '30d': [30, 1], '13w': [13, 7] } as const
+  const values = url.searchParams.getAll('range')
+  const range = values[0] ?? '30d'
+  if (
+    values.length > 1 ||
+    [...url.searchParams.keys()].some((key) => key !== 'range') ||
+    !['7d', '30d', '13w'].includes(range)
+  ) {
+    return failure(400, 'invalid_input')
+  }
+  const [count, days] = ranges[range as keyof typeof ranges]
+  const width = days * 86_400_000
+  const end = Date.parse('2026-12-27T12:00:00Z')
+  const start = end - count * width
+  const iso = (time: number) => new Date(time).toISOString()
+  const zero = () => ({ total: 0, success: 0, failed: 0, denied: 0, system: 0 })
+  return {
+    status: 200,
+    json: {
+      scope: 'organization',
+      organization_id: 'org-first',
+      range,
+      status: 'available',
+      basis: 'recorded_audit_events',
+      coverage: 'unknown',
+      observed_at: iso(end),
+      window_start: iso(start),
+      previous_start: iso(start - count * width),
+      current: zero(),
+      previous: zero(),
+      buckets: Array.from({ length: count }, (_, index) => ({
+        start: iso(start + index * width),
+        end: iso(start + (index + 1) * width),
+        current: zero(),
+        previous: zero(),
+      })),
+    },
+  }
+}
+
 type Write = { path: string; key: string; match?: string; proof?: string; body: unknown }
 
 // 仅模拟组织接口。写入记录保留在测试内，用于核对复验和回执的请求约定。
@@ -221,18 +263,29 @@ export class OrgContractServer extends ContractServer {
     if (this.selected !== 'org-first' || !this.modules.includes('organization-management')) {
       return failure(404, 'not_found')
     }
+    if (path.endsWith('/dashboard/metrics') && path !== `${orgPath}/dashboard/metrics`) {
+      return failure(404, 'not_found')
+    }
+    if (
+      (path === `${orgPath}/dashboard/metrics` || path === `${orgPath}/workbench`) &&
+      !this.modules.includes('resources')
+    ) {
+      return failure(404, 'not_found')
+    }
     const permission = path.endsWith('/invitations')
       ? 'organization.invitations.create'
-      : path.endsWith('/audit-events')
+      : path.endsWith('/audit-events') || path.endsWith('/dashboard/metrics')
         ? 'organization.audit.read'
         : path.endsWith('/roles') && path.includes('/members/')
           ? request.method() === 'PUT'
             ? 'organization.members.roles.write'
             : 'organization.members.roles.read'
-          : path.endsWith('/roles')
-            ? 'organization.roles.read'
-            : 'organization.members.read'
-    if (!this.permissions.includes(permission)) {
+          : path.endsWith('/workbench')
+            ? undefined
+            : path.endsWith('/roles')
+              ? 'organization.roles.read'
+              : 'organization.members.read'
+    if (permission && !this.permissions.includes(permission)) {
       return failure(403, 'permission_denied')
     }
     if (request.method() === 'GET' && this.readFailure?.path === path) {
@@ -252,6 +305,24 @@ export class OrgContractServer extends ContractServer {
 
   private organizationRead(key: string, path: string, url: URL): Reply {
     this.reads.push(`${path}${url.search}`)
+    if (path === `${orgPath}/dashboard/metrics`) {
+      return dashboardMetrics(url)
+    }
+    if (path === `${orgPath}/workbench`) {
+      return {
+        status: 200,
+        json: {
+          scope: 'organization',
+          organization_id: 'org-first',
+          welcome_message: '',
+          announcement_limit: 5,
+          show_activity: false,
+          counts: {},
+          announcements: [],
+          recent_activity: [],
+        },
+      }
+    }
     if (path === `${orgPath}/members`) {
       const items = this.largeLists
         ? [
