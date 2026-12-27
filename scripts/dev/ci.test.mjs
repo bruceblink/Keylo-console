@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -80,4 +80,27 @@ await test('CI selection or workflow changes require the complete browser and en
     uiChecks([change('scripts/dev/ci.test.mjs')]),
   ])
   plans.forEach((plan) => assert.deepEqual(plan, expected))
+})
+
+await test('legacy deployment probes use the database and roles created by init.sql', async () => {
+  const read = (path) => readFile(new URL(path, import.meta.url), 'utf8')
+  const init = await read('../deploy/compose/init.sql')
+  const [, database, owner] = init.match(/CREATE DATABASE (\w+) OWNER (\w+);/)
+  const [, app] = init.match(new RegExp(`GRANT CONNECT ON DATABASE ${database} TO (\\w+);`))
+  for (const [path, expected] of [
+    ['../docker/smoke-api.ts', 2],
+    ['../deploy/compose/compose.yml', 3],
+  ]) {
+    const text = await read(path)
+    const connections = [
+      ...text.matchAll(/DATABASE_(MIGRATE_)?URL[:=]\s*postgres:\/\/([^:]+):[^@]+@[^/]+\/([\w-]+)/g),
+    ]
+    assert.equal(connections.length, expected, path)
+    for (const [, migration, role, name] of connections) {
+      assert.equal(name, database, path)
+      assert.equal(role, migration ? owner : app, path)
+    }
+  }
+  const verify = await read('../deploy/verify.mjs')
+  assert.match(verify, new RegExp(`'psql',\\s*'-U',\\s*'postgres',\\s*'-d',\\s*'${database}'`))
 })
