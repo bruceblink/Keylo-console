@@ -1,5 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
+import { realViewport } from './keylo-e2e/real-viewport'
+
 const real = process.env.KEYLO_E2E_REAL === '1'
 const baseURL = real
   ? (process.env.KEYLO_E2E_BASE_URL ?? 'http://localhost:5173')
@@ -32,7 +34,9 @@ export default defineConfig({
   reporter: 'list',
   preserveOutput: real ? 'never' : 'failures-only',
   use: {
-    ...(real ? { browserName: 'chromium' as const, viewport: null } : devices['Desktop Chrome']),
+    ...(real
+      ? { browserName: 'chromium' as const, viewport: realViewport }
+      : devices['Desktop Chrome']),
     ...(process.env.PLAYWRIGHT_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHANNEL } : {}),
     baseURL,
     serviceWorkers: 'block',

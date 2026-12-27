@@ -22,6 +22,7 @@ describe.skipIf(!specification)('组织角色创建接口配对', () => {
         .filter(
           (permission) =>
             permission !== 'organization.roles.create' &&
+            permission !== 'organization.roles.write' &&
             permission !== 'organization.members.roles.write',
         )
         .sort(),

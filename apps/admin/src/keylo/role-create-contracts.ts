@@ -1,9 +1,10 @@
 import { z } from 'zod'
 
-import { organizationPermissionSchema } from './contracts'
+import { organizationPermissionSchema, roleSchema } from './contracts'
 
 const delegablePermission = organizationPermissionSchema.exclude([
   'organization.roles.create',
+  'organization.roles.write',
   'organization.members.roles.write',
 ])
 const permissions = z
@@ -39,4 +40,10 @@ export const rolePermissionsSchema = z.strictObject({
     values.every((value, index) => value === [...values].sort()[index]),
   ),
 })
+export const roleEditContextSchema = z.strictObject({
+  role: roleSchema,
+  delegable_permissions: rolePermissionsSchema.shape.permissions,
+  direct_member_count: z.number().int().nonnegative(),
+})
 export type CreateRoleInput = z.infer<typeof createRoleSchema>
+export type RoleEditContext = z.infer<typeof roleEditContextSchema>

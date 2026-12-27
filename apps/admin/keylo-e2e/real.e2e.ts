@@ -12,6 +12,7 @@ import './real-business-member-detail'
 import './real-organization-role-detail'
 import './real-owned-roles'
 import './real-role-creation'
+import './real-role-editing'
 import './real-platform-accounts'
 import './real-platform-account-status'
 import './real-dashboard-permission-revocation'
@@ -20,6 +21,7 @@ import './real-dashboard-platform-permission-revocation'
 import { test, type Browser, type Page } from '@playwright/test'
 
 import { registerRealBusinessFilesJobs } from './real-business-files-jobs'
+import { realViewport } from './real-viewport'
 
 registerRealBusinessFilesJobs()
 
@@ -151,7 +153,12 @@ async function withRealPage(
     throw new Error('缺少本机测试站点')
   }
   const origin = new URL(baseURL).origin
-  const context = await browser.newContext({ baseURL, serviceWorkers: 'block', locale: 'zh-CN' })
+  const context = await browser.newContext({
+    baseURL,
+    serviceWorkers: 'block',
+    locale: 'zh-CN',
+    viewport: realViewport,
+  })
   context.setDefaultTimeout(60_000)
   context.setDefaultNavigationTimeout(60_000)
   const rejected: boolean[] = []

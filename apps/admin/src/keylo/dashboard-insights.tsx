@@ -62,6 +62,7 @@ const actionLabels: Record<DashboardAction, () => string> = {
   'job.cancel': m.keylo_insights_job_cancel,
   'member.roles.replace': m.keylo_audit_action_roles,
   'role.create': m.keylo_audit_action_create_role,
+  'role.replace': m.keylo_audit_action_edit_role,
   'parameter.replace': m.keylo_workbench_action_parameter_replace,
   'parameter.reset': m.keylo_workbench_action_parameter_reset,
 }
@@ -129,7 +130,10 @@ function ManagementUsers({ data }: { data: Insights }) {
 
 function ModuleRanking({ data }: { data: Insights }) {
   const { total, top } = data.modules
-  const percent = new Intl.NumberFormat(getLocale(), { style: 'percent', maximumFractionDigits: 1 })
+  const percent = new Intl.NumberFormat(getLocale(), {
+    style: 'percent',
+    maximumFractionDigits: 1,
+  })
   return (
     <Card className="min-w-0 gap-3 p-4 shadow-none">
       <h4 className="font-semibold">{m.keylo_insights_modules()}</h4>

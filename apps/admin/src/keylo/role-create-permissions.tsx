@@ -85,18 +85,22 @@ function permissionGroup(permission: OrganizationPermission) {
   }
 }
 
-function PermissionChoices({
+export function PermissionChoices({
   permissions,
   selected,
   invalid,
   disabled,
   onToggle,
+  idPrefix = 'role_create',
+  errorId = 'role-create-permissions-error',
 }: {
   permissions: OrganizationPermission[]
   selected: OrganizationPermission[]
   invalid: boolean
   disabled: boolean
   onToggle: (permission: OrganizationPermission) => void
+  idPrefix?: string
+  errorId?: string
 }) {
   const groups = new Map<string, { permission: OrganizationPermission; index: number }[]>()
   permissions.forEach((permission, index) => {
@@ -111,13 +115,13 @@ function PermissionChoices({
           {items.map(({ permission, index }) => (
             <label key={permission} className="relative flex min-w-0 items-center gap-3 text-sm">
               <Checkbox
-                id={`keylo-role_create_permission_${index}`}
+                id={`keylo-${idPrefix}_permission_${index}`}
                 name="permissions"
                 value={permission}
                 checked={selected.includes(permission)}
                 disabled={disabled}
                 aria-invalid={invalid}
-                aria-describedby={invalid ? 'role-create-permissions-error' : undefined}
+                aria-describedby={invalid ? errorId : undefined}
                 onCheckedChange={() => onToggle(permission)}
               />
               <span className="wrap-anywhere">{permissionLabel(permission)}</span>

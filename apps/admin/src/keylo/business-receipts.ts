@@ -70,6 +70,14 @@ export function receiptKey(
       switch (resource) {
         case 'roles':
           return has('organization.roles.read') && has('organization.roles.create')
+        case 'role-edit':
+          return (
+            has('organization.roles.write') &&
+            has('organization.roles.read') &&
+            has('organization.members.read') &&
+            has('organization.members.roles.read') &&
+            has('organization.members.roles.write')
+          )
         case 'files':
           return has('organization.files.read') && has('organization.files.write')
         case 'jobs':

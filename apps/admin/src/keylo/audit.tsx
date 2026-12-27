@@ -68,6 +68,8 @@ function actionLabel(action: string) {
       return m.keylo_audit_action_roles()
     case 'role.create':
       return m.keylo_audit_action_create_role()
+    case 'role.replace':
+      return m.keylo_audit_action_edit_role()
     case 'invitation.create':
       return m.keylo_audit_action_invite()
     case 'invitation.accept':

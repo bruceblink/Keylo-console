@@ -197,13 +197,13 @@ cargo test --locked --test real_keylo_console_business_fixture prepare_keylo_con
 ```
 
 ```bash
-PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=real --headed --grep 'real D4' --output "$test_output/d4"
+PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=real --grep 'real D4' --output "$test_output/d4"
 ```
 
 核对组织成员启用率、平台数据库和缓存状态、不可用指标、窄屏布局及成员权限撤销后的清屏与恢复。撤销 `platform.audit.read` 后，仍有 `platform.login_statistics.read` 的账号可以独立读取登录统计，平台审计和健康诊断须拒绝访问。平台权限撤销和恢复用例另用 `--grep 'real dashboard platform permission revocation'` 运行，保持平台测试变量与 Keylo 路径设置。测试结束后核对权限已恢复，仅清理本轮创建的隔离资源。
 
 ```bash
-PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=real --headed --grep 'real dashboard platform permission revocation' --output "$test_output/platform-revocation"
+PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=real --grep 'real dashboard platform permission revocation' --output "$test_output/platform-revocation"
 ```
 
 ### 06.1 全局账号真实浏览器验收
@@ -225,7 +225,7 @@ unset KEYLO_E2E_DICTIONARY_HEALTH_READER KEYLO_E2E_MEMBER_HEALTH_READER
 
 ```bash
 cargo test --locked --test real_keylo_console_business_fixture prepare_keylo_console_business_fixture -- --ignored --exact
-PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=real --headed --grep 'real platform accounts' --output "$test_output/accounts"
+PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=real --grep 'real platform accounts' --output "$test_output/accounts"
 ```
 
 检查账号列表、搜索、只读详情、键盘操作和组织管理员的访问限制。核对同一会话撤权后
@@ -238,7 +238,7 @@ PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwr
 操作回执和平台审计。失败时尝试恢复该成员的原状态，随后清理隔离资源。
 
 ```bash
-PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=real --headed --grep 'real platform account status' --output "$test_output/account-status"
+PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=real --grep 'real platform account status' --output "$test_output/account-status"
 ```
 
 ### 06.1 组织成员详情真实浏览器验收
@@ -254,7 +254,7 @@ PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwr
 export KEYLO_E2E_REAL=1
 export KEYLO_E2E_MEMBER_HEALTH_READER=1
 unset KEYLO_E2E_AUDIT_READER KEYLO_E2E_LOGIN_READER KEYLO_E2E_DICTIONARY_HEALTH_READER
-PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=real --headed --grep 'real organization member detail and permission recovery' --output "$test_output/member-detail"
+PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=real --grep 'real organization member detail and permission recovery' --output "$test_output/member-detail"
 ```
 
 核对成员详情的四个字段与列表一致，跨组织读取返回 404。撤销成员角色后，详情读取
@@ -272,7 +272,7 @@ PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwr
 export KEYLO_E2E_REAL=1
 export KEYLO_E2E_MEMBER_HEALTH_READER=1
 unset KEYLO_E2E_AUDIT_READER KEYLO_E2E_LOGIN_READER KEYLO_E2E_DICTIONARY_HEALTH_READER
-PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=real --headed --grep 'real organization role detail' --output "$test_output/role-detail"
+PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=real --grep 'real organization role detail' --output "$test_output/role-detail"
 ```
 
 用例打开普通成员角色详情，核对键盘焦点、桌面和 320 像素布局。进入关联成员列表后，
@@ -294,7 +294,7 @@ PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwr
 export KEYLO_E2E_REAL=1
 export KEYLO_E2E_MEMBER_HEALTH_READER=1
 unset KEYLO_E2E_AUDIT_READER KEYLO_E2E_LOGIN_READER KEYLO_E2E_DICTIONARY_HEALTH_READER
-PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=real --headed --grep 'real owned organization role' --output "$test_output/owned-role"
+PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=real --grep 'real owned organization role' --output "$test_output/owned-role"
 ```
 
 ### 06.1 组织角色创建真实浏览器验收
@@ -309,10 +309,28 @@ PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwr
 export KEYLO_E2E_REAL=1
 export KEYLO_E2E_MEMBER_HEALTH_READER=1
 unset KEYLO_E2E_AUDIT_READER KEYLO_E2E_LOGIN_READER KEYLO_E2E_DICTIONARY_HEALTH_READER
-PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=real --headed --grep 'real organization role creation' --output "$test_output/role-create"
+PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=real --grep 'real organization role creation' --output "$test_output/role-create"
 ```
 
 模拟请求用例同时检查名称冲突、权限限制、键盘焦点和结果未知时只查询原操作回执。
+
+### 06.1 本组织自定义角色编辑真实浏览器验收
+
+使用相同的隔离数据库、受限运行角色和合成账号。准备数据时保持
+`KEYLO_E2E_MEMBER_HEALTH_READER=1`。用例创建参数查看角色，将角色绑定到普通成员，
+再编辑为字典查看角色。测试使用普通成员原会话核对参数接口从 403 变为 200，再变为 403，
+并核对 `role.replace` 审计和直接关联成员数。测试结束后恢复原成员绑定。若发现其他操作
+修改了绑定，测试停止恢复并报告。新角色和审计保留在隔离库，由隔离环境脚本清理。
+测试保存 1647 和 320 像素的角色编辑及成员列表截图，并检查列表宽度、列分隔线和页面溢出。
+
+```bash
+export KEYLO_E2E_REAL=1
+export KEYLO_E2E_MEMBER_HEALTH_READER=1
+unset KEYLO_E2E_AUDIT_READER KEYLO_E2E_LOGIN_READER KEYLO_E2E_DICTIONARY_HEALTH_READER
+PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=real --grep 'real organization role editing' --output "$test_output/role-edit"
+```
+
+模拟请求用例检查取消、变更核对、权限不足、版本冲突后的重新核对，以及结果未知时只查询原操作回执。
 
 真实测试不随默认命令执行。产品代理配置可用 `pnpm test:dev-config` 检查。当前验收使用已有的 5173 产品服务。不要将旧测试的 `E2E_BASE_URL` 指向产品管理台。
 

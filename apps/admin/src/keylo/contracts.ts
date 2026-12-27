@@ -40,6 +40,7 @@ export const organizationPermissionSchema = z.enum([
   'organization.parameters.write',
   'organization.roles.create',
   'organization.roles.read',
+  'organization.roles.write',
 ])
 export const bootstrapSchema = z.strictObject({
   installation: z.enum(['ready', 'setup_required', 'unavailable']),

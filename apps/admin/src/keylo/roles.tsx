@@ -1,10 +1,11 @@
 import { Button } from '@/components/ui/button'
 import { m } from '@/paraglide/messages.js'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, type UseQueryResult } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 
 import { BusinessWriteNotice, useBusinessWrite } from './business-write'
 import { keyloClient } from './client'
+import type { Role } from './contracts'
 import { ErrorNotice, useRetrySeconds } from './feedback'
 import { ListPanel, ListPanelFooter } from './list-panel'
 import { organizationKey, readOrganization } from './member-queries'
@@ -22,12 +23,13 @@ export function RolesPage({ organizationId }: { organizationId: string }) {
   const [page, setPage] = useState(1)
   const [roleId, setRoleId] = useState<string>()
   const [creating, setCreating] = useState(false)
+  const [editing, setEditing] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
   const createTrigger = useRef<HTMLButtonElement>(null)
   const session = useKeylo((state) => state.session)
   const organizationName =
     session?.organizations.find((org) => org.id === organizationId)?.name ?? organizationId
-  const { can, handleError } = useOrgAccess()
+  const { can, handleError, refreshSession } = useOrgAccess()
   const mayCreate = can('organization.roles.read') && can('organization.roles.create')
   function created(id: string) {
     setCreating(false)
@@ -35,6 +37,14 @@ export function RolesPage({ organizationId }: { organizationId: string }) {
     trigger.current = createTrigger.current
   }
   const writer = useBusinessWrite({ type: 'organization', organizationId }, 'roles', created)
+  function edited(id?: string) {
+    setEditing(false)
+    if (id) {
+      setRoleId(id)
+    }
+    void refreshSession()
+  }
+  const editWriter = useBusinessWrite({ type: 'organization', organizationId }, 'role-edit', edited)
   const query = useQuery({
     queryKey: [...organizationKey(organizationId), 'roles', 'page', page],
     queryFn: ({ signal }) =>
@@ -62,39 +72,17 @@ export function RolesPage({ organizationId }: { organizationId: string }) {
           }}
         />
         {!creating && <BusinessWriteNotice writer={writer} />}
-        {query.isPending && <p role="status">{m.keylo_loading()}</p>}
-        {query.error && (
-          <div className="grid justify-items-start gap-3">
-            <ErrorNotice error={query.error} seconds={seconds} />
-            <Button
-              variant="outline"
-              disabled={Boolean(seconds)}
-              onClick={() => void query.refetch()}
-            >
-              {m.keylo_retry()}
-            </Button>
-          </div>
-        )}
-        {query.data && can('organization.roles.read') && (
-          <>
-            <RolesList
-              roles={query.data.items}
-              onOpen={(role, button) => {
-                trigger.current = button
-                setRoleId(role.id)
-              }}
-            />
-            {query.data.items.length > 0 && (
-              <ListPanelFooter>
-                <Pagination
-                  pagination={query.data.pagination}
-                  onPageChange={setPage}
-                  disabled={query.isFetching || Boolean(seconds)}
-                />
-              </ListPanelFooter>
-            )}
-          </>
-        )}
+        {!roleId && <BusinessWriteNotice writer={editWriter} />}
+        <RolesResults
+          query={query}
+          seconds={seconds}
+          allowed={can('organization.roles.read')}
+          onPageChange={setPage}
+          onOpen={(role, button) => {
+            trigger.current = button
+            setRoleId(role.id)
+          }}
+        />
       </ListPanel>
       {creating && mayCreate && (
         <RoleCreateDialog
@@ -111,8 +99,17 @@ export function RolesPage({ organizationId }: { organizationId: string }) {
       <RoleDetailDrawer
         organizationId={organizationId}
         roleId={roleId}
+        editing={editing}
+        editWriter={editWriter}
+        onEdit={() => {
+          editWriter.clear()
+          setEditing(true)
+        }}
+        onCloseEdit={() => setEditing(false)}
+        onEdited={edited}
         onRefreshList={() => void query.refetch()}
         onClose={() => {
+          setEditing(false)
           setRoleId(undefined)
           const button = trigger.current
           requestAnimationFrame(() => {
@@ -123,5 +120,51 @@ export function RolesPage({ organizationId }: { organizationId: string }) {
         }}
       />
     </div>
+  )
+}
+
+function RolesResults({
+  query,
+  seconds,
+  allowed,
+  onPageChange,
+  onOpen,
+}: {
+  query: UseQueryResult<Awaited<ReturnType<typeof keyloClient.listOrganizationRoles>>>
+  seconds: number
+  allowed: boolean
+  onPageChange: (page: number) => void
+  onOpen: (role: Role, button: HTMLButtonElement) => void
+}) {
+  return (
+    <>
+      {query.isPending && <p role="status">{m.keylo_loading()}</p>}
+      {query.error && (
+        <div className="grid justify-items-start gap-3">
+          <ErrorNotice error={query.error} seconds={seconds} />
+          <Button
+            variant="outline"
+            disabled={Boolean(seconds)}
+            onClick={() => void query.refetch()}
+          >
+            {m.keylo_retry()}
+          </Button>
+        </div>
+      )}
+      {query.data && allowed && (
+        <>
+          <RolesList roles={query.data.items} onOpen={onOpen} />
+          {query.data.items.length > 0 && (
+            <ListPanelFooter>
+              <Pagination
+                pagination={query.data.pagination}
+                onPageChange={onPageChange}
+                disabled={query.isFetching || Boolean(seconds)}
+              />
+            </ListPanelFooter>
+          )}
+        </>
+      )}
+    </>
   )
 }

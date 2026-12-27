@@ -14,6 +14,7 @@ import {
 import { readJson } from './organization-response'
 import { diagnostics, watchPage } from './real-org-diagnostics'
 import { openConsolePage } from './real-org-navigation'
+import { realViewport } from './real-viewport'
 
 export function required(name: string) {
   const value = process.env[name]
@@ -285,7 +286,7 @@ export async function newPage(
     baseURL,
     locale: 'zh-CN',
     serviceWorkers: 'block',
-    viewport: null,
+    viewport: realViewport,
   })
   context.setDefaultTimeout(60_000)
   context.setDefaultNavigationTimeout(60_000)
@@ -305,7 +306,7 @@ export async function newPage(
   return { context, page }
 }
 
-// 组织验收单独启动可见窗口，不记录截图、视频、跟踪或登录状态。
+// 组织验收使用无头浏览器，不记录视频、跟踪或登录状态。
 export async function withOrgBrowser(
   baseURL: string | undefined,
   action: (browser: Browser, page: Page, url: string) => Promise<void>,
@@ -316,7 +317,7 @@ export async function withOrgBrowser(
   let browser: Browser | undefined
   try {
     browser = await chromium.launch({
-      headless: false,
+      headless: true,
       ...(process.env.PLAYWRIGHT_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHANNEL } : {}),
     })
     const { context, page } = await newPage(browser, baseURL)

@@ -35,6 +35,7 @@ export type BusinessResource =
   | 'approvals'
   | 'approval-workflow'
   | 'roles'
+  | 'role-edit'
 
 export function businessKey(scope: BusinessScope, resource: BusinessResource) {
   return [
@@ -53,12 +54,19 @@ function refreshBusiness(scope: BusinessScope, resource: BusinessResource) {
         return false
       }
       if (
-        resource === 'roles' &&
+        (resource === 'roles' || resource === 'role-edit') &&
         scope.type === 'organization' &&
         queryKey[1] === 'organization' &&
         queryKey[2] === scope.organizationId
       ) {
-        return ['roles', 'role-detail', 'audit-events'].includes(String(queryKey[3]))
+        return [
+          'roles',
+          'role-detail',
+          'role-edit',
+          'member-roles',
+          'members',
+          'audit-events',
+        ].includes(String(queryKey[3]))
       }
       if (resource === 'accounts' && queryKey[1] === 'platform' && queryKey[2] === 'accounts') {
         return true
@@ -126,6 +134,39 @@ function pendingReceipt(id: string, result?: OperationRecovery): PendingReceipt 
   return { id, reason: 'unknown' }
 }
 
+function businessCompletion(
+  scope: BusinessScope,
+  resource: BusinessResource,
+  receiptId: string | undefined,
+  setNotice: (notice?: Notice) => void,
+  onRecovered?: (resourceId: string) => void,
+) {
+  return (id: string, action?: WriteOptions['onSuccess'], resourceId?: string) => {
+    setNotice({ id, result: { status: 'written' } })
+    void refreshBusiness(scope, resource)
+    if (receiptId) {
+      finishBusinessReceipt(receiptId, () => {
+        if (action) {
+          action(resourceId)
+        } else if (resourceId) {
+          onRecovered?.(resourceId)
+        }
+      })
+    }
+  }
+}
+
+async function handleFailedConflict(
+  result: OperationRecovery,
+  setConflict: (value: boolean) => void,
+  onConflict?: WriteOptions['onConflict'],
+) {
+  if (result.status === 'failed' && result.operation.error.code === 'version_conflict') {
+    setConflict(true)
+    await onConflict?.()
+  }
+}
+
 function receiptNotice(receipt: PendingReceipt): Notice {
   const { id, reason, retryAfter } = receipt
   if (reason === 'processing') {
@@ -141,6 +182,8 @@ function useReceiptQuery(
   notice: Notice | undefined,
   receiptId: string | undefined,
   successAction: WriteOptions['onSuccess'] | undefined,
+  conflictAction: WriteOptions['onConflict'] | undefined,
+  setConflict: (conflict: boolean) => void,
   completed: (id: string, action?: WriteOptions['onSuccess'], resourceId?: string) => void,
   setNotice: (notice?: Notice) => void,
   feedback: ReturnType<typeof useFeedback>,
@@ -163,6 +206,7 @@ function useReceiptQuery(
         } else if (result.status === 'failed') {
           useBusinessReceipts.getState().remove(receiptId)
           setNotice({ id: notice.id, result })
+          await handleFailedConflict(result, setConflict, conflictAction)
         } else {
           useBusinessReceipts.getState().put(receiptId, pendingReceipt(notice.id, result))
         }
@@ -205,20 +249,9 @@ export function useBusinessWrite(
   const [conflict, setConflict] = useState(false)
   const [verifying, setVerifying] = useState(false)
   const [successAction, setSuccessAction] = useState<WriteOptions['onSuccess']>()
+  const [conflictAction, setConflictAction] = useState<WriteOptions['onConflict']>()
 
-  function completed(id: string, action?: WriteOptions['onSuccess'], resourceId?: string) {
-    setNotice({ id, result: { status: 'written' } })
-    void refreshBusiness(scope, resource)
-    if (receiptId) {
-      finishBusinessReceipt(receiptId, () => {
-        if (action) {
-          action(resourceId)
-        } else if (resourceId) {
-          onRecovered?.(resourceId)
-        }
-      })
-    }
-  }
+  const completed = businessCompletion(scope, resource, receiptId, setNotice, onRecovered)
 
   function submit<T>(write: (id: string, proof?: string) => Promise<T>, options: WriteOptions) {
     if (!receiptId || pending) {
@@ -230,6 +263,7 @@ export function useBusinessWrite(
       setConflict(false)
       setNotice(undefined)
       setSuccessAction(() => options.onSuccess)
+      setConflictAction(() => options.onConflict)
       try {
         scopeTask.check()
         useBusinessReceipts.getState().put(receiptId, pendingReceipt(id))
@@ -257,6 +291,7 @@ export function useBusinessWrite(
         } else if (result.status === 'failed') {
           useBusinessReceipts.getState().remove(receiptId)
           setNotice({ id, result })
+          await handleFailedConflict(result, setConflict, options.onConflict)
         } else {
           useBusinessReceipts.getState().put(receiptId, pendingReceipt(id, result))
         }
@@ -272,7 +307,16 @@ export function useBusinessWrite(
     })
   }
 
-  const query = useReceiptQuery(notice, receiptId, successAction, completed, setNotice, feedback)
+  const query = useReceiptQuery(
+    notice,
+    receiptId,
+    successAction,
+    conflictAction,
+    setConflict,
+    completed,
+    setNotice,
+    feedback,
+  )
 
   return {
     submit,
@@ -343,6 +387,11 @@ export function BusinessWriteNotice({ writer }: { writer: ReturnType<typeof useB
     writer.resource === 'accounts' && feedback.error instanceof KeyloError
       ? feedback.error.code
       : undefined
+  const roleConflict =
+    writer.resource === 'role-edit' &&
+    ((feedback.error instanceof KeyloError && feedback.error.code === 'role_name_conflict') ||
+      (notice?.result.status === 'failed' &&
+        notice.result.operation.error.code === 'role_name_conflict'))
   const hint = accountError === 'invalid_transition' ? undefined : businessErrorHint(feedback.error)
   const message =
     accountError === 'last_admin'
@@ -354,7 +403,11 @@ export function BusinessWriteNotice({ writer }: { writer: ReturnType<typeof useB
     <>
       {conflict && <p role="alert">{m.business_conflict()}</p>}
       {hint && <p role="alert">{hint}</p>}
-      <ErrorNotice error={feedback.error} seconds={feedback.seconds} message={message} />
+      <ErrorNotice
+        error={feedback.error}
+        seconds={feedback.seconds}
+        message={roleConflict ? '' : message}
+      />
       {notice && (
         <section className="bg-card grid min-w-0 gap-2 rounded-xl border p-4">
           <p role={notice.result.status === 'written' ? 'status' : 'alert'}>
