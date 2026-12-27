@@ -42,6 +42,7 @@ import {
   type ReplaceRolesRequest,
   type Role,
 } from './contracts'
+import { DepartmentClient } from './department-client'
 import {
   platformAccountIdSchema,
   platformAccountPageSchema,
@@ -52,7 +53,6 @@ import {
   type PlatformAccountParams,
   type PlatformAccountStatusUpdate,
 } from './platform-account-contracts'
-import { RoleClient } from './role-client'
 
 function organizationRolePath(org: string, role: string) {
   if (/[\p{Cc}]/u.test(org) || /[\p{Cc}]/u.test(role)) {
@@ -72,7 +72,7 @@ function requireRoleOrganization(organization: string, roles: readonly Role[]) {
 }
 
 /** 同源请求只使用内存中的防伪令牌；会话 Cookie 由浏览器管理。 */
-export class KeyloClient extends RoleClient {
+export class KeyloClient extends DepartmentClient {
   private csrf: string | undefined
 
   constructor(private readonly fetcher: typeof fetch = (...args) => fetch(...args)) {

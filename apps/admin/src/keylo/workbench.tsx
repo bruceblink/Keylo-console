@@ -49,6 +49,14 @@ function activityLabel(action: Workbench['recent_activity'][number]['action']) {
       return m.keylo_audit_action_disable_role()
     case 'role.enable':
       return m.keylo_audit_action_enable_role()
+    case 'department.create':
+      return m.keylo_department_action_create()
+    case 'department.replace':
+      return m.keylo_department_action_edit()
+    case 'department.disable':
+      return m.keylo_department_action_disable()
+    case 'department.enable':
+      return m.keylo_department_action_enable()
     case 'invitation.create':
       return m.keylo_audit_action_invite()
   }

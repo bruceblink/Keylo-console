@@ -1,0 +1,100 @@
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { m } from '@/paraglide/messages.js'
+import { ArrowLeft, Plus, RefreshCw } from 'lucide-react'
+
+import type { Department, DepartmentStatus } from './department-contracts'
+import { ListPanelToolbar } from './list-panel'
+import { Can } from './org-access'
+import { PageHeader } from './org-ui'
+
+export function DepartmentsToolbar({
+  search,
+  status,
+  parent,
+  refreshing,
+  createBlocked,
+  onSearch,
+  onStatus,
+  onRefresh,
+  onCreate,
+  onBack,
+  onAll,
+}: {
+  search: string
+  status: DepartmentStatus | ''
+  parent?: Department
+  refreshing: boolean
+  createBlocked: boolean
+  onSearch: (value: string) => void
+  onStatus: (value: DepartmentStatus | '') => void
+  onRefresh: () => void
+  onCreate: () => void
+  onBack: () => void
+  onAll: () => void
+}) {
+  return (
+    <>
+      <ListPanelToolbar>
+        <PageHeader
+          compact
+          title={m.keylo_departments_page()}
+          description={m.keylo_departments_description()}
+          actions={
+            <>
+              <Button variant="outline" disabled={refreshing} onClick={onRefresh}>
+                <RefreshCw aria-hidden="true" />
+                {m.keylo_data_refresh()}
+              </Button>
+              <Can permission="organization.departments.write">
+                <Button type="button" disabled={createBlocked} onClick={onCreate}>
+                  <Plus aria-hidden="true" />
+                  {m.keylo_department_create()}
+                </Button>
+              </Can>
+            </>
+          }
+        />
+      </ListPanelToolbar>
+      <div className="border-border flex min-w-0 flex-wrap items-center gap-3 border-b p-4">
+        <label className="sr-only" htmlFor="department-search">
+          {m.keylo_department_search()}
+        </label>
+        <Input
+          id="department-search"
+          type="search"
+          className="min-w-0 flex-1 basis-48"
+          maxLength={100}
+          placeholder={m.keylo_department_search()}
+          value={search}
+          onChange={(event) => onSearch(event.target.value)}
+        />
+        <label className="sr-only" htmlFor="department-status">
+          {m.keylo_department_status()}
+        </label>
+        <select
+          id="department-status"
+          className="border-input bg-background focus-visible:ring-ring h-9 rounded-md border px-3 text-sm focus-visible:ring-2"
+          value={status}
+          onChange={(event) => onStatus(event.target.value as DepartmentStatus | '')}
+        >
+          <option value="">{m.keylo_department_filter_all()}</option>
+          <option value="active">{m.keylo_role_status_active()}</option>
+          <option value="disabled">{m.keylo_role_status_disabled()}</option>
+        </select>
+      </div>
+      {parent && (
+        <div className="border-border flex flex-wrap items-center gap-2 border-b px-4 py-3">
+          <Button variant="outline" onClick={onBack}>
+            <ArrowLeft aria-hidden="true" />
+            {m.keylo_department_back_parent()}
+          </Button>
+          <Button variant="ghost" onClick={onAll}>
+            {m.keylo_department_all()}
+          </Button>
+          <span className="min-w-0 text-sm font-medium wrap-anywhere">{parent.name}</span>
+        </div>
+      )}
+    </>
+  )
+}

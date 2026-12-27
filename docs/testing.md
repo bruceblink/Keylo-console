@@ -348,6 +348,27 @@ unset KEYLO_E2E_AUDIT_READER KEYLO_E2E_LOGIN_READER KEYLO_E2E_DICTIONARY_HEALTH_
 PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=real --grep 'real organization role status' --output "$test_output/role-status"
 ```
 
+### 06.1 组织部门真实浏览器验收
+
+复用隔离数据库、受限运行角色和合成测试身份。管理员需要部门读写和审计读取权限，
+普通成员不得有部门读取权限。使用已有的 5173 管理台和连接隔离库的 2345 服务。
+测试创建唯一编码的上级和下级部门，检查停用限制，调整下级归属，再停用和启用上级。
+测试核对各操作的审计与回执，并检查普通成员收到 403。合成部门保留在隔离库中供核查。
+测试在后台保存 1647 和 320 像素截图。
+
+```bash
+export KEYLO_E2E_REAL=1
+unset KEYLO_E2E_AUDIT_READER KEYLO_E2E_LOGIN_READER KEYLO_E2E_DICTIONARY_HEALTH_READER KEYLO_E2E_MEMBER_HEALTH_READER
+PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=real --grep 'real organization departments' --output "$test_output/departments"
+```
+
+模拟请求用例覆盖部门搜索、分页、层级导航、编辑冲突后的重新读取、权限撤销、
+状态确认、二次验证和结果未知时查询原回执。使用同一 5173 服务在后台运行。
+
+```bash
+PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=contract --grep department --output "$test_output/department-contract"
+```
+
 真实测试不随默认命令执行。产品代理配置可用 `pnpm test:dev-config` 检查。当前验收使用已有的 5173 产品服务。不要将旧测试的 `E2E_BASE_URL` 指向产品管理台。
 
 首次运行或升级 Playwright 后，先安装匹配的 Chromium。Browser Mode 用于独立的组件测试。完整端到端命令还会运行旧 TypeScript 管理台回归，使用参考配置和 4173。需要当前单一产品服务时，运行上面的 `test:e2e:keylo`。

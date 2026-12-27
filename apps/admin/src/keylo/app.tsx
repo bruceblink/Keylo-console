@@ -24,6 +24,9 @@ const PlatformAccountsPage = lazy(() =>
   import('./platform-accounts').then((module) => ({ default: module.PlatformAccountsPage })),
 )
 const RolesPage = lazy(() => import('./roles').then((module) => ({ default: module.RolesPage })))
+const DepartmentsPage = lazy(() =>
+  import('./departments').then((module) => ({ default: module.DepartmentsPage })),
+)
 const AuditPage = lazy(() => import('./audit').then((module) => ({ default: module.AuditPage })))
 const DictionariesPage = lazy(() =>
   import('./dictionaries').then((module) => ({ default: module.DictionariesPage })),
@@ -85,6 +88,11 @@ function AuthFailure({
 }
 
 const organizationPages = {
+  '/organization/departments': {
+    permission: 'organization.departments.read',
+    title: m.keylo_departments_page,
+    Page: DepartmentsPage,
+  },
   '/organization/members': {
     permission: 'organization.members.read',
     title: m.keylo_members_page,

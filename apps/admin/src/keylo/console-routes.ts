@@ -1,6 +1,7 @@
 import { m } from '@/paraglide/messages.js'
 import {
   BookOpen,
+  Building2,
   ClipboardList,
   ClipboardCheck,
   FileText,
@@ -28,6 +29,14 @@ type ConsoleRoute = BusinessAccessRule & {
 }
 
 export const consoleRoutes = {
+  '/organization/departments': {
+    group: 'organization',
+    scope: 'organization',
+    permission: 'organization.departments.read',
+    title: m.keylo_departments_page,
+    icon: Building2,
+    resources: false,
+  },
   '/organization/members': {
     group: 'organization',
     scope: 'organization',

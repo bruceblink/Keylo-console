@@ -68,6 +68,8 @@ export function receiptKey(
       const has = (permission: Session['permissions'][number]) =>
         session.permissions.includes(permission)
       switch (resource) {
+        case 'departments':
+          return has('organization.departments.read') && has('organization.departments.write')
         case 'roles':
           return has('organization.roles.read') && has('organization.roles.create')
         case 'role-edit':

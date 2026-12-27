@@ -36,6 +36,7 @@ export type BusinessResource =
   | 'approval-workflow'
   | 'roles'
   | 'role-edit'
+  | 'departments'
 
 export function businessKey(scope: BusinessScope, resource: BusinessResource) {
   return [
@@ -52,6 +53,16 @@ function refreshBusiness(scope: BusinessScope, resource: BusinessResource) {
     predicate: ({ queryKey }) => {
       if (queryKey[0] !== 'keylo') {
         return false
+      }
+      if (
+        resource === 'departments' &&
+        scope.type === 'organization' &&
+        queryKey[1] === 'organization' &&
+        queryKey[2] === scope.organizationId
+      ) {
+        return ['departments', 'department', 'department-parents', 'audit-events'].includes(
+          String(queryKey[3]),
+        )
       }
       if (
         (resource === 'roles' || resource === 'role-edit') &&
@@ -357,6 +368,17 @@ function businessErrorHint(error: unknown) {
   }
 }
 
+function departmentErrorMessage(code?: string) {
+  switch (code) {
+    case 'conflict':
+      return m.keylo_department_conflict()
+    case 'invalid_transition':
+      return m.keylo_department_transition()
+    default:
+      return undefined
+  }
+}
+
 function CopyReceiptId({ id }: { id: string }) {
   const [copied, setCopied] = useState(false)
   return (
@@ -377,6 +399,7 @@ function CopyReceiptId({ id }: { id: string }) {
 
 export function BusinessWriteNotice({ writer }: { writer: ReturnType<typeof useBusinessWrite> }) {
   const { notice, conflict, feedback } = writer
+  const compact = writer.resource === 'departments' && notice?.result.status === 'written'
   const session = useKeylo((state) => state.session)
   const auditAllowed =
     writer.scope.type === 'platform'
@@ -392,13 +415,25 @@ export function BusinessWriteNotice({ writer }: { writer: ReturnType<typeof useB
     ((feedback.error instanceof KeyloError && feedback.error.code === 'role_name_conflict') ||
       (notice?.result.status === 'failed' &&
         notice.result.operation.error.code === 'role_name_conflict'))
-  const hint = accountError === 'invalid_transition' ? undefined : businessErrorHint(feedback.error)
+  const departmentMessage =
+    writer.resource === 'departments' && feedback.error instanceof KeyloError
+      ? departmentErrorMessage(feedback.error.code)
+      : undefined
+  const departmentReceiptMessage =
+    writer.resource === 'departments' && notice?.result.status === 'failed'
+      ? departmentErrorMessage(notice.result.operation.error.code)
+      : undefined
+  const hint =
+    accountError === 'invalid_transition' || departmentMessage
+      ? undefined
+      : businessErrorHint(feedback.error)
   const message =
-    accountError === 'last_admin'
+    departmentMessage ??
+    (accountError === 'last_admin'
       ? m.keylo_platform_accounts_last_admin()
       : accountError === 'invalid_transition'
         ? m.keylo_platform_accounts_invalid_transition()
-        : undefined
+        : undefined)
   return (
     <>
       {conflict && <p role="alert">{m.business_conflict()}</p>}
@@ -409,17 +444,24 @@ export function BusinessWriteNotice({ writer }: { writer: ReturnType<typeof useB
         message={roleConflict ? '' : message}
       />
       {notice && (
-        <section className="bg-card grid min-w-0 gap-2 rounded-xl border p-4">
+        <section
+          className={
+            compact
+              ? 'bg-card flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border p-2'
+              : 'bg-card grid min-w-0 gap-2 rounded-xl border p-4'
+          }
+        >
           <p role={notice.result.status === 'written' ? 'status' : 'alert'}>
-            {notice.result.status === 'written'
-              ? m.business_saved()
-              : notice.result.status === 'unavailable' && notice.result.reason === 'expired'
-                ? m.keylo_operation_expired()
-                : notice.result.status === 'failed'
-                  ? m.keylo_operation_failed()
-                  : m.keylo_operation_unknown()}
+            {departmentReceiptMessage ??
+              (notice.result.status === 'written'
+                ? m.business_saved()
+                : notice.result.status === 'unavailable' && notice.result.reason === 'expired'
+                  ? m.keylo_operation_expired()
+                  : notice.result.status === 'failed'
+                    ? m.keylo_operation_failed()
+                    : m.keylo_operation_unknown())}
           </p>
-          <p className="text-sm break-all">
+          <p className={compact ? 'max-w-full min-w-0 text-sm break-all' : 'text-sm break-all'}>
             {m.keylo_operation_id()} · {notice.id}
           </p>
           <CopyReceiptId id={notice.id} />
