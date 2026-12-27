@@ -23,7 +23,7 @@ pnpm verify --changed
 
 ### 配对 Keylo OpenAPI 检查
 
-运行 `pnpm test apps/admin/src/keylo/openapi.test.ts`，用本地 Keylo 规格中的操作和示例检查真实客户端。测试核对接口路径、请求内容、写操作的浏览器来源约定、防伪请求头、响应状态和解析结果。测试还模拟会话变更后的防伪令牌轮换。测试不访问网络或数据库。
+运行 `pnpm test apps/admin/src/keylo/openapi.test.ts apps/admin/src/keylo/inbox-openapi.test.ts`，用本地 Keylo 规格中的操作和示例检查真实客户端。测试核对接口路径、请求内容、写操作的浏览器来源约定、防伪请求头、响应状态和解析结果。测试还模拟会话变更后的防伪令牌轮换。测试不访问网络或数据库。
 
 默认读取同级 `Keylo/docs/design/keylo.openapi.json`。也可设置 `KEYLO_OPENAPI_FILE` 指向配对版本的本地文件。同级文件不存在且未设置变量时，测试标记为跳过。GitHub Actions 在适用单测的两个分片中下载工作流固定的 Keylo 提交规格，校验 SHA-256 后设置该变量。获取或摘要检查失败时验收失败。显式路径错误或规格格式错误时，测试失败。记录验收结果时须确认用例实际执行。
 
@@ -45,6 +45,21 @@ git -C ../Keylo fetch origin main
 ```
 
 若验收提交不是 `origin/main`，将 `backend_commit` 设为实际验收提交。记录完整提交标识和命令输出的摘要。核对测试确实执行后，再同步配对配置。
+
+### 消息中心验收
+
+消息中心配对测试核对个人会话接口、强 ETag、防伪请求头、操作 ID 和响应字段。浏览器组件测试覆盖筛选、分页、详情、权限变化和结果未知时的回执查询。
+
+真实端到端测试使用已运行的本机产品服务和隔离测试数据库。准备组织管理员及成员测试账号，确保管理员可选择两个测试组织。测试通过页面发布公告，使用成员账号读取、标记已读和添加星标，刷新后核对结果，再检查组织切换和撤回。测试在后台保存 1647 和 320 像素截图。模拟用例单独检查冲突、未知结果、无管理权限、模块禁用和响应式布局。
+
+```bash
+test_output=$(mktemp -d)
+KEYLO_OPENAPI_FILE=../Keylo/docs/design/keylo.openapi.json pnpm test apps/admin/src/keylo/inbox-openapi.test.ts
+KEYLO_E2E_REAL=0 PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=contract --grep 'inbox ' --output "$test_output/inbox-contract"
+KEYLO_E2E_REAL=1 PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=real --grep 'real inbox' --output "$test_output/inbox-real"
+```
+
+以上命令使用无头浏览器。真实测试需要按本文的本机测试身份配置准备环境。测试失败时先核对公告是否已撤回，避免遗留测试公告。
 
 ### 提交前检查
 

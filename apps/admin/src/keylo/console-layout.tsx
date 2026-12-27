@@ -20,6 +20,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import { m } from '@/paraglide/messages.js'
 import {
+  Bell,
   ChevronDown,
   ChevronRight,
   LayoutDashboard,
@@ -230,6 +231,14 @@ function ConsoleNavigation({ siteName, current }: { siteName: string; current: s
               icon={LayoutDashboard}
               label={m.keylo_admin()}
             />
+            {resourcesEnabled(bootstrap) && safe && !deniedPaths.includes('/inbox') && (
+              <NavigationLink
+                path="/inbox"
+                current={current}
+                icon={Bell}
+                label={m.keylo_inbox_title()}
+              />
+            )}
             {resourcesEnabled(bootstrap) && safe && !deniedPaths.includes('/announcements') && (
               <NavigationLink
                 path="/announcements"

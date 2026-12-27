@@ -38,6 +38,7 @@ export type BusinessResource =
   | 'role-edit'
   | 'departments'
   | 'profile'
+  | 'inbox'
 
 export function businessKey(scope: BusinessScope, resource: BusinessResource) {
   return [
@@ -57,6 +58,14 @@ function refreshBusiness(scope: BusinessWriteScope, resource: BusinessResource) 
       }
       if (scope.type === 'personal') {
         return resource === 'profile' && queryKey[1] === 'profile' && queryKey[2] === scope.userId
+      }
+      if (scope.type === 'inbox') {
+        return (
+          resource === 'inbox' &&
+          queryKey[1] === 'inbox' &&
+          queryKey[2] === scope.userId &&
+          queryKey[3] === (scope.organizationId ?? '')
+        )
       }
       if (
         resource === 'departments' &&
@@ -284,15 +293,22 @@ export function useBusinessWrite(
         useBusinessReceipts.getState().put(receiptId, pendingReceipt(id))
         const result = await executeOperation(
           id,
-          () =>
-            scopedProtectedWrite(
+          async () => {
+            if (scope.type === 'inbox') {
+              scopeTask.check()
+              const result = await write(id)
+              scopeTask.check()
+              return result
+            }
+            return scopedProtectedWrite(
               scopeTask,
               (proof) => write(id, proof),
               () => {
                 setVerifying(true)
                 options.onVerification()
               },
-            ),
+            )
+          },
           protectedReceiptRead(readScopedOperation(scopeTask)),
           { signal: scopeTask.signal },
         )
@@ -403,10 +419,12 @@ function CopyReceiptId({ id }: { id: string }) {
 
 export function BusinessWriteNotice({ writer }: { writer: ReturnType<typeof useBusinessWrite> }) {
   const { notice, conflict, feedback } = writer
-  const compact = writer.resource === 'departments' && notice?.result.status === 'written'
+  const compact =
+    (writer.resource === 'departments' || writer.resource === 'inbox') &&
+    notice?.result.status === 'written'
   const session = useKeylo((state) => state.session)
   const auditAllowed =
-    writer.scope.type === 'personal'
+    writer.scope.type === 'personal' || writer.scope.type === 'inbox'
       ? false
       : writer.scope.type === 'platform'
         ? session?.platform_permissions.includes('platform.audit.read')

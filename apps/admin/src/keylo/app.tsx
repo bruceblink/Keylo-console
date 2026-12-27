@@ -52,6 +52,7 @@ const PublishedAnnouncementsPage = lazy(() =>
     default: module.PublishedAnnouncementsPage,
   })),
 )
+const InboxPage = lazy(() => import('./inbox').then((module) => ({ default: module.InboxPage })))
 
 function AuthLoading({ siteName }: { siteName: string }) {
   return (
@@ -321,6 +322,10 @@ export function KeyloApp() {
         ) : path === '/announcements' ? (
           <Suspense fallback={<p role="status">{m.keylo_loading()}</p>}>
             <PublishedAnnouncementsPage />
+          </Suspense>
+        ) : path === '/inbox' ? (
+          <Suspense fallback={<p role="status">{m.keylo_loading()}</p>}>
+            <InboxPage />
           </Suspense>
         ) : (
           <AccountArea key={path} account={path === '/setup/account'} />

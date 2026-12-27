@@ -53,6 +53,13 @@ export function receiptKey(
       ? JSON.stringify(['profile', scope.userId])
       : undefined
   }
+  if (scope.type === 'inbox') {
+    return resource === 'inbox' &&
+      scope.userId === session.user.id &&
+      scope.organizationId === session.active_organization_id
+      ? JSON.stringify(['inbox', scope.userId, scope.organizationId ?? ''])
+      : undefined
+  }
   const prefix = scope.type === 'platform' ? 'platform' : 'organization'
   const permissions = scope.type === 'platform' ? session.platform_permissions : session.permissions
   if (resource === 'accounts') {

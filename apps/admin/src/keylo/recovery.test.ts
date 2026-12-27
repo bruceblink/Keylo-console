@@ -50,6 +50,7 @@ it('入口无法确认时禁止自动重试', async () => {
 
 it('只允许返回已实现的站内页面', () => {
   expect(safeReturn('/setup/account')).toBe('/setup/account')
+  expect(safeReturn('/inbox')).toBe('/inbox')
   for (const path of [
     '/setup/admin',
     '/organization/members',

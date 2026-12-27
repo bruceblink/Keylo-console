@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { m } from '@/paraglide/messages.js'
-import { LayoutDashboard, Megaphone, Pin, RefreshCw, UserRound, X } from 'lucide-react'
+import { Bell, LayoutDashboard, Megaphone, Pin, RefreshCw, UserRound, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { resourcesEnabled } from './business-access'
@@ -18,6 +18,9 @@ export function consolePageTitle(path: string) {
   if (path === '/setup/account') {
     return m.keylo_account()
   }
+  if (path === '/inbox') {
+    return m.keylo_inbox_title()
+  }
   return path === '/announcements' ? m.keylo_published_page() : m.keylo_admin()
 }
 
@@ -27,6 +30,9 @@ function pageIcon(path: string) {
   }
   if (path === '/setup/account') {
     return UserRound
+  }
+  if (path === '/inbox') {
+    return Bell
   }
   return path === '/announcements' ? Megaphone : LayoutDashboard
 }
@@ -41,7 +47,7 @@ function useCanOpenPage() {
     if (path === '/setup/admin' || path === '/setup/account') {
       return Boolean(session)
     }
-    if (path === '/announcements') {
+    if (path === '/announcements' || path === '/inbox') {
       return resourcesEnabled(bootstrap)
     }
     return isConsolePath(path) && getConsoleAccess(bootstrap, session, path) === 'allowed'
