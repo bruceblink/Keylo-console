@@ -22,3 +22,9 @@ c785282dbad4baf41e10636b0dbe3f400f099c5b:libs/csv/src/streams.test.ts:generic-ap
 # 仅忽略已核验的历史提交中的两个确切指纹，不忽略新提交或其他路径。
 10f44a8a613e4346ba6e86879734e65b7e1c4486:.github/workflows/ci.yml:generic-api-key:86
 10f44a8a613e4346ba6e86879734e65b7e1c4486:.github/workflows/ci.yml:generic-api-key:87
+
+# 三个历史 OpenAPI 测试用公开的 Idempotency-Key 占位值核对写请求。
+# 仅忽略已核验提交的确切指纹，后续提交和其他命中仍须扫描。
+703f80d372bcd450efc61de9e0c4b5aebc5838f1:apps/admin/src/keylo/inbox-openapi.test.ts:generic-api-key:63
+29e8df39d80a34ac0c0d19be2ccb8862291d0e62:apps/admin/src/keylo/profile-openapi.test.ts:generic-api-key:44
+81c5d69b1246b7d52245251ec1d0c5949171a236:apps/admin/src/keylo/department-openapi.test.ts:generic-api-key:54
