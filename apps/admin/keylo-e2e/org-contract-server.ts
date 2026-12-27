@@ -90,14 +90,19 @@ function dashboardMetrics(url: URL, scope: 'organization' | 'platform') {
 }
 
 // 使用与指标相同的时间窗口生成详情测试响应。
-function dashboardInsights(url: URL, scope: 'organization' | 'platform', sample: boolean) {
+function dashboardInsights(
+  url: URL,
+  scope: 'organization' | 'platform',
+  sample: boolean,
+  observedOffset: number,
+) {
   const metrics = dashboardMetrics(url, scope)
   if (metrics.status !== 200) {
     return metrics
   }
   const range = url.searchParams.get('range') ?? '30d'
   const days = range === '7d' ? 7 : range === '13w' ? 91 : 30
-  const end = Date.parse('2026-12-27T12:00:00Z')
+  const end = Date.parse('2026-12-27T12:00:00Z') + observedOffset
   const window = days * 86_400_000
   return {
     status: 200,
@@ -158,6 +163,7 @@ export class OrgContractServer extends ContractServer {
   platformPermissions: string[] = []
   revokePlatformDashboard = false
   insightsSample = false
+  insightsObservedOffset = 0
   modules = ['organization-management']
   writes: Write[] = []
   reads: string[] = []
@@ -278,7 +284,7 @@ export class OrgContractServer extends ContractServer {
         return failure(403, 'permission_denied')
       }
       return path.endsWith('/insights')
-        ? dashboardInsights(url, 'platform', this.insightsSample)
+        ? dashboardInsights(url, 'platform', this.insightsSample, this.insightsObservedOffset)
         : dashboardMetrics(url, 'platform')
     }
     if (!path.startsWith('/organizations/')) {
@@ -403,7 +409,12 @@ export class OrgContractServer extends ContractServer {
       return dashboardMetrics(url, 'organization')
     }
     if (path === `${orgPath}/dashboard/insights`) {
-      return dashboardInsights(url, 'organization', this.insightsSample)
+      return dashboardInsights(
+        url,
+        'organization',
+        this.insightsSample,
+        this.insightsObservedOffset,
+      )
     }
     if (path === `${orgPath}/workbench`) {
       return {

@@ -110,3 +110,13 @@ Keylo 工作区格式、编译检查、严格 Clippy 和构建通过，接口规
 安装和会话测试 1/1、`real dashboard insights` 1/1、原组织看板回归 1/1 均通过。新增测试覆盖双范围空态、平台字典与参数、两个组织管理员的三次操作去重、排行分母和占比、关键动态、审计入口、窄屏及普通成员访问返回 403。
 
 本次验收覆盖 D1 已记录管理操作的用户去重、模块排行和关键动态。当前 Console 候选的 GitHub CI 仍在执行，合并、部署和生产环境尚未验收。D2 登录统计、D3 任务健康及 D4 健康诊断仍未完成。
+
+### D1 详情拒绝路径修复本机验收
+
+双仓基线为 Keylo `59a40fd6b8f10e96f0e562bc664e828655b274fa` 和 Console 原主线 `6ffb85e4ed61f7a46cb1b36aea0df7f9b4966fce`。详情接口收到 403 或 404 时，Console 使用独立的 `deniedPath`，原 `metrics` 查询仍可访问。刷新权限后可重试详情。详情面板单独显示其事务的 UTC 时间窗，并说明管理用户去重排除受邀者自行接受邀请，未知操作归入 `other`。
+
+定向模拟测试 17/17 通过。详情独立拒绝和恢复通过模拟接口测试，真实权限撤销仍待验证。静态检查和生产构建通过，静态检查保留已有 1 条 lint 告警。
+
+使用 Playwright 1.66.1 在有界面 Chromium 中验收。Docker PostgreSQL 17.12 使用隔离库和非属主运行角色。安装会话、真实 insights 和组织看板回归各 1/1 通过。验收后核对临时数据库和角色清理结果为 `0|0`。
+
+使用 `KEYLO_OPENAPI_FILE` 指向本机 Keylo 主线 1.9 规格，执行 `pnpm test --maxWorkers=4`，1,999 项通过、77 项跳过、0 项失败，236 个文件通过、13 个跳过。执行 `PLAYWRIGHT_CHANNEL=chromium pnpm --filter @likanug-console/admin test:e2e:keylo --workers=1`，全量浏览器接口测试 91/91 通过。部署和生产环境尚未验收。

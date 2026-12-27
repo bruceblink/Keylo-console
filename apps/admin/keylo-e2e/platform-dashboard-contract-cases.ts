@@ -291,3 +291,158 @@ test('late organization insights cannot replace platform activity', async ({ pag
     '/platform/audit',
   )
 })
+
+for (const scope of ['organization', 'platform'] as const) {
+  test(`denied ${scope} insights leave metrics available until session refresh`, async ({
+    page,
+    orgApi,
+  }) => {
+    orgApi.modules = ['organization-management', 'resources']
+    orgApi.platformPermissions = ['platform.audit.read']
+    const path =
+      scope === 'organization'
+        ? '/organizations/org-first/dashboard/insights'
+        : '/platform/dashboard/insights'
+    let denied = true
+    let requests = 0
+    await page.route(`**/api/v1${path}?*`, async (route) => {
+      requests += 1
+      if (denied) {
+        await route.fulfill({
+          status: scope === 'organization' ? 403 : 404,
+          json: { code: 'permission_denied', message: '', request_id: 'test-request' },
+        })
+      } else {
+        await route.fallback()
+      }
+    })
+    await orgLogin(page)
+    const scopeGroup = page.getByRole('group', { name: '审计范围' })
+    const selectScope = async (name: string) => {
+      await scopeGroup.getByRole('button', { name, exact: true }).click()
+    }
+    if (scope === 'platform') {
+      await selectScope('平台')
+    }
+    await expect.poll(() => requests).toBeGreaterThan(0)
+    const title = scope === 'organization' ? '组织审计看板' : '平台审计看板'
+    if (scope === 'platform') {
+      await expect(scopeGroup).toBeVisible()
+      await selectScope('平台')
+    }
+    await expect(page.getByRole('heading', { name: title })).toBeVisible()
+    await expect(page.getByText('管理操作', { exact: true })).toBeVisible()
+    await expect(page.getByText('审计详情暂不可用。')).toBeVisible()
+    // 开发模式会取消并重启首次查询。拒绝后切换周期和范围不得再次请求。
+    const deniedRequests = requests
+    await page.getByRole('button', { name: '7 天', exact: true }).click()
+    await expect(page.getByText('管理操作', { exact: true })).toBeVisible()
+    await selectScope(scope === 'organization' ? '平台' : '组织')
+    await expect(page.getByRole('heading', { name: /审计看板/ })).toBeVisible()
+    await selectScope(scope === 'organization' ? '组织' : '平台')
+    await expect(page.getByText('审计详情暂不可用。')).toBeVisible()
+    expect(requests).toBe(deniedRequests)
+    denied = false
+    await page
+      .getByText('审计详情暂不可用。')
+      .locator('..')
+      .getByRole('button', {
+        name: '刷新会话',
+        exact: true,
+      })
+      .click()
+    await expect(page.getByRole('heading', { name: '管理操作用户' })).toBeVisible()
+    expect(requests).toBeGreaterThan(deniedRequests)
+  })
+}
+
+test('audit insights show their own time window and counting basis', async ({ page, orgApi }) => {
+  orgApi.modules = ['organization-management', 'resources']
+  orgApi.insightsObservedOffset = 60_000
+  await orgLogin(page)
+  await page.goto('/setup/admin')
+  const window = page.getByText('详情统计窗口', { exact: false }).locator('..')
+  await expect(window.locator('time').nth(1)).toHaveAttribute(
+    'datetime',
+    '2026-12-27T12:01:00.000Z',
+  )
+  await expect(page.getByText(/窗口可能与趋势图不同/)).toBeVisible()
+  await expect(page.getByText(/模块统计不含接受邀请事件/)).toBeVisible()
+  await expect(page.getByText(/管理操作用户仅统计可识别的非系统管理操作/)).toBeVisible()
+  await expect(page.getByText('管理操作', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '管理操作用户' })).toBeVisible()
+})
+
+test('revoked organization audit permission closes insights and metrics', async ({
+  page,
+  orgApi,
+}) => {
+  orgApi.modules = ['organization-management', 'resources']
+  orgApi.readFailure = {
+    path: '/organizations/org-first/dashboard/insights',
+    status: 403,
+    code: 'permission_denied',
+  }
+  const denied = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname.endsWith('/organizations/org-first/dashboard/insights') &&
+      response.status() === 403,
+  )
+  await orgLogin(page)
+  await denied
+  await expect(page.getByRole('link', { name: '组织审计', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: '组织审计看板' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: '管理操作用户' })).toHaveCount(0)
+  const calls = orgApi.calls.filter((call) => call.includes('/dashboard/'))
+  await page.getByRole('button', { name: '刷新会话', exact: true }).click()
+  await expect(page.getByRole('heading', { name: '组织审计看板' })).toHaveCount(0)
+  expect(orgApi.calls.filter((call) => call.includes('/dashboard/'))).toEqual(calls)
+})
+
+test('switching organization ignores a pending insights denial', async ({ page, orgApi }) => {
+  orgApi.modules = ['organization-management', 'resources']
+  orgApi.platformPermissions = ['platform.audit.read']
+  orgApi.override('GET', '/organizations/org-second/workbench', () => ({
+    status: 200,
+    json: {
+      scope: 'organization',
+      organization_id: 'org-second',
+      welcome_message: '',
+      announcement_limit: 5,
+      show_activity: false,
+      counts: {},
+      announcements: [],
+      recent_activity: [],
+    },
+  }))
+  let release!: () => void
+  const delayed = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/api/v1/organizations/org-first/dashboard/insights?*', async (route) => {
+    await delayed
+    try {
+      await route.fulfill({ status: 403, json: { code: 'permission_denied' } })
+    } catch (error) {
+      if (!route.request().failure()) {
+        throw error
+      }
+    }
+  })
+  const pending = page.waitForRequest((request) =>
+    new URL(request.url()).pathname.endsWith('/organizations/org-first/dashboard/insights'),
+  )
+  await orgLogin(page)
+  await pending
+  await page.getByRole('link', { name: '个人账户', exact: true }).first().click()
+  await page.getByLabel('当前组织').selectOption('org-second')
+  await page.getByRole('button', { name: '切换组织' }).click()
+  await page.goto('/setup/admin')
+  await expect(page.getByRole('heading', { name: '平台审计看板' })).toBeVisible()
+  release()
+  await expect(page.getByRole('heading', { name: '组织审计看板' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: '查看审计记录' })).toHaveAttribute(
+    'href',
+    '/platform/audit',
+  )
+})

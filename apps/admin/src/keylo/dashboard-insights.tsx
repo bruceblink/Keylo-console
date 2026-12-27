@@ -16,8 +16,9 @@ import {
   type DashboardModule,
   type PlatformDashboardInsights,
 } from './dashboard-insights-contracts'
-import { ErrorNotice, useRetrySeconds } from './feedback'
+import { ErrorNotice, useFeedback, useRetrySeconds } from './feedback'
 import { PageLink } from './navigation'
+import { refreshSession } from './session-actions'
 import { useKeylo } from './store'
 
 const moduleLabels: Record<DashboardModule, () => string> = {
@@ -200,15 +201,66 @@ function RecentEvents({ data }: { data: Insights }) {
   )
 }
 
-/** 详情查询与当前看板共享授权范围和时间区间，失败时隐藏旧结果。 */
-export function DashboardInsightsPanel({
+function InsightsWindow({ data }: { data: Insights }) {
+  return (
+    <div className="text-muted-foreground grid gap-1 text-sm">
+      <p className="wrap-anywhere tabular-nums">
+        {m.keylo_insights_window()} ·{' '}
+        <time dateTime={data.window_start}>{formatDateTime(data.window_start, 'UTC')}</time>
+        {' – '}
+        <time dateTime={data.observed_at}>{formatDateTime(data.observed_at, 'UTC')}</time> UTC
+        <br />
+        {m.keylo_dashboard_previous()} ·{' '}
+        <time dateTime={data.previous_start}>{formatDateTime(data.previous_start, 'UTC')}</time>
+        {' – '}
+        <time dateTime={data.window_start}>{formatDateTime(data.window_start, 'UTC')}</time> UTC
+      </p>
+      <p>{m.keylo_insights_basis()}</p>
+    </div>
+  )
+}
+
+function DeniedInsights() {
+  const { busy, error, seconds, run } = useFeedback()
+  return (
+    <div className="grid justify-items-start gap-3">
+      <p role="status">{m.keylo_insights_unavailable()}</p>
+      {Boolean(error) && <ErrorNotice error={error} seconds={seconds} />}
+      <Button
+        variant="outline"
+        disabled={busy || Boolean(seconds)}
+        onClick={() => void run(() => refreshSession())}
+      >
+        {m.keylo_refresh()}
+      </Button>
+    </div>
+  )
+}
+
+/** 详情查询与当前看板共享授权范围，拒绝时保留其他可读指标。 */
+export function DashboardInsightsPanel(props: {
+  scope: BusinessScope
+  range: DashboardRange
+  version: number
+}) {
+  const { deniedPaths } = useKeylo()
+  const path =
+    props.scope.type === 'organization'
+      ? '/organization/dashboard/insights'
+      : '/platform/dashboard/insights'
+  return deniedPaths.includes(path) ? <DeniedInsights /> : <InsightsQuery {...props} path={path} />
+}
+
+function InsightsQuery({
   scope,
   range,
   version,
+  path,
 }: {
   scope: BusinessScope
   range: DashboardRange
   version: number
+  path: string
 }) {
   const query = useQuery({
     queryKey: [
@@ -228,9 +280,7 @@ export function DashboardInsightsPanel({
             ? keyloClient.getOrganizationDashboardInsights(scope.organizationId, range, signal)
             : keyloClient.getPlatformDashboardInsights(range, signal),
         version,
-        scope.type === 'organization'
-          ? '/organization/dashboard/metrics'
-          : '/platform/dashboard/metrics',
+        path,
       ),
     retryOnMount: false,
     refetchOnWindowFocus: false,
@@ -252,6 +302,7 @@ export function DashboardInsightsPanel({
   }
   return (
     <div className="grid min-w-0 gap-3">
+      <InsightsWindow data={query.data} />
       <div className="grid min-w-0 gap-3 md:grid-cols-2">
         <ManagementUsers data={query.data} />
         <ModuleRanking data={query.data} />
