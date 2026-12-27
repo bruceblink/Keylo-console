@@ -8,6 +8,7 @@ import {
   Megaphone,
   Settings2,
   Shield,
+  UserRound,
   UsersRound,
   Workflow,
   type LucideIcon,
@@ -105,6 +106,14 @@ export const consoleRoutes = {
     permission: 'organization.announcements.read',
     title: m.keylo_announcements_page,
     icon: Megaphone,
+    resources: true,
+  },
+  '/platform/accounts': {
+    group: 'platform',
+    scope: 'platform',
+    permission: 'platform.accounts.read',
+    title: m.keylo_platform_accounts_page,
+    icon: UserRound,
     resources: true,
   },
   '/platform/dictionaries': {

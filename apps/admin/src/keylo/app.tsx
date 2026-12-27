@@ -20,6 +20,9 @@ import { useKeylo } from './store'
 const MembersPage = lazy(() =>
   import('./members').then((module) => ({ default: module.MembersPage })),
 )
+const PlatformAccountsPage = lazy(() =>
+  import('./platform-accounts').then((module) => ({ default: module.PlatformAccountsPage })),
+)
 const RolesPage = lazy(() => import('./roles').then((module) => ({ default: module.RolesPage })))
 const AuditPage = lazy(() => import('./audit').then((module) => ({ default: module.AuditPage })))
 const DictionariesPage = lazy(() =>
@@ -133,6 +136,9 @@ function ResourceArea({ path, organizationId }: { path: ConsolePath; organizatio
       : { type: 'platform' as const }
   let page
   switch (path) {
+    case '/platform/accounts':
+      page = <PlatformAccountsPage />
+      break
     case '/organization/dictionaries':
     case '/platform/dictionaries':
       page = <DictionariesPage scope={scope} />

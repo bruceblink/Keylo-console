@@ -1,5 +1,3 @@
-import { execFile } from 'node:child_process'
-
 import { expect, test, type Page, type Request } from '@playwright/test'
 
 import { readJson } from './organization-response'
@@ -12,51 +10,14 @@ import {
 import { readDashboard } from './real-business-platform-dashboard'
 import { loadDashboard } from './real-dashboard-permission-revocation'
 import { required, requireStatus, responseFor } from './real-org-browser'
+import { changePlatformPermission } from './real-platform-permission'
 
 type Action = 'revoke' | 'restore'
 type SessionIdentity = { user: { id: string }; active_organization_id: string }
 
 /** 仅调用隔离库专用测试入口。子进程输出和连接配置不写入测试日志。 */
 async function changePlatformAudit(action: Action) {
-  const cwd = required('KEYLO_E2E_KEYLO_DIR')
-  const testName =
-    action === 'revoke' ? 'revoke_platform_audit_fixture' : 'restore_platform_audit_fixture'
-  const code = await new Promise<number>((resolve) => {
-    execFile(
-      'cargo',
-      [
-        'test',
-        '--offline',
-        '--locked',
-        '--test',
-        'real_keylo_console_business_fixture',
-        testName,
-        '--',
-        '--ignored',
-        '--exact',
-      ],
-      {
-        cwd,
-        env: { ...process.env, KEYLO_E2E_PLATFORM_AUDIT_ACTION: action },
-        timeout: 120_000,
-        maxBuffer: 2 * 1024 * 1024,
-      },
-      (error, stdout) => {
-        if (error) {
-          resolve(typeof error.code === 'number' ? error.code : -1)
-          return
-        }
-        // cargo 对匹配到零项测试也会返回 0。确认专用测试确实执行。
-        const executed =
-          stdout.includes(`test ${testName} ... ok`) && stdout.includes('1 passed; 0 failed')
-        resolve(executed ? 0 : -2)
-      },
-    )
-  })
-  if (code !== 0) {
-    process.stderr.write(`平台权限测试操作失败，退出码 ${code}\n`)
-    throw new Error('平台权限测试操作失败')
-  }
+  await changePlatformPermission('audit', action)
 }
 
 function pathFor(resource: 'metrics' | 'insights' | 'login-statistics') {

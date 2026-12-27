@@ -1,0 +1,152 @@
+import { DetailDrawerShell } from '@/components/shells/detail-drawer-shell'
+import { Button } from '@/components/ui/button'
+import { m } from '@/paraglide/messages.js'
+import { skipToken, useQuery } from '@tanstack/react-query'
+import { RefreshCw } from 'lucide-react'
+
+import { KeyloError, keyloClient } from './client'
+import { ErrorNotice, useRetrySeconds } from './feedback'
+import { ListStatus } from './list-panel'
+import { useOrgAccess } from './org-access'
+import type { PlatformAccount } from './platform-account-contracts'
+import { useKeylo } from './store'
+
+export function accountClassLabel(value: PlatformAccount['user_class']) {
+  return value === 'internal_employee'
+    ? m.keylo_platform_accounts_internal()
+    : m.keylo_platform_accounts_external()
+}
+
+export function AccountStatus({ status }: { status: PlatformAccount['status'] }) {
+  return (
+    <ListStatus tone={status === 'active' ? 'success' : 'neutral'}>
+      {status === 'active'
+        ? m.keylo_platform_accounts_active()
+        : m.keylo_platform_accounts_disabled()}
+    </ListStatus>
+  )
+}
+
+function AccountFacts({ account }: { account: PlatformAccount }) {
+  return (
+    <div className="@container min-w-0">
+      <dl className="grid gap-4 text-sm @sm:grid-cols-2">
+        <div className="grid min-w-0 gap-1.5">
+          <dt className="text-muted-foreground">{m.keylo_platform_accounts_name()}</dt>
+          <dd className="font-medium wrap-anywhere">{account.name}</dd>
+        </div>
+        <div className="grid gap-1.5">
+          <dt className="text-muted-foreground">{m.keylo_platform_accounts_status()}</dt>
+          <dd>
+            <AccountStatus status={account.status} />
+          </dd>
+        </div>
+        <div className="grid gap-1.5">
+          <dt className="text-muted-foreground">{m.keylo_platform_accounts_class()}</dt>
+          <dd>{accountClassLabel(account.user_class)}</dd>
+        </div>
+        <div className="grid min-w-0 gap-1.5 @sm:col-span-2">
+          <dt className="text-muted-foreground">{m.keylo_platform_accounts_id()}</dt>
+          <dd className="font-mono text-xs wrap-anywhere tabular-nums">{account.id}</dd>
+        </div>
+      </dl>
+    </div>
+  )
+}
+
+/** 只在打开详情时读取账号。权限变化后由会话处理器关闭页面。 */
+export function PlatformAccountDrawer({
+  id,
+  onClose,
+  onRefreshList,
+}: {
+  id?: string
+  onClose: () => void
+  onRefreshList: () => void
+}) {
+  const { handleError } = useOrgAccess()
+  const version = useKeylo((state) => state.scopeVersion)
+  const query = useQuery({
+    queryKey: ['keylo', 'platform', 'accounts', version, 'detail', id],
+    queryFn: id
+      ? async ({ signal }) => {
+          try {
+            return await keyloClient.getPlatformAccount(id, signal)
+          } catch (error) {
+            if (!signal.aborted) {
+              await handleError(error)
+            }
+            throw error
+          }
+        }
+      : skipToken,
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  })
+  const seconds = useRetrySeconds(query.error, query.errorUpdatedAt)
+  const unavailable = query.error instanceof KeyloError && query.error.status === 404
+
+  async function refreshDetail() {
+    const result = await query.refetch()
+    if (result.isSuccess) {
+      onRefreshList()
+    }
+  }
+
+  if (!id) {
+    return null
+  }
+  return (
+    <DetailDrawerShell
+      open
+      onOpenChange={(open) => {
+        if (!open) {
+          onClose()
+        }
+      }}
+      title={m.keylo_platform_accounts_detail()}
+      description={m.keylo_platform_accounts_description()}
+      footer={
+        <div className="flex flex-wrap justify-end gap-2">
+          {unavailable ? (
+            <Button
+              variant="outline"
+              onClick={() => {
+                onRefreshList()
+                onClose()
+              }}
+            >
+              <RefreshCw aria-hidden="true" />
+              {m.keylo_platform_accounts_refresh_list()}
+            </Button>
+          ) : (
+            <Button
+              variant="outline"
+              disabled={query.isFetching || Boolean(seconds)}
+              onClick={() => void refreshDetail()}
+            >
+              <RefreshCw aria-hidden="true" />
+              {m.keylo_platform_accounts_refresh_detail()}
+            </Button>
+          )}
+        </div>
+      }
+    >
+      {query.isPending ? (
+        <p role="status" className="text-muted-foreground text-sm">
+          {m.keylo_loading()}
+        </p>
+      ) : unavailable ? (
+        <p role="status" className="text-muted-foreground text-sm">
+          {m.keylo_platform_accounts_unavailable()}
+        </p>
+      ) : query.isError ? (
+        <ErrorNotice error={query.error} seconds={seconds} />
+      ) : (
+        <AccountFacts account={query.data} />
+      )}
+    </DetailDrawerShell>
+  )
+}

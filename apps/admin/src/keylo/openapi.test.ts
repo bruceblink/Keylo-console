@@ -93,6 +93,8 @@ describe.skipIf(!specification)('配对 Keylo 会话 OpenAPI', () => {
       'getOrganizationDashboardDictionaryJobHealth',
       'getOrganizationDashboardHealth',
       'getPlatformDashboardHealth',
+      'listPlatformAccounts',
+      'getPlatformAccount',
     ]
     expect(spec()['x-implemented-operations']).toHaveLength(expected.length)
     expect(new Set(spec()['x-implemented-operations'])).toEqual(new Set(expected))

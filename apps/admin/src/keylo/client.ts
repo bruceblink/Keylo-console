@@ -4,6 +4,7 @@ import { readAttachment } from './attachment'
 import { BusinessClient } from './business-client'
 import {
   KeyloError,
+  inputValue,
   localError,
   operationKey,
   organizationPath,
@@ -37,6 +38,14 @@ import {
   type PageParams,
   type ReplaceRolesRequest,
 } from './contracts'
+import {
+  platformAccountIdSchema,
+  platformAccountPageSchema,
+  platformAccountParamsSchema,
+  platformAccountSchema,
+  type PlatformAccountPage,
+  type PlatformAccountParams,
+} from './platform-account-contracts'
 
 /** 同源请求只使用内存中的防伪令牌；会话 Cookie 由浏览器管理。 */
 export class KeyloClient extends BusinessClient {
@@ -268,6 +277,51 @@ export class KeyloClient extends BusinessClient {
   async logout() {
     await this.request('/session', z.undefined(), 'DELETE', undefined, 45000, [204])
     this.clear()
+  }
+
+  async listPlatformAccounts(
+    params: PlatformAccountParams,
+    signal?: AbortSignal,
+  ): Promise<PlatformAccountPage> {
+    const selected = inputValue(platformAccountParamsSchema, params)
+    const query = new URLSearchParams({
+      page: String(selected.page),
+      page_size: String(selected.page_size),
+    })
+    for (const key of ['q', 'status', 'user_class'] as const) {
+      if (selected[key] !== undefined) {
+        query.set(key, selected[key])
+      }
+    }
+    const { data } = await this.request(
+      '/platform/accounts?' + query,
+      platformAccountPageSchema,
+      'GET',
+      undefined,
+      45000,
+      [200],
+      { signal },
+    )
+    return data
+  }
+
+  async getPlatformAccount(userId: string, signal?: AbortSignal) {
+    if (!platformAccountIdSchema.safeParse(userId).success) {
+      throw localError('invalid_path')
+    }
+    const { data } = await this.request(
+      '/platform/accounts/' + segment(userId),
+      platformAccountSchema,
+      'GET',
+      undefined,
+      45000,
+      [200],
+      { signal },
+    )
+    if (data.id !== userId) {
+      throw localError('invalid_response')
+    }
+    return data
   }
 
   async listOrganizationMembers(org: string, params: PageParams, signal?: AbortSignal) {

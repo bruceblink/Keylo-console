@@ -12,6 +12,7 @@ import { WorkbenchPanel } from './workbench'
 
 function platformPermissionLabel(permission: PlatformPermission) {
   const labels: Record<PlatformPermission, () => string> = {
+    'platform.accounts.read': m.keylo_perm_platform_accounts_read,
     'platform.announcements.read': m.keylo_perm_announcements_read,
     'platform.announcements.write': m.keylo_perm_announcements_write,
     'platform.announcements.publish': m.keylo_perm_announcements_publish,

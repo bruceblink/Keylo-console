@@ -206,6 +206,32 @@ PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwr
 PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=real --headed --grep 'real dashboard platform permission revocation' --output "$test_output/platform-revocation"
 ```
 
+### 06.1 全局账号真实浏览器验收
+
+使用 D4 的独立 PostgreSQL 测试库、受限运行角色和合成测试身份。继续使用 5173
+管理台及连接该库的 2345 服务。准备身份和运行测试时设置以下变量，并保留 D4 的
+安装输入、平台账号和管理员账号变量。不要同时启用平台审计或其他专用读取场景。
+
+```bash
+export KEYLO_E2E_REAL=1
+export KEYLO_E2E_PLATFORM_ACCOUNTS=1
+export KEYLO_E2E_KEYLO_DIR=/path/to/Keylo
+unset KEYLO_E2E_PLATFORM_AUDIT KEYLO_E2E_AUDIT_READER KEYLO_E2E_LOGIN_READER
+unset KEYLO_E2E_DICTIONARY_HEALTH_READER KEYLO_E2E_MEMBER_HEALTH_READER
+```
+
+首次安装后，在 Keylo 仓库运行准备测试。测试通过后在 Console 仓库运行浏览器用例。
+测试通过专用入口撤销并恢复 `platform.accounts.read`。测试结束后核对权限已恢复。
+
+```bash
+cargo test --locked --test real_keylo_console_business_fixture prepare_keylo_console_business_fixture -- --ignored --exact
+PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=real --headed --grep 'real platform accounts' --output "$test_output/accounts"
+```
+
+检查账号列表、搜索、只读详情、键盘操作和组织管理员的访问限制。核对同一会话撤权后
+返回 403、旧详情消失，以及恢复权限并刷新会话后可重新读取。截图保存在本轮独立输出目录，
+用于核对桌面和 320 像素布局。仅使用合成数据。完成后仅清理本轮隔离资源。
+
 ### 06.1 组织成员详情真实浏览器验收
 
 复用 D4 的隔离数据库、受限运行角色、安装输入和测试身份。使用仅有
