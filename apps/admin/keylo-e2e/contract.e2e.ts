@@ -424,7 +424,7 @@ test('unknown logout remains restricted across account navigation until session 
 
   api.override('GET', '/session', () => ({ status: 200, json: api.session() }))
   await page.getByRole('button', { name: '刷新会话' }).click()
-  await expect(page.getByRole('status')).toContainText('会话已刷新')
+  await expect(page.getByRole('status').filter({ hasText: '会话已刷新' })).toBeVisible()
   await expect(page.getByLabel('当前组织')).toBeEnabled()
   await expect(page.getByRole('button', { name: '退出登录' })).toBeEnabled()
   await page.getByLabel('当前组织').selectOption('org-second')
