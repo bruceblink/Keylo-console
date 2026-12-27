@@ -26,9 +26,11 @@ import {
   memberRolesSchema,
   memberSchema,
   operationSchema,
+  pageParamsSchema,
   pendingSchema,
   proofSchema,
   rolePageSchema,
+  roleSchema,
   selectedSessionSchema,
   sessionSchema,
   type AcceptInvitationRequest,
@@ -49,6 +51,13 @@ import {
   type PlatformAccountParams,
   type PlatformAccountStatusUpdate,
 } from './platform-account-contracts'
+
+function organizationRolePath(org: string, role: string) {
+  if (/[\p{Cc}]/u.test(org) || /[\p{Cc}]/u.test(role)) {
+    throw localError('invalid_path')
+  }
+  return `${organizationPath(org)}/roles/${segment(role)}`
+}
 
 /** 同源请求只使用内存中的防伪令牌；会话 Cookie 由浏览器管理。 */
 export class KeyloClient extends BusinessClient {
@@ -387,6 +396,42 @@ export class KeyloClient extends BusinessClient {
     const { data } = await this.request(
       `${organizationPath(org)}/roles${queryString(params)}`,
       rolePageSchema,
+      'GET',
+      undefined,
+      45000,
+      [200],
+      { signal },
+    )
+    return data
+  }
+
+  async getOrganizationRole(org: string, role: string, signal?: AbortSignal) {
+    const { data } = await this.request(
+      organizationRolePath(org, role),
+      roleSchema,
+      'GET',
+      undefined,
+      45000,
+      [200],
+      { signal },
+    )
+    if (data.id !== role) {
+      throw localError('invalid_response')
+    }
+    return data
+  }
+
+  async listOrganizationRoleMembers(
+    org: string,
+    role: string,
+    params: PageParams,
+    signal?: AbortSignal,
+  ) {
+    const path = organizationRolePath(org, role)
+    const page = inputValue(pageParamsSchema, params)
+    const { data } = await this.request(
+      `${path}/members${queryString(page)}`,
+      memberPageSchema,
       'GET',
       undefined,
       45000,

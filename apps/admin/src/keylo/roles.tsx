@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button'
 import { m } from '@/paraglide/messages.js'
 import { useQuery } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { keyloClient } from './client'
 import { ErrorNotice, useRetrySeconds } from './feedback'
@@ -20,12 +20,15 @@ import {
 import { organizationKey, readOrganization } from './member-queries'
 import { useOrgAccess } from './org-access'
 import { PageHeader, Pagination, roleLabel } from './org-ui'
+import { RoleDetailDrawer } from './role-detail'
 import { RolePermissions, RoleRestriction } from './role-display'
 import { usePageTitle } from './title'
 
 export function RolesPage({ organizationId }: { organizationId: string }) {
   usePageTitle(m.keylo_roles_page())
   const [page, setPage] = useState(1)
+  const [roleId, setRoleId] = useState<string>()
+  const trigger = useRef<HTMLButtonElement>(null)
   const { can, handleError } = useOrgAccess()
   const query = useQuery({
     queryKey: [...organizationKey(organizationId), 'roles', 'page', page],
@@ -86,7 +89,18 @@ export function RolesPage({ organizationId }: { organizationId: string }) {
                   {query.data.items.map((role) => (
                     <ListRow key={role.id}>
                       <ListCell className="min-w-32 font-medium wrap-anywhere whitespace-normal">
-                        {roleLabel(role.name)}
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          className="text-primary h-auto max-w-full justify-start px-0 text-start wrap-anywhere whitespace-normal hover:underline"
+                          aria-label={m.keylo_role_view_detail({ name: roleLabel(role.name) })}
+                          onClick={(event) => {
+                            trigger.current = event.currentTarget
+                            setRoleId(role.id)
+                          }}
+                        >
+                          {roleLabel(role.name)}
+                        </Button>
                         <RoleRestriction role={role} />
                       </ListCell>
                       <ListCell className="whitespace-normal">
@@ -110,6 +124,20 @@ export function RolesPage({ organizationId }: { organizationId: string }) {
             </p>
           ))}
       </ListPanel>
+      <RoleDetailDrawer
+        organizationId={organizationId}
+        roleId={roleId}
+        onRefreshList={() => void query.refetch()}
+        onClose={() => {
+          setRoleId(undefined)
+          const button = trigger.current
+          requestAnimationFrame(() => {
+            if (button?.isConnected) {
+              button.focus()
+            }
+          })
+        }}
+      />
     </div>
   )
 }

@@ -261,6 +261,27 @@ PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwr
 返回 403，页面清除旧数据。恢复角色并刷新会话后可再次查看。测试同时检查键盘焦点、
 320 像素布局并保存桌面和手机截图。测试结束后核对角色已恢复，仅清理本轮隔离资源。
 
+### 06.1 组织角色详情和关联成员真实浏览器验收
+
+复用上述隔离数据库、受限运行角色和合成测试身份。管理员须能访问两个组织。
+目标成员须只绑定普通成员角色。该角色在目标组织中只能关联这一名测试成员。
+成员账号用于核对权限不足时页面不读取角色及成员数据，接口返回 403。
+继续使用已有的 5173 管理台和连接隔离库的 2345 服务。
+
+```bash
+export KEYLO_E2E_REAL=1
+export KEYLO_E2E_MEMBER_HEALTH_READER=1
+unset KEYLO_E2E_AUDIT_READER KEYLO_E2E_LOGIN_READER KEYLO_E2E_DICTIONARY_HEALTH_READER
+PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=real --headed --grep 'real organization role detail' --output "$test_output/role-detail"
+```
+
+用例打开普通成员角色详情，核对键盘焦点、桌面和 320 像素布局。进入关联成员列表后，
+通过成员角色编辑器移除测试成员的角色。用例等待关联成员接口返回，再核对空状态和
+成功提示。清除筛选后恢复角色，再次打开列表核对恢复结果。测试结束时核对原角色绑定。
+异常退出时也尝试恢复。若绑定已被其他操作修改，测试停止恢复并报告失败。
+截图保存在输出目录，文件名为 `role-detail-desktop.png`、`role-detail-320.png`、
+`role-members-desktop.png` 和 `role-members-320.png`。
+
 真实测试不随默认命令执行。产品代理配置可用 `pnpm test:dev-config` 检查。当前验收使用已有的 5173 产品服务。不要将旧测试的 `E2E_BASE_URL` 指向产品管理台。
 
 首次运行或升级 Playwright 后，先安装匹配的 Chromium。Browser Mode 用于独立的组件测试。完整端到端命令还会运行旧 TypeScript 管理台回归，使用参考配置和 4173。需要当前单一产品服务时，运行上面的 `test:e2e:keylo`。

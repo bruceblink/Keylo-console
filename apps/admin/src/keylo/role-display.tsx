@@ -22,7 +22,7 @@ export function RoleRestriction({ role }: { role: Role }) {
   return <p className="text-muted-foreground text-sm wrap-anywhere">{reason}</p>
 }
 
-export function RolePermissions({ role }: { role: Role }) {
+export function RolePermissions({ role, all = false }: { role: Role; all?: boolean }) {
   if (!role.permissions.length) {
     return <span className="text-muted-foreground text-sm">{m.keylo_role_no_permissions()}</span>
   }
@@ -35,6 +35,9 @@ export function RolePermissions({ role }: { role: Role }) {
     </li>
   ))
   const remaining = badges.length - 6
+  if (all) {
+    return <ul className="flex flex-wrap gap-1.5">{badges}</ul>
+  }
   return (
     <div className="grid gap-1.5">
       <ul className="flex flex-wrap gap-1.5">{badges.slice(0, 6)}</ul>

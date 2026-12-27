@@ -1,10 +1,8 @@
 import { Button } from '@/components/ui/button'
 import { m } from '@/paraglide/messages.js'
-import { useQuery } from '@tanstack/react-query'
 import { Eye, RefreshCw, UserPlus } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
-import { keyloClient } from './client'
 import type { Member, MemberPage } from './contracts'
 import { ErrorNotice, useRetrySeconds } from './feedback'
 import {
@@ -22,21 +20,28 @@ import {
 import { MemberDetailDrawer } from './member-detail'
 import { MemberInviteDialog } from './member-invite-dialog'
 import { MemberOperationNotice, useMemberNotice, type RoleResume } from './member-operation'
-import { organizationKey, readOrganization } from './member-queries'
 import { MemberRolesDialog } from './member-roles-dialog'
+import { useLocation } from './navigation'
 import { Can, useOrgAccess } from './org-access'
 import { PageHeader, Pagination } from './org-ui'
+import {
+  RoleMemberFilterNotice,
+  useMemberListQuery,
+  useRoleMemberFilter,
+} from './role-members-filter'
 import { useKeylo } from './store'
 import { usePageTitle } from './title'
 
 function MemberListHeader({
   refreshing,
   locked,
+  showInvite,
   onRefresh,
   onInvite,
 }: {
   refreshing: boolean
   locked: boolean
+  showInvite: boolean
   onRefresh: () => void
   onInvite: (button: HTMLButtonElement) => void
 }) {
@@ -45,19 +50,23 @@ function MemberListHeader({
       <PageHeader
         compact
         title={m.keylo_members_page()}
-        description={m.keylo_members_description()}
+        description={
+          showInvite ? m.keylo_members_description() : m.keylo_role_members_description()
+        }
         actions={
           <>
             <Button variant="outline" disabled={refreshing} onClick={onRefresh}>
               <RefreshCw aria-hidden="true" />
               {m.keylo_data_refresh()}
             </Button>
-            <Can permission="organization.invitations.create">
-              <Button disabled={locked} onClick={(event) => onInvite(event.currentTarget)}>
-                <UserPlus aria-hidden="true" />
-                {m.keylo_invite_title()}
-              </Button>
-            </Can>
+            {showInvite && (
+              <Can permission="organization.invitations.create">
+                <Button disabled={locked} onClick={(event) => onInvite(event.currentTarget)}>
+                  <UserPlus aria-hidden="true" />
+                  {m.keylo_invite_title()}
+                </Button>
+              </Can>
+            )}
           </>
         }
       />
@@ -144,6 +153,8 @@ function MemberResults({
   canManage,
   onRefresh,
   onPage,
+  onFirstPage,
+  roleFiltered,
   onOpen,
   onDetail,
 }: {
@@ -155,6 +166,8 @@ function MemberResults({
   canManage: boolean
   onRefresh: () => void
   onPage: (page: number) => void
+  onFirstPage: () => void
+  roleFiltered: boolean
   onOpen: (member: Member, trigger: HTMLButtonElement) => void
   onDetail: (member: Member, trigger: HTMLButtonElement) => void
 }) {
@@ -179,9 +192,16 @@ function MemberResults({
               onDetail={onDetail}
             />
           ) : (
-            <p className="text-muted-foreground py-16 text-center text-sm">
-              {m.keylo_member_empty()}
-            </p>
+            <div className="grid justify-items-center gap-3 py-16">
+              <p className="text-muted-foreground text-center text-sm">
+                {roleFiltered ? m.keylo_role_members_empty() : m.keylo_member_empty()}
+              </p>
+              {data.pagination.page > 1 && (
+                <Button variant="outline" onClick={onFirstPage}>
+                  {m.keylo_role_first_page()}
+                </Button>
+              )}
+            </div>
           )}
           <ListPanelFooter>
             <Pagination
@@ -239,14 +259,48 @@ function MemberDialogs({
   )
 }
 
-function MembersContent({ organizationId }: { organizationId: string }) {
+function useMemberFocus(filtered: boolean, data: MemberPage | undefined, dialogOpen: boolean) {
+  const trigger = useRef<HTMLButtonElement | null>(null)
+  const filterNotice = useRef<HTMLDivElement | null>(null)
+  const pendingReturn = useRef<HTMLButtonElement | null>(null)
+
+  useEffect(() => {
+    const button = pendingReturn.current
+    if (!button || dialogOpen) {
+      return
+    }
+    if (!button.isConnected) {
+      pendingReturn.current = null
+      if (document.activeElement === document.body) {
+        filterNotice.current?.querySelector('a')?.focus()
+      }
+    }
+  }, [data, dialogOpen])
+
+  function restore() {
+    const button = trigger.current
+    pendingReturn.current = filtered ? button : null
+    requestAnimationFrame(() => {
+      if (button?.isConnected) {
+        button.focus()
+      } else if (filtered) {
+        pendingReturn.current = null
+        filterNotice.current?.querySelector('a')?.focus()
+      }
+    })
+  }
+
+  return { trigger, filterNotice, restore }
+}
+
+function MembersContent({ organizationId, search }: { organizationId: string; search: string }) {
   const [page, setPage] = useState(1)
   const [invite, setInvite] = useState(false)
   const [member, setMember] = useState<Member>()
   const [detailId, setDetailId] = useState<string>()
   const [resume, setResume] = useState<{ draft: RoleResume; error: unknown }>()
-  const trigger = useRef<HTMLButtonElement | null>(null)
-  const { can, handleError } = useOrgAccess()
+  const { can } = useOrgAccess()
+  const filter = useRoleMemberFilter(organizationId, search)
   const session = useKeylo((state) => state.session)
   const organizationName =
     session?.organizations.find((org) => org.id === organizationId)?.name ?? organizationId
@@ -254,17 +308,12 @@ function MembersContent({ organizationId }: { organizationId: string }) {
   const locked = notice?.status === 'unknown' && !acknowledged
   const canManage =
     can('organization.members.roles.write') && can('organization.roles.read') && !locked
-  const query = useQuery({
-    queryKey: [...organizationKey(organizationId), 'members', page],
-    queryFn: ({ signal }) =>
-      readOrganization(
-        () => keyloClient.listOrganizationMembers(organizationId, { page, page_size: 20 }, signal),
-        handleError,
-      ),
-    enabled: can('organization.members.read'),
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-  })
+  const query = useMemberListQuery(organizationId, page, filter)
+  const { trigger, filterNotice, restore } = useMemberFocus(
+    Boolean(filter.role),
+    query.data,
+    Boolean(member || detailId || invite),
+  )
   const seconds = useRetrySeconds(query.error, query.errorUpdatedAt)
 
   function close() {
@@ -272,20 +321,16 @@ function MembersContent({ organizationId }: { organizationId: string }) {
     setMember(undefined)
     setDetailId(undefined)
     setResume(undefined)
-    const button = trigger.current
-    requestAnimationFrame(() => {
-      if (button?.isConnected) {
-        button.focus()
-      }
-    })
+    restore()
   }
 
   return (
     <div className="min-w-0 md:flex md:flex-1 md:flex-col">
       <ListPanel fill>
         <MemberListHeader
-          refreshing={query.isFetching || Boolean(seconds)}
+          refreshing={!filter.ready || query.isFetching || Boolean(seconds)}
           locked={locked}
+          showInvite={filter.role === undefined}
           onRefresh={() => void query.refetch()}
           onInvite={(button) => {
             trigger.current = button
@@ -309,24 +354,31 @@ function MembersContent({ organizationId }: { organizationId: string }) {
             />
           </div>
         )}
-        <MemberResults
-          data={query.data}
-          error={query.error}
-          pending={query.isPending}
-          fetching={query.isFetching}
-          seconds={seconds}
-          canManage={canManage}
-          onRefresh={() => void query.refetch()}
-          onPage={setPage}
-          onOpen={(item, button) => {
-            trigger.current = button
-            setMember(item)
-          }}
-          onDetail={(item, button) => {
-            trigger.current = button
-            setDetailId(item.id)
-          }}
-        />
+        <div ref={filterNotice}>
+          <RoleMemberFilterNotice filter={filter} />
+        </div>
+        {filter.ready && (
+          <MemberResults
+            data={query.data}
+            error={query.error}
+            pending={query.isPending}
+            fetching={query.isFetching}
+            seconds={seconds}
+            canManage={canManage}
+            onRefresh={() => void query.refetch()}
+            onPage={setPage}
+            onFirstPage={() => setPage(1)}
+            roleFiltered={Boolean(filter.role)}
+            onOpen={(item, button) => {
+              trigger.current = button
+              setMember(item)
+            }}
+            onDetail={(item, button) => {
+              trigger.current = button
+              setDetailId(item.id)
+            }}
+          />
+        )}
       </ListPanel>
       <MemberDialogs
         organizationId={organizationId}
@@ -351,5 +403,13 @@ function MembersContent({ organizationId }: { organizationId: string }) {
 export function MembersPage({ organizationId }: { organizationId: string }) {
   usePageTitle(m.keylo_members_page())
   const version = useKeylo((state) => state.scopeVersion)
-  return <MembersContent key={`${organizationId}:${version}`} organizationId={organizationId} />
+  const location = useLocation()
+  const search = location.includes('?') ? location.slice(location.indexOf('?')) : ''
+  return (
+    <MembersContent
+      key={`${organizationId}:${version}:${search}`}
+      organizationId={organizationId}
+      search={search}
+    />
+  )
 }

@@ -99,7 +99,7 @@ export const memberSchema = z.strictObject({
   name: text,
   status: z.enum(['active', 'disabled']),
 })
-const roleSchema = z.strictObject({
+export const roleSchema = z.strictObject({
   id: text,
   name: text,
   permissions: z
@@ -107,7 +107,9 @@ const roleSchema = z.strictObject({
     .refine((items) => new Set(items).size === items.length),
   grantable: z.boolean(),
   removable: z.boolean(),
-  restriction_reason: text.optional(),
+  restriction_reason: z
+    .enum(['role_not_managed', 'permission_denied', 'delegation_scope'])
+    .optional(),
 })
 export const memberPageSchema = z.strictObject({
   items: z.array(memberSchema),
@@ -210,7 +212,7 @@ export type AuditParams = PageParams & {
   to?: string
 }
 
-const pageParamsSchema = z.strictObject({
+export const pageParamsSchema = z.strictObject({
   page: z.number().int().min(1).max(1_000_000).optional(),
   page_size: z.number().int().min(1).max(100).optional(),
 })

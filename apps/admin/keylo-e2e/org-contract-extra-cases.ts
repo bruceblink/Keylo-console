@@ -108,10 +108,16 @@ test('role and member lists and audit use server pagination and filters', async 
   await page.goto('/organization/roles')
   await expect(page.getByText('组织管理员', { exact: true }).first()).toBeVisible()
   await page.getByRole('button', { name: '下一页' }).click()
-  const restricted = page.getByRole('cell', { name: 'Extra role 18 此角色不可变更。', exact: true })
+  const restricted = page.getByRole('cell', {
+    name: '查看角色详情 Extra role 18 此角色不可变更。',
+    exact: true,
+  })
   await expect(restricted).toBeVisible()
   await expect(restricted).toContainText('Extra role 18')
   await expect(restricted).toContainText('此角色不可变更。')
+  await expect(
+    restricted.getByRole('button', { name: '查看角色详情 Extra role 18', exact: true }),
+  ).toBeVisible()
   await expect
     .poll(() => orgApi.reads.some((path) => path.includes('/roles?') && path.includes('page=2')))
     .toBe(true)
