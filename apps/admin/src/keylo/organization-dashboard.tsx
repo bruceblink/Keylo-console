@@ -14,6 +14,7 @@ import {
 } from './dashboard-contracts'
 import { DashboardDictionaryJobHealth } from './dashboard-dictionary-job-health'
 import { utcLabel } from './dashboard-format'
+import { DashboardHealthPanel } from './dashboard-health'
 import { DashboardInsightsPanel } from './dashboard-insights'
 import { DashboardDeviceChart, DashboardLoginStatistics } from './dashboard-login-statistics'
 import { ErrorNotice, useRetrySeconds } from './feedback'
@@ -232,35 +233,41 @@ function DashboardQuery({ scope, version }: { scope: BusinessScope; version: num
     session?.permissions.includes('organization.dictionary_job_statistics.read')
       ? scope.organizationId
       : undefined
+  const healthAllowed =
+    scope.type === 'organization'
+      ? session?.permissions.includes('organization.members.read')
+      : session?.platform_permissions.includes('platform.audit.read')
   return (
     <section className="@container grid min-w-0 gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-lg font-semibold">
-          {auditAllowed
-            ? scope.type === 'organization'
-              ? m.keylo_dashboard_title()
-              : m.keylo_dashboard_platform_title()
-            : loginAllowed
+      {(auditAllowed || loginAllowed || dictionaryJobOrganization) && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-lg font-semibold">
+            {auditAllowed
               ? scope.type === 'organization'
-                ? m.keylo_dashboard_login_organization_title()
-                : m.keylo_dashboard_login_platform_title()
-              : m.keylo_dashboard_dictionary_job_health_title()}
-        </h3>
-        <div role="group" aria-label={m.keylo_dashboard_range()} className="flex flex-wrap gap-1">
-          {ranges.map((item) => (
-            <Button
-              key={item}
-              type="button"
-              size="sm"
-              variant={item === range ? 'default' : 'outline'}
-              aria-pressed={item === range}
-              onClick={() => setRange(item)}
-            >
-              {rangeLabel(item)}
-            </Button>
-          ))}
+                ? m.keylo_dashboard_title()
+                : m.keylo_dashboard_platform_title()
+              : loginAllowed
+                ? scope.type === 'organization'
+                  ? m.keylo_dashboard_login_organization_title()
+                  : m.keylo_dashboard_login_platform_title()
+                : m.keylo_dashboard_dictionary_job_health_title()}
+          </h3>
+          <div role="group" aria-label={m.keylo_dashboard_range()} className="flex flex-wrap gap-1">
+            {ranges.map((item) => (
+              <Button
+                key={item}
+                type="button"
+                size="sm"
+                variant={item === range ? 'default' : 'outline'}
+                aria-pressed={item === range}
+                onClick={() => setRange(item)}
+              >
+                {rangeLabel(item)}
+              </Button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
       {auditAllowed && (
         <>
           <AuditMetricsQuery
@@ -281,6 +288,7 @@ function DashboardQuery({ scope, version }: { scope: BusinessScope; version: num
           showTitle={Boolean(auditAllowed || loginAllowed)}
         />
       )}
+      {healthAllowed && <DashboardHealthPanel scope={scope} version={version} />}
     </section>
   )
 }
@@ -360,7 +368,8 @@ export function AuditDashboard() {
     ((session.permissions.includes('organization.audit.read') &&
       !deniedPaths.includes(dashboardPath)) ||
       session.permissions.includes('organization.login_statistics.read') ||
-      session.permissions.includes('organization.dictionary_job_statistics.read'))
+      session.permissions.includes('organization.dictionary_job_statistics.read') ||
+      session.permissions.includes('organization.members.read'))
       ? { type: 'organization' as const, organizationId: org }
       : undefined
   const platformAllowed =

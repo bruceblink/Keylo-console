@@ -43,6 +43,7 @@ import {
   type DashboardRange,
 } from './dashboard-contracts'
 import { dashboardDictionaryJobHealthSchema } from './dashboard-dictionary-health-contracts'
+import { dashboardHealthSchema, platformDashboardHealthSchema } from './dashboard-health-contracts'
 import {
   dashboardInsightsSchema,
   platformDashboardInsightsSchema,
@@ -64,6 +65,17 @@ export abstract class BusinessClient extends Phase05Client {
       signal,
     })
     return { data, etag: strongEtag(headers) }
+  }
+
+  async getOrganizationDashboardHealth(org: string, signal?: AbortSignal) {
+    const path = `${organizationPath(org)}/dashboard/health`
+    const data = await this.read(path, dashboardHealthSchema, signal)
+    requireValue(data.organization_id === org)
+    return data
+  }
+
+  async getPlatformDashboardHealth(signal?: AbortSignal) {
+    return this.read('/platform/dashboard/health', platformDashboardHealthSchema, signal)
   }
 
   async getOrganizationDashboardInsights(org: string, range: DashboardRange, signal?: AbortSignal) {

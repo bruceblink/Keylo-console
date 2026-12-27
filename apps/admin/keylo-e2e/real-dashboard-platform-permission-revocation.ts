@@ -59,8 +59,28 @@ async function changePlatformAudit(action: Action) {
   }
 }
 
-function pathFor(resource: 'metrics' | 'insights') {
+function pathFor(resource: 'metrics' | 'insights' | 'login-statistics') {
   return `/api/v1/platform/dashboard/${resource}`
+}
+
+const platformHealthPath = '/api/v1/platform/dashboard/health'
+
+async function openPlatformHealth(page: Page) {
+  const summary = page.locator('summary').filter({ hasText: '健康诊断' })
+  await expect(summary).toBeVisible()
+  const [response] = await Promise.all([
+    page.waitForResponse((r) => new URL(r.url()).pathname === platformHealthPath),
+    summary.press('Enter'),
+  ])
+  requireStatus(response, 200)
+  expect(new URL(response.url()).search).toBe('')
+  expect(await readJson(response)).toMatchObject({
+    scope: 'platform',
+    database: 'ready',
+    cache: 'disabled',
+  })
+  await expect(page.getByText('数据库连接', { exact: true })).toBeVisible()
+  await expect(page.getByText('缓存连接', { exact: true })).toBeVisible()
 }
 
 async function sessionIdentity(page: Page): Promise<SessionIdentity> {
@@ -89,6 +109,7 @@ async function platformDashboard(page: Page, org: string, action: () => Promise<
     'href',
     '/platform/audit',
   )
+  await openPlatformHealth(page)
 }
 
 async function deniedPlatform(page: Page, org: string) {
@@ -133,6 +154,8 @@ async function deniedPlatform(page: Page, org: string) {
   requireStatus(metrics, 200)
   requireStatus(insights, 200)
   await expect(page.getByRole('heading', { name: '平台审计看板', exact: true })).toHaveCount(0)
+  await expect(page.getByText('数据库连接', { exact: true })).toHaveCount(0)
+  await expect(page.getByText('缓存连接', { exact: true })).toHaveCount(0)
   await expect(page.getByRole('heading', { name: '组织审计看板', exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: '查看审计记录' })).toHaveAttribute(
     'href',
@@ -141,15 +164,27 @@ async function deniedPlatform(page: Page, org: string) {
 }
 
 async function verifyDeniedEndpoints(page: Page) {
-  const [metrics, insights] = await Promise.all([
+  const [metrics, insights, health, session] = await Promise.all([
     page.request.get(`${pathFor('metrics')}?range=13w`),
     page.request.get(`${pathFor('insights')}?range=13w`),
+    page.request.get('/api/v1/platform/dashboard/health'),
+    page.request.get('/api/v1/session'),
   ])
   expect(metrics.status()).toBe(403)
   expect(insights.status()).toBe(403)
+  expect(health.status()).toBe(403)
+  expect(session.status()).toBe(200)
+  const identity = await readJson<{ platform_permissions: string[] }>(session)
+  const loginAllowed = identity.platform_permissions.includes('platform.login_statistics.read')
+  expect(identity.platform_permissions).not.toContain('platform.audit.read')
   let requests = 0
+  let loginSelected = false
   const watch = (request: Request) => {
-    if (new URL(request.url()).pathname.startsWith('/api/v1/platform/dashboard/')) {
+    const path = new URL(request.url()).pathname
+    if (
+      path.startsWith('/api/v1/platform/dashboard/') &&
+      !(loginSelected && path === pathFor('login-statistics'))
+    ) {
       requests++
     }
   }
@@ -157,8 +192,26 @@ async function verifyDeniedEndpoints(page: Page) {
   try {
     await page.reload()
     await expect(page.getByRole('heading', { name: '组织审计看板', exact: true })).toBeVisible()
-    await expect(page.getByRole('button', { name: '平台', exact: true })).toHaveCount(0)
+    const platform = page.getByRole('button', { name: '平台', exact: true })
     expect(requests).toBe(0)
+    if (!loginAllowed) {
+      await expect(platform).toHaveCount(0)
+      return
+    }
+    await expect(platform).toBeVisible()
+    loginSelected = true
+    const login = page.waitForResponse(
+      (r) => new URL(r.url()).pathname === pathFor('login-statistics'),
+    )
+    await platform.click()
+    requireStatus(await login, 200)
+    await expect(page.getByRole('heading', { name: '平台登录统计', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '平台审计看板', exact: true })).toHaveCount(0)
+    await expect(page.getByText('数据库连接', { exact: true })).toHaveCount(0)
+    await expect(page.getByText('缓存连接', { exact: true })).toHaveCount(0)
+    expect(requests).toBe(0)
+    await page.getByRole('button', { name: '组织', exact: true }).click()
+    await expect(page.getByRole('heading', { name: '组织审计看板', exact: true })).toBeVisible()
   } finally {
     page.off('request', watch)
   }
@@ -205,6 +258,56 @@ test('real dashboard platform permission revocation', async ({ browser, baseURL 
       })
     } finally {
       await businessStep(page, '核对并恢复平台审计权限', () => changePlatformAudit('restore'))
+    }
+  })
+})
+
+test('real D4 platform health permission revocation and restoration', async ({
+  browser,
+  baseURL,
+}) => {
+  test.skip(process.env.KEYLO_E2E_PLATFORM_AUDIT !== '1', '需要隔离库的平台权限测试入口')
+  test.setTimeout(300_000)
+  await withBusinessPage(browser, baseURL, async (page) => {
+    await businessLogin(page, 'platform')
+    await selectBusinessOrganization(page, required('KEYLO_E2E_ORGANIZATION'))
+    const identity = await sessionIdentity(page)
+    const org = identity.active_organization_id
+    await loadDashboard(page, org)
+    await platformDashboard(page, org, () =>
+      page.getByRole('button', { name: '平台', exact: true }).click(),
+    )
+    try {
+      await changePlatformAudit('revoke')
+      const timeout = { timeout: 15_000 }
+      const [denied, session] = await Promise.all([
+        page.waitForResponse(
+          (r) => new URL(r.url()).pathname === platformHealthPath && r.status() === 403,
+          timeout,
+        ),
+        page.waitForResponse((r) => new URL(r.url()).pathname === '/api/v1/session', timeout),
+        page.getByRole('button', { name: '刷新诊断', exact: true }).click(),
+      ])
+      requireStatus(denied, 403)
+      requireStatus(session, 200)
+      await expect(page.getByText('数据库连接', { exact: true })).toHaveCount(0)
+      await expect(page.getByText('缓存连接', { exact: true })).toHaveCount(0)
+      expect((await page.request.get(platformHealthPath)).status()).toBe(403)
+      expect(await sessionIdentity(page)).toEqual(identity)
+      await expect(page.getByRole('heading', { name: '组织审计看板', exact: true })).toBeVisible()
+      await changePlatformAudit('restore')
+      await page.goto('/setup/account')
+      const refreshed = await responseFor(page, 'GET', '/session', () =>
+        page.getByRole('button', { name: '刷新会话', exact: true }).click(),
+      )
+      requireStatus(refreshed, 200)
+      expect(await sessionIdentity(page)).toEqual(identity)
+      await loadDashboard(page, org)
+      await platformDashboard(page, org, () =>
+        page.getByRole('button', { name: '平台', exact: true }).click(),
+      )
+    } finally {
+      await changePlatformAudit('restore')
     }
   })
 })

@@ -40,7 +40,7 @@ git -C ../Keylo fetch origin main
   trap 'rm -f "$spec_file"' EXIT
   git -C ../Keylo show "$backend_commit:docs/design/keylo.openapi.json" > "$spec_file"
   shasum -a 256 "$spec_file"
-  KEYLO_OPENAPI_FILE="$spec_file" pnpm test apps/admin/src/keylo/openapi.test.ts apps/admin/src/keylo/dashboard-dictionary-health.test.ts
+  KEYLO_OPENAPI_FILE="$spec_file" pnpm test apps/admin/src/keylo/openapi.test.ts apps/admin/src/keylo/dashboard-dictionary-health.test.ts apps/admin/src/keylo/dashboard-health.test.ts
 )
 ```
 
@@ -175,6 +175,36 @@ PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwr
 ```
 
 核对测试实际执行，覆盖任务数据、周期、键盘操作、撤权清屏和恢复。准备失败时使用新的空库重新安装。测试结束后仅清理本轮创建的隔离库、角色和临时输出目录，保留已有服务及数据。
+
+### D4 健康诊断真实浏览器验收
+
+使用本节前述隔离库、受限运行角色、安装输入和测试身份。新建独立的空库，按前述步骤迁移并运行首次安装。Keylo 服务须未配置 Redis，以验证缓存未启用状态。设置 `KEYLO_E2E_KEYLO_DIR` 为 Keylo 仓库的绝对路径，供平台权限撤销和恢复测试调用。继续使用 5173 管理台和连接隔离库的 2345 服务。
+
+准备测试身份前，在当前终端设置以下变量。成员健康读取场景不能与 `KEYLO_E2E_AUDIT_READER`、`KEYLO_E2E_LOGIN_READER` 或 `KEYLO_E2E_DICTIONARY_HEALTH_READER` 同时启用。平台审计读取可与成员健康读取同时启用。保留上述变量直到浏览器测试结束。
+
+```bash
+test_output=$(mktemp -d)
+export KEYLO_E2E_REAL=1
+export KEYLO_E2E_MEMBER_HEALTH_READER=1
+export KEYLO_E2E_PLATFORM_AUDIT=1
+unset KEYLO_E2E_AUDIT_READER KEYLO_E2E_LOGIN_READER KEYLO_E2E_DICTIONARY_HEALTH_READER
+```
+
+在 Keylo 仓库根目录准备测试身份，随后回到 Console 仓库根目录运行 D4 用例。
+
+```bash
+cargo test --locked --test real_keylo_console_business_fixture prepare_keylo_console_business_fixture -- --ignored --exact
+```
+
+```bash
+PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=real --headed --grep 'real D4' --output "$test_output/d4"
+```
+
+核对组织成员启用率、平台数据库和缓存状态、不可用指标、窄屏布局及成员权限撤销后的清屏与恢复。撤销 `platform.audit.read` 后，仍有 `platform.login_statistics.read` 的账号可以独立读取登录统计，平台审计和健康诊断须拒绝访问。平台权限撤销和恢复用例另用 `--grep 'real dashboard platform permission revocation'` 运行，保持平台测试变量与 Keylo 路径设置。测试结束后核对权限已恢复，仅清理本轮创建的隔离资源。
+
+```bash
+PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=real --headed --grep 'real dashboard platform permission revocation' --output "$test_output/platform-revocation"
+```
 
 真实测试不随默认命令执行。产品代理配置可用 `pnpm test:dev-config` 检查。当前验收使用已有的 5173 产品服务。不要将旧测试的 `E2E_BASE_URL` 指向产品管理台。
 
