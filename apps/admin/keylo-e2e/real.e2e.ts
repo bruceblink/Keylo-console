@@ -1,7 +1,7 @@
 import './real-org-cases'
+import './real-console-navigation'
 import './real-business-cases'
 import './real-business-approvals'
-import './real-console-navigation'
 
 import { test, type Browser, type Page } from '@playwright/test'
 

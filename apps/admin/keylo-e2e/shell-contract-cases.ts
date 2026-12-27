@@ -8,26 +8,6 @@ import {
 import { test } from './org-contract-cases'
 import { orgLogin } from './org-contract-ui'
 
-test('product shell resizes sidebar with keyboard and persists width', async ({ page, orgApi }) => {
-  await orgLogin(page)
-  await checkSidebarKeyboard(page)
-  expect(orgApi.writes).toHaveLength(0)
-})
-
-for (const width of [320, 390]) {
-  test(`product shell mobile history closes navigation at ${width}px`, async ({ page, orgApi }) => {
-    await orgLogin(page)
-    await checkMobileHistory(page, width)
-    expect(orgApi.writes).toHaveLength(0)
-  })
-}
-
-test('product shell restores focus when mobile navigation closes', async ({ page, orgApi }) => {
-  await orgLogin(page)
-  await checkMobileFocus(page)
-  expect(orgApi.writes).toHaveLength(0)
-})
-
 test('product shell retains desktop navigation state across authorized page navigation', async ({
   page,
   orgApi,
@@ -97,5 +77,25 @@ test('product shell does not render unavailable or unauthorized navigation group
   await expect(navigation.getByRole('button', { name: '折叠或展开系统管理分组' })).toHaveCount(0)
   await expect(navigation.getByRole('button', { name: '折叠或展开审批管理分组' })).toHaveCount(0)
   await expect(navigation.getByRole('button', { name: '折叠或展开安全治理分组' })).toHaveCount(0)
+  expect(orgApi.writes).toHaveLength(0)
+})
+
+test('product shell resizes sidebar with keyboard and persists width', async ({ page, orgApi }) => {
+  await orgLogin(page)
+  await checkSidebarKeyboard(page)
+  expect(orgApi.writes).toHaveLength(0)
+})
+
+for (const width of [320, 390]) {
+  test(`product shell mobile history closes navigation at ${width}px`, async ({ page, orgApi }) => {
+    await orgLogin(page)
+    await checkMobileHistory(page, width)
+    expect(orgApi.writes).toHaveLength(0)
+  })
+}
+
+test('product shell restores focus when mobile navigation closes', async ({ page, orgApi }) => {
+  await orgLogin(page)
+  await checkMobileFocus(page)
   expect(orgApi.writes).toHaveLength(0)
 })
