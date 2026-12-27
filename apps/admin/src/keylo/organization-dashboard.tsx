@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { m } from '@/paraglide/messages.js'
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 
 import { type BusinessScope } from './business-access'
 import { readBusinessScope } from './business-read'
@@ -15,7 +15,7 @@ import {
 import { DashboardDictionaryJobHealth } from './dashboard-dictionary-job-health'
 import { utcLabel } from './dashboard-format'
 import { DashboardInsightsPanel } from './dashboard-insights'
-import { DashboardLoginStatistics } from './dashboard-login-statistics'
+import { DashboardDeviceChart, DashboardLoginStatistics } from './dashboard-login-statistics'
 import { ErrorNotice, useRetrySeconds } from './feedback'
 import { OrganizationDashboardTrend } from './organization-dashboard-trend'
 import { useKeylo } from './store'
@@ -37,23 +37,66 @@ function rangeLabel(range: DashboardRange) {
   }
 }
 
+function MetricSparkline({ values }: { values: number[] }) {
+  const gradient = `spark-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
+  const max = Math.max(...values, 1)
+  const points = values.map((value, index) => {
+    const x = (index / Math.max(values.length - 1, 1)) * 100
+    const y = 28 - (value / max) * 24
+    return `${x},${y}`
+  })
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 100 32"
+      preserveAspectRatio="none"
+      className="text-chart-1 h-9 w-full"
+    >
+      <defs>
+        <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="currentColor" stopOpacity="0.3" />
+          <stop offset="100%" stopColor="currentColor" stopOpacity="0.02" />
+        </linearGradient>
+      </defs>
+      <polygon points={`0,32 ${points.join(' ')} 100,32`} fill={`url(#${gradient})`} />
+      <polyline
+        points={points.join(' ')}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        vectorEffect="non-scaling-stroke"
+      />
+    </svg>
+  )
+}
+
 function MetricCards({ data }: { data: AuditMetrics }) {
   const items = [
-    [m.keylo_dashboard_total(), data.current.total, data.previous.total],
-    [m.keylo_dashboard_success(), data.current.success, data.previous.success],
-    [m.keylo_dashboard_failed(), data.current.failed, data.previous.failed],
+    [m.keylo_dashboard_total(), 'total', data.current.total, data.previous.total],
+    [m.keylo_dashboard_success(), 'success', data.current.success, data.previous.success],
+    [m.keylo_dashboard_failed(), 'failed', data.current.failed, data.previous.failed],
     ...(data.scope === 'organization'
-      ? [[m.keylo_dashboard_denied(), data.current.denied, data.previous.denied] as const]
+      ? [[m.keylo_dashboard_denied(), 'denied', data.current.denied, data.previous.denied] as const]
       : []),
   ] as const
   return (
-    <dl className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
-      {items.map(([label, current, previous]) => (
-        <Card key={label} className="min-w-0 gap-1 p-4">
-          <dt className="text-muted-foreground text-sm">{label}</dt>
-          <dd className="text-2xl font-semibold tabular-nums">{current}</dd>
-          <dd className="text-muted-foreground text-sm tabular-nums">
-            {m.keylo_dashboard_previous()} · {previous}
+    <dl
+      className={`grid grid-cols-2 gap-3 ${data.scope === 'organization' ? '@3xl:grid-cols-4' : '@3xl:grid-cols-3'}`}
+    >
+      {items.map(([label, key, current, previous]) => (
+        <Card
+          key={label}
+          className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 overflow-hidden p-4 shadow-none"
+        >
+          <dt className="text-muted-foreground text-xs font-medium">{label}</dt>
+          <dd className="bg-muted text-muted-foreground w-fit rounded-full px-2 py-0.5 text-xs tabular-nums">
+            {m.keylo_dashboard_previous()} · {previous.toLocaleString()}
+          </dd>
+          <dd className="col-span-2 text-3xl font-bold tracking-tight tabular-nums">
+            {current.toLocaleString()}
+          </dd>
+          <dd className="col-span-2">
+            <MetricSparkline values={data.buckets.map((bucket) => bucket.current[key])} />
           </dd>
         </Card>
       ))}
@@ -61,29 +104,49 @@ function MetricCards({ data }: { data: AuditMetrics }) {
   )
 }
 
-function DashboardData({ data }: { data: AuditMetrics }) {
+function DashboardData({
+  data,
+  scope,
+  range,
+  version,
+  loginAllowed,
+}: {
+  data: AuditMetrics
+  scope: BusinessScope
+  range: DashboardRange
+  version: number
+  loginAllowed: boolean
+}) {
   return (
     <>
-      <p className="text-muted-foreground text-sm wrap-anywhere tabular-nums">
-        {m.keylo_dashboard_window()} · {utcLabel(data.window_start)} – {utcLabel(data.observed_at)}{' '}
-        UTC
-        <br />
-        {m.keylo_dashboard_previous()} · {utcLabel(data.previous_start)} –{' '}
-        {utcLabel(data.window_start)} UTC
-      </p>
-      <p className="text-muted-foreground text-sm">
-        {data.scope === 'organization'
-          ? m.keylo_dashboard_coverage()
-          : m.keylo_dashboard_recorded_coverage()}
-        {data.scope === 'organization' && (
-          <>
-            {' '}
-            · {m.keylo_dashboard_system()}: {data.current.system}
-          </>
-        )}
-      </p>
       <MetricCards data={data} />
-      <OrganizationDashboardTrend data={data} />
+      <div
+        className={`grid min-w-0 gap-3 ${loginAllowed ? '@3xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : ''}`}
+      >
+        <OrganizationDashboardTrend data={data} />
+        {loginAllowed && <DashboardDeviceChart scope={scope} range={range} version={version} />}
+      </div>
+      <div className="text-muted-foreground flex flex-wrap gap-x-3 gap-y-1 text-xs">
+        <p className="wrap-anywhere tabular-nums">
+          {m.keylo_dashboard_window()} · {utcLabel(data.window_start)} –{' '}
+          {utcLabel(data.observed_at)} UTC
+        </p>
+        <p className="wrap-anywhere tabular-nums">
+          {m.keylo_dashboard_previous()} · {utcLabel(data.previous_start)} –{' '}
+          {utcLabel(data.window_start)} UTC
+        </p>
+        <p>
+          {data.scope === 'organization'
+            ? m.keylo_dashboard_coverage()
+            : m.keylo_dashboard_recorded_coverage()}
+          {data.scope === 'organization' && (
+            <>
+              {' '}
+              · {m.keylo_dashboard_system()}: {data.current.system}
+            </>
+          )}
+        </p>
+      </div>
     </>
   )
 }
@@ -92,10 +155,12 @@ function AuditMetricsQuery({
   scope,
   range,
   version,
+  loginAllowed,
 }: {
   scope: BusinessScope
   range: DashboardRange
   version: number
+  loginAllowed: boolean
 }) {
   const query = useQuery({
     queryKey: [
@@ -136,7 +201,15 @@ function AuditMetricsQuery({
           </Button>
         </div>
       )}
-      {!query.isError && query.data && <DashboardData data={query.data} />}
+      {!query.isError && query.data && (
+        <DashboardData
+          data={query.data}
+          scope={scope}
+          range={range}
+          version={version}
+          loginAllowed={loginAllowed}
+        />
+      )}
     </>
   )
 }
@@ -160,7 +233,7 @@ function DashboardQuery({ scope, version }: { scope: BusinessScope; version: num
       ? scope.organizationId
       : undefined
   return (
-    <section className="grid min-w-0 gap-3">
+    <section className="@container grid min-w-0 gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-lg font-semibold">
           {auditAllowed
@@ -190,7 +263,12 @@ function DashboardQuery({ scope, version }: { scope: BusinessScope; version: num
       </div>
       {auditAllowed && (
         <>
-          <AuditMetricsQuery scope={scope} range={range} version={version} />
+          <AuditMetricsQuery
+            scope={scope}
+            range={range}
+            version={version}
+            loginAllowed={Boolean(loginAllowed)}
+          />
           <DashboardInsightsPanel scope={scope} range={range} version={version} />
         </>
       )}

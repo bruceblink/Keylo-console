@@ -180,10 +180,6 @@ export function WorkbenchPanel() {
   const seconds = useRetrySeconds(query.error, query.errorUpdatedAt)
   return (
     <section className="grid min-w-0 gap-4">
-      <header className="grid gap-1">
-        <h2 className="text-xl font-semibold">{m.keylo_workbench_page()}</h2>
-        <p className="text-muted-foreground text-sm">{m.keylo_workbench_description()}</p>
-      </header>
       {!enabled ? (
         <p role="status" className="text-muted-foreground text-sm">
           {resourcesEnabled(bootstrap) ? m.keylo_session_unknown() : m.keylo_workbench_disabled()}

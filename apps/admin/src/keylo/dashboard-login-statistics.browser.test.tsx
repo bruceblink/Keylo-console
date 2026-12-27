@@ -7,7 +7,7 @@ import { page, userEvent } from 'vitest/browser'
 import { KeyloError, keyloClient } from './client'
 import { type Session } from './contracts'
 import { platformDashboardLoginStatisticsSchema } from './dashboard-login-contracts'
-import { DashboardLoginStatistics } from './dashboard-login-statistics'
+import { DashboardDeviceChart, DashboardLoginStatistics } from './dashboard-login-statistics'
 import { AuditDashboard } from './organization-dashboard'
 import { keyloQueries, useKeylo } from './store'
 
@@ -38,6 +38,44 @@ const statistics = platformDashboardLoginStatisticsSchema.parse({
     devices: { desktop: 0, mobile: 0, tablet: 0, unknown: 0 },
   },
   previous: null,
+})
+
+test('设备环图使用成功登录分布并复用统计查询', async () => {
+  const data = platformDashboardLoginStatisticsSchema.parse({
+    ...statistics,
+    current: {
+      ...statistics.current,
+      attempts: 5,
+      successful: 4,
+      failed: 1,
+      success_rate: 0.8,
+      distinct_users: 3,
+      devices: { desktop: 3, mobile: 1, tablet: 0, unknown: 0 },
+    },
+  })
+  const original = useKeylo.getState()
+  keyloQueries.clear()
+  useKeylo.setState({ session, scopeVersion: 1, deniedPaths: [], transitioning: false })
+  const read = vi.spyOn(keyloClient, 'getPlatformDashboardLoginStatistics').mockResolvedValue(data)
+  const host = document.createElement('div')
+  document.body.append(host)
+  const root = createRoot(host)
+  root.render(
+    <QueryClientProvider client={keyloQueries}>
+      <DashboardLoginStatistics scope={{ type: 'platform' }} range="7d" version={1} />
+      <DashboardDeviceChart scope={{ type: 'platform' }} range="7d" version={1} />
+    </QueryClientProvider>,
+  )
+  onTestFinished(() => {
+    root.unmount()
+    host.remove()
+    keyloQueries.clear()
+    useKeylo.setState(original, true)
+    vi.restoreAllMocks()
+  })
+  await expect.element(page.getByText(/75%/)).toBeVisible()
+  await expect.element(page.getByText(/25%/)).toBeVisible()
+  expect(read).toHaveBeenCalledTimes(1)
 })
 
 function StatisticsHarness() {

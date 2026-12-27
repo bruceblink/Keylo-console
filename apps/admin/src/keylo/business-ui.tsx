@@ -8,12 +8,24 @@ import {
 } from '@/components/ui/dialog'
 import { m } from '@/paraglide/messages.js'
 import { useQuery } from '@tanstack/react-query'
+import { Eye } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 
 import { getBusinessAccess, type BusinessScope } from './business-access'
 import { type BusinessResource, businessKey } from './business-write'
 import { type OrganizationPermission, type PlatformPermission } from './contracts'
 import { ErrorNotice } from './feedback'
+import {
+  ListBody,
+  ListCell,
+  ListHead,
+  ListHeader,
+  ListPanel,
+  ListPanelFooter,
+  ListPanelToolbar,
+  ListRow,
+  ListTable,
+} from './list-panel'
 import { useOrgAccess } from './org-access'
 import { PageHeader, Pagination } from './org-ui'
 import { useKeylo } from './store'
@@ -109,17 +121,23 @@ export function BusinessPage({
   description,
   actions,
   children,
+  fill = true,
 }: {
   title: string
   description: string
   actions?: ReactNode
   children: ReactNode
+  fill?: boolean
 }) {
   usePageTitle(title)
   return (
-    <div className="grid min-w-0 gap-5">
-      <PageHeader title={title} description={description} actions={actions} />
-      {children}
+    <div className={fill ? 'min-w-0 md:flex md:flex-1 md:flex-col' : 'min-w-0'}>
+      <ListPanel fill={fill}>
+        <ListPanelToolbar>
+          <PageHeader title={title} description={description} actions={actions} compact />
+        </ListPanelToolbar>
+        {children}
+      </ListPanel>
     </div>
   )
 }
@@ -149,46 +167,46 @@ export function BusinessTable<T>({
   }
   const { items, pagination } = query.data
   return (
-    <section className="bg-card grid min-w-0 gap-3 rounded-xl border p-3 sm:p-4">
+    <>
       {items.length === 0 ? (
-        <p>{m.business_empty()}</p>
+        <p className="text-muted-foreground py-16 text-center text-sm">{m.business_empty()}</p>
       ) : (
-        <div
-          className="min-w-0 overflow-x-auto"
-          tabIndex={0}
-          role="region"
-          aria-label={m.business_details()}
-        >
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr>
-                {columns.map((column) => (
-                  <th key={column.title} scope="col" className="p-3">
-                    {column.title}
-                  </th>
-                ))}
-                <th scope="col" className="p-3">
-                  {m.business_details()}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((item, index) => (
-                <tr key={index} className="border-border border-t">
-                  {columns.map((column) => (
-                    <td key={column.title} className="p-3 wrap-anywhere">
-                      {column.render(item)}
-                    </td>
-                  ))}
-                  <td className="p-3">{actions(item)}</td>
-                </tr>
+        <ListTable label={m.business_details()}>
+          <ListHeader>
+            <ListRow>
+              {columns.map((column) => (
+                <ListHead key={column.title}>{column.title}</ListHead>
               ))}
-            </tbody>
-          </table>
-        </div>
+              <ListHead className="text-end">{m.business_details()}</ListHead>
+            </ListRow>
+          </ListHeader>
+          <ListBody>
+            {items.map((item, index) => (
+              <ListRow key={index}>
+                {columns.map((column) => (
+                  <ListCell key={column.title} className="wrap-anywhere whitespace-normal">
+                    {column.render(item)}
+                  </ListCell>
+                ))}
+                <ListCell className="text-end">{actions(item)}</ListCell>
+              </ListRow>
+            ))}
+          </ListBody>
+        </ListTable>
       )}
-      <Pagination pagination={pagination} onPageChange={setPage} disabled={query.isFetching} />
-    </section>
+      <ListPanelFooter>
+        <Pagination pagination={pagination} onPageChange={setPage} disabled={query.isFetching} />
+      </ListPanelFooter>
+    </>
+  )
+}
+
+export function BusinessDetailButton({ onClick }: { onClick: () => void }) {
+  return (
+    <Button variant="ghost" size="sm" onClick={onClick}>
+      <Eye aria-hidden="true" />
+      {m.business_details()}
+    </Button>
   )
 }
 

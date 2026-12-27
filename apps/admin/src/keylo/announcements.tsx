@@ -17,6 +17,7 @@ import {
   type AnnouncementWrite,
 } from './business-contracts'
 import {
+  BusinessDetailButton,
   BusinessDialog,
   BusinessField,
   BusinessPage,
@@ -28,6 +29,7 @@ import {
 import { BusinessWriteNotice, useBusinessWrite } from './business-write'
 import { KeyloError, keyloClient } from './client'
 import { ErrorNotice } from './feedback'
+import { ListStatus } from './list-panel'
 
 const emptyAnnouncement = (): AnnouncementWrite => ({
   title: '',
@@ -377,22 +379,34 @@ export function AnnouncementsPage({ scope }: { scope: BusinessScope }) {
         list={list}
         columns={[
           { title: m.business_title(), render: (item) => item.title },
-          { title: m.business_status(), render: (item) => statusLabel(item.status) },
+          {
+            title: m.business_status(),
+            render: (item) => (
+              <ListStatus
+                tone={
+                  item.status === 'published'
+                    ? 'success'
+                    : item.status === 'draft'
+                      ? 'warning'
+                      : 'neutral'
+                }
+              >
+                {statusLabel(item.status)}
+              </ListStatus>
+            ),
+          },
           {
             title: m.business_audience(),
             render: (item) => (item.audience === 'all' ? m.business_all() : m.business_managers()),
           },
         ]}
         actions={(item) => (
-          <Button
-            variant="outline"
+          <BusinessDetailButton
             onClick={() => {
               setId(item.id)
               setMode('detail')
             }}
-          >
-            {m.business_details()}
-          </Button>
+          />
         )}
       />
       <AnnouncementDialog model={model} />

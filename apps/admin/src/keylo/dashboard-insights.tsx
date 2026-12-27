@@ -100,25 +100,24 @@ function ModuleName({ scope, module }: { scope: Insights['scope']; module: Dashb
       {moduleLabels[module]()}
     </PageLink>
   ) : (
-    moduleLabels[module]()
+    <span>{moduleLabels[module]()}</span>
   )
 }
 
 function ManagementUsers({ data }: { data: Insights }) {
   return (
-    <Card className="min-w-0 gap-3 p-4">
-      <h4 className="font-semibold">{m.keylo_insights_users()}</h4>
-      <dl className="grid grid-cols-2 gap-3">
-        <div>
-          <dt className="text-muted-foreground text-sm">{m.keylo_dashboard_window()}</dt>
-          <dd className="text-2xl font-semibold tabular-nums">{data.management_users.current}</dd>
-        </div>
-        <div>
-          <dt className="text-muted-foreground text-sm">{m.keylo_dashboard_previous()}</dt>
-          <dd className="text-2xl font-semibold tabular-nums">{data.management_users.previous}</dd>
-        </div>
-      </dl>
-      <p className="text-muted-foreground text-sm">{m.keylo_insights_users_hint()}</p>
+    <Card className="min-w-0 gap-2 p-4 shadow-none">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 className="text-muted-foreground text-xs font-medium">{m.keylo_insights_users()}</h4>
+        <p className="text-muted-foreground text-xs tabular-nums">
+          {m.keylo_dashboard_previous()} ·{' '}
+          {data.management_users.previous.toLocaleString(getLocale())}
+        </p>
+      </div>
+      <p className="text-3xl font-bold tracking-tight tabular-nums">
+        {data.management_users.current.toLocaleString(getLocale())}
+      </p>
+      <p className="text-muted-foreground text-xs">{m.keylo_insights_users_hint()}</p>
     </Card>
   )
 }
@@ -127,20 +126,21 @@ function ModuleRanking({ data }: { data: Insights }) {
   const { total, top } = data.modules
   const percent = new Intl.NumberFormat(getLocale(), { style: 'percent', maximumFractionDigits: 1 })
   return (
-    <Card className="min-w-0 gap-3 p-4">
+    <Card className="min-w-0 gap-3 p-4 shadow-none">
       <h4 className="font-semibold">{m.keylo_insights_modules()}</h4>
-      <p className="text-muted-foreground text-sm">{m.keylo_insights_modules_hint({ total })}</p>
+      <p className="text-muted-foreground text-xs">{m.keylo_insights_modules_hint({ total })}</p>
       {total === 0 ? (
         <p className="text-muted-foreground text-sm">{m.keylo_insights_empty_modules()}</p>
       ) : (
-        <ol className="grid gap-2">
-          {top.map(({ module, count }) => (
-            <li key={module} className="grid gap-1">
+        <ol className="grid gap-3">
+          {top.map(({ module, count }, index) => (
+            <li key={module} className="grid gap-1.5">
               <div className="flex flex-wrap justify-between gap-2 text-sm">
-                <span>
+                <span className="flex items-center gap-2">
+                  <span className="text-muted-foreground text-xs tabular-nums">{index + 1}.</span>
                   <ModuleName scope={data.scope} module={module} />
                 </span>
-                <span className="tabular-nums">
+                <span className="text-muted-foreground text-xs tabular-nums">
                   {count} · {percent.format(count / total)}
                 </span>
               </div>
@@ -160,7 +160,7 @@ function ModuleRanking({ data }: { data: Insights }) {
 
 function RecentEvents({ data }: { data: Insights }) {
   return (
-    <Card className="min-w-0 gap-3 p-4">
+    <Card className="h-full min-w-0 gap-3 p-4 shadow-none">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h4 className="font-semibold">{m.keylo_insights_recent()}</h4>
         <PageLink
@@ -173,16 +173,17 @@ function RecentEvents({ data }: { data: Insights }) {
       {data.recent.length === 0 ? (
         <p className="text-muted-foreground text-sm">{m.keylo_insights_empty_recent()}</p>
       ) : (
-        <ol className="divide-border divide-y">
+        <ol className="border-border ml-1.5 grid gap-0 border-l">
           {data.recent.map((event) => (
-            <li
-              key={event.id}
-              className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
-            >
-              <span>
+            <li key={event.id} className="relative grid gap-1 pb-3 pl-4 text-sm last:pb-0">
+              <span
+                aria-hidden="true"
+                className="bg-muted-foreground ring-background absolute top-1.5 -left-1 size-2 rounded-full ring-2"
+              />
+              <span className="font-medium">
                 {actionLabels[event.action]()} · {moduleLabels[event.module]()}
               </span>
-              <span className="text-muted-foreground">
+              <span className="text-muted-foreground text-xs">
                 {event.result === 'success'
                   ? m.keylo_audit_success()
                   : event.result === 'failed'
@@ -203,13 +204,14 @@ function RecentEvents({ data }: { data: Insights }) {
 
 function InsightsWindow({ data }: { data: Insights }) {
   return (
-    <div className="text-muted-foreground grid gap-1 text-sm">
+    <div className="text-muted-foreground flex flex-wrap gap-x-3 gap-y-1 text-xs">
       <p className="wrap-anywhere tabular-nums">
         {m.keylo_insights_window()} ·{' '}
         <time dateTime={data.window_start}>{formatDateTime(data.window_start, 'UTC')}</time>
         {' – '}
         <time dateTime={data.observed_at}>{formatDateTime(data.observed_at, 'UTC')}</time> UTC
-        <br />
+      </p>
+      <p className="wrap-anywhere tabular-nums">
         {m.keylo_dashboard_previous()} ·{' '}
         <time dateTime={data.previous_start}>{formatDateTime(data.previous_start, 'UTC')}</time>
         {' – '}
@@ -302,12 +304,16 @@ function InsightsQuery({
   }
   return (
     <div className="grid min-w-0 gap-3">
-      <InsightsWindow data={query.data} />
-      <div className="grid min-w-0 gap-3 md:grid-cols-2">
-        <ManagementUsers data={query.data} />
-        <ModuleRanking data={query.data} />
+      <div className="@container min-w-0">
+        <div className="grid min-w-0 gap-3 @3xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <div className="grid content-start gap-3">
+            <ManagementUsers data={query.data} />
+            <ModuleRanking data={query.data} />
+          </div>
+          <RecentEvents data={query.data} />
+        </div>
       </div>
-      <RecentEvents data={query.data} />
+      <InsightsWindow data={query.data} />
     </div>
   )
 }

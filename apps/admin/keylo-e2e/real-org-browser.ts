@@ -285,7 +285,7 @@ export async function newPage(
     baseURL,
     locale: 'zh-CN',
     serviceWorkers: 'block',
-    viewport: { width: 1280, height: 800 },
+    viewport: null,
   })
   context.setDefaultTimeout(60_000)
   context.setDefaultNavigationTimeout(60_000)

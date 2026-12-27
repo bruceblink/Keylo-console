@@ -1,12 +1,4 @@
 import { Button } from '@/components/ui/button'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
 import { m } from '@/paraglide/messages.js'
 import { useQuery } from '@tanstack/react-query'
 import { RefreshCw, UserPlus } from 'lucide-react'
@@ -15,6 +7,18 @@ import { useRef, useState } from 'react'
 import { keyloClient } from './client'
 import type { Member, MemberPage } from './contracts'
 import { ErrorNotice, useRetrySeconds } from './feedback'
+import {
+  ListBody,
+  ListCell,
+  ListHead,
+  ListHeader,
+  ListPanel,
+  ListPanelFooter,
+  ListPanelToolbar,
+  ListRow,
+  ListStatus,
+  ListTable,
+} from './list-panel'
 import { MemberInviteDialog } from './member-invite-dialog'
 import { MemberOperationNotice, useMemberNotice, type RoleResume } from './member-operation'
 import { organizationKey, readOrganization } from './member-queries'
@@ -34,40 +38,40 @@ function MemberList({
   onOpen: (member: Member, trigger: HTMLButtonElement) => void
 }) {
   return (
-    <div className="overflow-hidden rounded-xl border">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>{m.keylo_member_name()}</TableHead>
-            <TableHead>{m.keylo_member_status()}</TableHead>
-            <TableHead>{m.keylo_member_actions()}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {members.map((member) => (
-            <TableRow key={member.id}>
-              <TableCell className="font-medium wrap-anywhere whitespace-normal">
-                {member.name}
-              </TableCell>
-              <TableCell>
+    <ListTable label={m.keylo_members_page()}>
+      <ListHeader>
+        <ListRow>
+          <ListHead className="min-w-24 @sm/list-panel:w-3/5">{m.keylo_member_name()}</ListHead>
+          <ListHead className="@sm/list-panel:w-1/5">{m.keylo_member_status()}</ListHead>
+          <ListHead className="text-end @sm/list-panel:w-1/5">{m.keylo_member_actions()}</ListHead>
+        </ListRow>
+      </ListHeader>
+      <ListBody>
+        {members.map((member) => (
+          <ListRow key={member.id}>
+            <ListCell className="min-w-24 font-medium wrap-anywhere whitespace-normal">
+              {member.name}
+            </ListCell>
+            <ListCell>
+              <ListStatus tone={member.status === 'active' ? 'success' : 'neutral'}>
                 {member.status === 'active' ? m.keylo_member_active() : m.keylo_member_disabled()}
-              </TableCell>
-              <TableCell>
-                <Can permission="organization.members.roles.read">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={(event) => onOpen(member, event.currentTarget)}
-                  >
-                    {canManage ? m.keylo_member_manage_roles() : m.keylo_member_view_roles()}
-                  </Button>
-                </Can>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+              </ListStatus>
+            </ListCell>
+            <ListCell className="text-end">
+              <Can permission="organization.members.roles.read">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={(event) => onOpen(member, event.currentTarget)}
+                >
+                  {canManage ? m.keylo_member_manage_roles() : m.keylo_member_view_roles()}
+                </Button>
+              </Can>
+            </ListCell>
+          </ListRow>
+        ))}
+      </ListBody>
+    </ListTable>
   )
 }
 
@@ -108,14 +112,61 @@ function MemberResults({
           {data.items.length ? (
             <MemberList members={data.items} canManage={canManage} onOpen={onOpen} />
           ) : (
-            <p className="text-muted-foreground">{m.keylo_member_empty()}</p>
+            <p className="text-muted-foreground py-16 text-center text-sm">
+              {m.keylo_member_empty()}
+            </p>
           )}
-          <Pagination
-            pagination={data.pagination}
-            onPageChange={onPage}
-            disabled={fetching || Boolean(seconds)}
-          />
+          <ListPanelFooter>
+            <Pagination
+              pagination={data.pagination}
+              onPageChange={onPage}
+              disabled={fetching || Boolean(seconds)}
+            />
+          </ListPanelFooter>
         </>
+      )}
+    </>
+  )
+}
+
+function MemberDialogs({
+  organizationId,
+  organizationName,
+  invite,
+  member,
+  allowEdit,
+  resume,
+  onClose,
+  publish,
+}: {
+  organizationId: string
+  organizationName: string
+  invite: boolean
+  member?: Member
+  allowEdit: boolean
+  resume?: { draft: RoleResume; error: unknown }
+  onClose: () => void
+  publish: ReturnType<typeof useMemberNotice>['publish']
+}) {
+  return (
+    <>
+      {invite && (
+        <MemberInviteDialog
+          organizationId={organizationId}
+          organizationName={organizationName}
+          onClose={onClose}
+          publish={publish}
+        />
+      )}
+      {member && (
+        <MemberRolesDialog
+          organizationId={organizationId}
+          member={member}
+          allowEdit={allowEdit}
+          resume={resume}
+          onClose={onClose}
+          publish={publish}
+        />
       )}
     </>
   )
@@ -161,82 +212,81 @@ function MembersContent({ organizationId }: { organizationId: string }) {
   }
 
   return (
-    <div className="grid min-w-0 gap-6">
-      <PageHeader
-        title={m.keylo_members_page()}
-        description={m.keylo_members_description()}
-        actions={
-          <>
-            <Button
-              variant="outline"
-              disabled={query.isFetching || Boolean(seconds)}
-              onClick={() => void query.refetch()}
-            >
-              <RefreshCw aria-hidden="true" />
-              {m.keylo_data_refresh()}
-            </Button>
-            <Can permission="organization.invitations.create">
-              <Button
-                disabled={locked}
-                onClick={(event) => {
-                  trigger.current = event.currentTarget
-                  setInvite(true)
-                }}
-              >
-                <UserPlus aria-hidden="true" />
-                {m.keylo_invite_title()}
-              </Button>
-            </Can>
-          </>
-        }
-      />
-      {notice && (
-        <MemberOperationNotice
-          key={notice.operationId}
-          notice={notice}
-          publish={publish}
-          acknowledged={acknowledged}
-          acknowledge={acknowledge}
-          canResume={canManage}
-          onResume={(draft, error, button) => {
+    <div className="min-w-0 md:flex md:flex-1 md:flex-col">
+      <ListPanel fill>
+        <ListPanelToolbar>
+          <PageHeader
+            compact
+            title={m.keylo_members_page()}
+            description={m.keylo_members_description()}
+            actions={
+              <>
+                <Button
+                  variant="outline"
+                  disabled={query.isFetching || Boolean(seconds)}
+                  onClick={() => void query.refetch()}
+                >
+                  <RefreshCw aria-hidden="true" />
+                  {m.keylo_data_refresh()}
+                </Button>
+                <Can permission="organization.invitations.create">
+                  <Button
+                    disabled={locked}
+                    onClick={(event) => {
+                      trigger.current = event.currentTarget
+                      setInvite(true)
+                    }}
+                  >
+                    <UserPlus aria-hidden="true" />
+                    {m.keylo_invite_title()}
+                  </Button>
+                </Can>
+              </>
+            }
+          />
+        </ListPanelToolbar>
+        {notice && (
+          <div className="p-4">
+            <MemberOperationNotice
+              key={notice.operationId}
+              notice={notice}
+              publish={publish}
+              acknowledged={acknowledged}
+              acknowledge={acknowledge}
+              canResume={canManage}
+              onResume={(draft, error, button) => {
+                trigger.current = button
+                setResume({ draft, error })
+                setMember(draft.member)
+              }}
+            />
+          </div>
+        )}
+        <MemberResults
+          data={query.data}
+          error={query.error}
+          pending={query.isPending}
+          fetching={query.isFetching}
+          seconds={seconds}
+          canManage={canManage}
+          onRefresh={() => void query.refetch()}
+          onPage={setPage}
+          onOpen={(item, button) => {
             trigger.current = button
-            setResume({ draft, error })
-            setMember(draft.member)
+            setMember(item)
           }}
         />
-      )}
-      <MemberResults
-        data={query.data}
-        error={query.error}
-        pending={query.isPending}
-        fetching={query.isFetching}
-        seconds={seconds}
-        canManage={canManage}
-        onRefresh={() => void query.refetch()}
-        onPage={setPage}
-        onOpen={(item, button) => {
-          trigger.current = button
-          setMember(item)
-        }}
+      </ListPanel>
+      <MemberDialogs
+        organizationId={organizationId}
+        organizationName={organizationName}
+        invite={invite && can('organization.invitations.create')}
+        member={member && can('organization.members.roles.read') ? member : undefined}
+        allowEdit={canManage}
+        resume={resume}
+        onClose={close}
+        publish={publish}
       />
-      {invite && can('organization.invitations.create') && (
-        <MemberInviteDialog
-          organizationId={organizationId}
-          organizationName={organizationName}
-          onClose={close}
-          publish={publish}
-        />
-      )}
-      {member && can('organization.members.roles.read') && (
-        <MemberRolesDialog
-          organizationId={organizationId}
-          member={member}
-          allowEdit={canManage}
-          resume={resume}
-          onClose={close}
-          publish={publish}
-        />
-      )}
     </div>
   )
 }

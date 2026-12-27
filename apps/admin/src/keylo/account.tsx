@@ -29,12 +29,14 @@ export function AccountPermissions({ session, locked }: { session: Session; lock
   const active = session.organizations.some((org) => org.id === session.active_organization_id)
   return (
     <>
-      <section className="bg-card text-card-foreground grid gap-3 rounded-xl border p-5">
-        <h2 className="font-semibold">{m.keylo_permissions()}</h2>
+      <section className="bg-card text-card-foreground grid content-start gap-3 rounded-xl border p-4">
+        <h2 className="text-sm font-semibold">{m.keylo_permissions()}</h2>
         {!locked && active && session.permissions.length ? (
-          <ul className="grid list-disc gap-1 ps-5 text-sm">
+          <ul className="flex flex-wrap gap-1.5 text-xs">
             {session.permissions.map((permission) => (
-              <li key={permission}>{permissionLabel(permission)}</li>
+              <li key={permission} className="bg-muted rounded-md px-2 py-1 wrap-anywhere">
+                {permissionLabel(permission)}
+              </li>
             ))}
           </ul>
         ) : (
@@ -42,11 +44,13 @@ export function AccountPermissions({ session, locked }: { session: Session; lock
         )}
       </section>
       {!locked && session.platform_permissions.length > 0 && (
-        <section className="bg-card text-card-foreground grid gap-3 rounded-xl border p-5">
-          <h2 className="font-semibold">{m.keylo_platform_permissions()}</h2>
-          <ul className="grid list-disc gap-1 ps-5 text-sm">
+        <section className="bg-card text-card-foreground grid content-start gap-3 rounded-xl border p-4">
+          <h2 className="text-sm font-semibold">{m.keylo_platform_permissions()}</h2>
+          <ul className="flex flex-wrap gap-1.5 text-xs">
             {session.platform_permissions.map((permission) => (
-              <li key={permission}>{platformPermissionLabel(permission)}</li>
+              <li key={permission} className="bg-muted rounded-md px-2 py-1 wrap-anywhere">
+                {platformPermissionLabel(permission)}
+              </li>
             ))}
           </ul>
         </section>
@@ -70,9 +74,9 @@ function AccountOrganization({
 }) {
   const active = session.organizations.some((org) => org.id === session.active_organization_id)
   return (
-    <section className="bg-card text-card-foreground grid gap-4 rounded-xl border p-5">
-      <h2 className="font-semibold">{m.keylo_subject()}</h2>
-      <p className="min-w-0 wrap-anywhere">{session.user.name}</p>
+    <section className="bg-card text-card-foreground grid content-start gap-3 rounded-xl border p-4">
+      <h2 className="text-sm font-semibold">{m.keylo_subject()}</h2>
+      <p className="min-w-0 text-sm wrap-anywhere">{session.user.name}</p>
       <form
         method="post"
         className="grid gap-3"
@@ -158,10 +162,22 @@ function AccountContent({ account }: { account: boolean }) {
 
   return (
     <>
-      <PageHeader
-        title={title}
-        description={account ? m.keylo_account_intro() : m.keylo_admin_intro()}
-      />
+      {account ? (
+        <PageHeader title={title} description={m.keylo_account_intro()} />
+      ) : (
+        <header className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+          <h1 className="text-xl font-semibold tracking-tight focus:outline-none sm:text-2xl">
+            {title}
+          </h1>
+          <span aria-hidden="true" className="text-muted-foreground text-sm">
+            /
+          </span>
+          <h2 className="text-muted-foreground text-sm font-medium">{m.keylo_workbench_page()}</h2>
+          <p className="text-muted-foreground hidden min-w-0 truncate text-xs @4xl/content:block">
+            {m.keylo_workbench_description()}
+          </p>
+        </header>
+      )}
       <ErrorNotice error={feedback.error} seconds={feedback.seconds} />
       {notice && (
         <p role="status" className="text-muted-foreground text-sm">
@@ -169,18 +185,20 @@ function AccountContent({ account }: { account: boolean }) {
         </p>
       )}
       {!account && <WorkbenchPanel />}
-      {transitioning ? (
-        <p role="status">{m.keylo_session_transition()}</p>
-      ) : (
-        <AccountOrganization
-          session={session}
-          selected={selected}
-          setSelected={setSelected}
-          disabled={feedback.busy || locked || Boolean(feedback.seconds)}
-          submit={switchOrg}
-        />
-      )}
-      <AccountPermissions session={session} locked={locked} />
+      <div className="grid min-w-0 items-start gap-3 @3xl/content:grid-cols-2">
+        {transitioning ? (
+          <p role="status">{m.keylo_session_transition()}</p>
+        ) : (
+          <AccountOrganization
+            session={session}
+            selected={selected}
+            setSelected={setSelected}
+            disabled={feedback.busy || locked || Boolean(feedback.seconds)}
+            submit={switchOrg}
+          />
+        )}
+        <AccountPermissions session={session} locked={locked} />
+      </div>
       <div className="flex flex-wrap gap-2">
         <Button
           variant="outline"

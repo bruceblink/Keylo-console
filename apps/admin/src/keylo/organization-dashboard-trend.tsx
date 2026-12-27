@@ -70,8 +70,13 @@ export function OrganizationDashboardTrend({
         <summary className="text-primary cursor-pointer text-sm">
           {m.keylo_dashboard_table()}
         </summary>
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full text-left text-sm tabular-nums">
+        <div
+          role="region"
+          aria-label={m.keylo_dashboard_table()}
+          tabIndex={0}
+          className="focus-visible:ring-ring mt-3 overflow-x-auto focus-visible:ring-2"
+        >
+          <table className="[&_tr>*:not(:last-child)]:border-border w-full text-left text-sm tabular-nums [&_tr>*:not(:last-child)]:border-r">
             <thead>
               <tr className="border-b">
                 <th scope="col" className="p-2">

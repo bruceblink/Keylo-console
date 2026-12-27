@@ -1,6 +1,7 @@
 import { ChartContainer, type ChartConfig } from '@/components/ui/chart'
 import { m } from '@/paraglide/messages.js'
-import { CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts'
+import { useId } from 'react'
+import { Area, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from 'recharts'
 
 import { type DashboardMetrics, type PlatformDashboardMetrics } from './dashboard-contracts'
 
@@ -16,6 +17,7 @@ export function OrganizationDashboardChart({
 }: {
   data: DashboardMetrics | PlatformDashboardMetrics
 }) {
+  const gradient = `trend-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const points = data.buckets.map((bucket) => ({
     start: bucket.start,
     success: bucket.current.success,
@@ -25,7 +27,17 @@ export function OrganizationDashboardChart({
   return (
     <div aria-hidden="true" className="min-w-0">
       <ChartContainer config={config} className="aspect-auto h-48 w-full sm:h-60">
-        <LineChart data={points} accessibilityLayer={false} margin={{ left: 0, right: 12, top: 8 }}>
+        <ComposedChart
+          data={points}
+          accessibilityLayer={false}
+          margin={{ left: 0, right: 12, top: 8 }}
+        >
+          <defs>
+            <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.25} />
+              <stop offset="100%" stopColor="var(--chart-1)" stopOpacity={0.02} />
+            </linearGradient>
+          </defs>
           <CartesianGrid vertical={false} strokeDasharray="3 3" />
           <XAxis
             dataKey="start"
@@ -35,9 +47,10 @@ export function OrganizationDashboardChart({
             minTickGap={32}
           />
           <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={36} />
-          <Line
+          <Area
             dataKey="success"
             stroke="var(--chart-1)"
+            fill={`url(#${gradient})`}
             strokeWidth={2}
             dot={false}
             isAnimationActive={false}
@@ -60,7 +73,7 @@ export function OrganizationDashboardChart({
               isAnimationActive={false}
             />
           )}
-        </LineChart>
+        </ComposedChart>
       </ChartContainer>
     </div>
   )

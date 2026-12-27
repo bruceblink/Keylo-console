@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { type BusinessScope } from './business-access'
 import { type Parameter } from './business-contracts'
 import {
+  BusinessDetailButton,
   BusinessDialog,
   BusinessField,
   BusinessPage,
@@ -17,6 +18,7 @@ import {
 import { BusinessWriteNotice, useBusinessWrite } from './business-write'
 import { keyloClient } from './client'
 import { ErrorNotice } from './feedback'
+import { ListStatus } from './list-panel'
 import { parameterInput, platformParameterInput } from './parameters-logic'
 
 type VersionedParameter = { data: Parameter; etag: string }
@@ -317,26 +319,26 @@ export function ParametersPage({ scope }: { scope: BusinessScope }) {
           { title: m.business_value(), render: (item) => displayValue(item.value) },
           {
             title: platform ? m.business_overridable() : m.business_status(),
-            render: (item) =>
-              platform
-                ? item.overridable
-                  ? m.business_enabled()
-                  : '—'
-                : item.overridden
-                  ? m.business_overridden()
-                  : m.business_inherited(),
+            render: (item) => (
+              <ListStatus tone={item.overridden ? 'success' : 'neutral'}>
+                {platform
+                  ? item.overridable
+                    ? m.business_enabled()
+                    : '—'
+                  : item.overridden
+                    ? m.business_overridden()
+                    : m.business_inherited()}
+              </ListStatus>
+            ),
           },
         ]}
         actions={(item) => (
-          <Button
-            variant="outline"
+          <BusinessDetailButton
             onClick={() => {
               page.setKey(item.key)
               page.setMode('detail')
             }}
-          >
-            {m.business_details()}
-          </Button>
+          />
         )}
       />
       <ParameterDialog page={page} scope={scope} />

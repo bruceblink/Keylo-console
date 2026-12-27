@@ -89,12 +89,12 @@ function StatisticsTable({ title, data, rows }: { title: string; data: Statistic
       role="region"
       aria-label={title}
       tabIndex={0}
-      className="focus-visible:ring-ring min-w-0 overflow-x-auto focus-visible:ring-2"
+      className="focus-visible:ring-ring min-w-0 overflow-x-auto rounded-lg border focus-visible:ring-2"
     >
-      <table className="w-full text-left text-sm tabular-nums">
-        <caption className="pb-2 text-left font-semibold">{title}</caption>
+      <table className="[&_tr>*:not(:last-child)]:border-border w-full text-left text-sm tabular-nums [&_tr>*:not(:last-child)]:border-r">
+        <caption className="px-2 pb-2 text-left font-semibold">{title}</caption>
         <thead>
-          <tr className="border-b">
+          <tr className="bg-muted/50 border-b text-xs">
             <th scope="col" className="p-2">
               {m.keylo_dashboard_login_period()}
             </th>
@@ -109,13 +109,33 @@ function StatisticsTable({ title, data, rows }: { title: string; data: Statistic
           </tr>
         </thead>
         <tbody>
-          {rows.map(({ label, current, previous }) => (
+          {rows.map(({ label, current, previous }, index) => (
             <tr key={label} className="border-b">
               <th scope="row" className="p-2 font-normal">
                 {label}
               </th>
-              <td className="p-2">{current}</td>
-              <td className="p-2">{previous}</td>
+              <td
+                className={
+                  data.current || index === 0
+                    ? 'p-2'
+                    : "text-muted-foreground p-2 before:content-['—']"
+                }
+              >
+                <span className={!data.current && index > 0 ? 'sr-only' : undefined}>
+                  {current}
+                </span>
+              </td>
+              <td
+                className={
+                  data.previous || index === 0
+                    ? 'p-2'
+                    : "text-muted-foreground p-2 before:content-['—']"
+                }
+              >
+                <span className={!data.previous && index > 0 ? 'sr-only' : undefined}>
+                  {previous}
+                </span>
+              </td>
             </tr>
           ))}
         </tbody>
@@ -127,17 +147,23 @@ function StatisticsTable({ title, data, rows }: { title: string; data: Statistic
 function StatisticsData({ data }: { data: Statistics }) {
   return (
     <>
-      <p className="text-muted-foreground text-sm">
+      <p className="text-muted-foreground text-xs">
         {data.scope === 'platform'
           ? m.keylo_dashboard_login_basis_platform()
           : m.keylo_dashboard_login_basis_organization()}
       </p>
-      <StatisticsTable title={m.keylo_dashboard_login_title()} data={data} rows={countRows(data)} />
-      <StatisticsTable
-        title={m.keylo_dashboard_login_devices()}
-        data={data}
-        rows={deviceRows(data.current, data.previous)}
-      />
+      <div className="grid min-w-0 gap-3 @3xl:grid-cols-2">
+        <StatisticsTable
+          title={m.keylo_dashboard_login_title()}
+          data={data}
+          rows={countRows(data)}
+        />
+        <StatisticsTable
+          title={m.keylo_dashboard_login_devices()}
+          data={data}
+          rows={deviceRows(data.current, data.previous)}
+        />
+      </div>
     </>
   )
 }
@@ -169,7 +195,7 @@ export function DashboardLoginStatistics(props: Props) {
       ? '/organization/dashboard/login-statistics'
       : '/platform/dashboard/login-statistics'
   return (
-    <Card className="min-w-0 gap-3 p-4">
+    <Card className="@container min-w-0 gap-3 p-4 shadow-none">
       <h4 className="font-semibold">{m.keylo_dashboard_login_title()}</h4>
       {deniedPaths.includes(path) ? (
         <DeniedStatistics />
@@ -180,8 +206,11 @@ export function DashboardLoginStatistics(props: Props) {
   )
 }
 
-function StatisticsQuery({ scope, range, version, path }: Props & { path: string }) {
-  const query = useQuery({
+function useStatisticsQuery(
+  { scope, range, version, path }: Props & { path: string },
+  chart = false,
+) {
+  return useQuery({
     queryKey: [
       'keylo',
       'workbench',
@@ -206,9 +235,14 @@ function StatisticsQuery({ scope, range, version, path }: Props & { path: string
         path,
       ),
     retryOnMount: false,
+    ...(chart ? { refetchOnMount: false } : {}),
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   })
+}
+
+function StatisticsQuery({ scope, range, version, path }: Props & { path: string }) {
+  const query = useStatisticsQuery({ scope, range, version, path })
   const seconds = useRetrySeconds(query.error, query.errorUpdatedAt)
   if (query.isPending) {
     return <p role="status">{m.keylo_loading()}</p>
@@ -224,4 +258,99 @@ function StatisticsQuery({ scope, range, version, path }: Props & { path: string
     )
   }
   return <StatisticsData data={query.data} />
+}
+
+const devices = ['desktop', 'mobile', 'tablet', 'unknown'] as const
+
+function DeviceDistribution({ data }: { data: Statistics }) {
+  const period = data.current
+  if (!period?.successful) {
+    return <p className="text-muted-foreground text-sm">{m.keylo_dashboard_login_empty()}</p>
+  }
+  let offset = 0
+  const segments = devices.map((device, index) => {
+    const count = period.devices[device]
+    const share = count / period.successful
+    const segment = { device, count, share, offset, color: `var(--chart-${index + 1})` }
+    offset += share * 100
+    return segment
+  })
+  const percent = new Intl.NumberFormat(getLocale(), { style: 'percent', maximumFractionDigits: 1 })
+  return (
+    <>
+      <div className="relative mx-auto size-36">
+        <svg aria-hidden="true" viewBox="0 0 100 100" className="size-full -rotate-90">
+          <circle cx="50" cy="50" r="39" fill="none" stroke="var(--muted)" strokeWidth="12" />
+          {segments
+            .filter(({ share }) => share > 0)
+            .map(({ device, share, offset, color }) => (
+              <circle
+                key={device}
+                cx="50"
+                cy="50"
+                r="39"
+                fill="none"
+                stroke={color}
+                strokeWidth="12"
+                pathLength="100"
+                strokeDasharray={`${share * 100} ${100 - share * 100}`}
+                strokeDashoffset={-offset}
+              />
+            ))}
+        </svg>
+        <div className="absolute inset-0 flex items-center justify-center text-xl font-bold tabular-nums">
+          {period.successful.toLocaleString(getLocale())}
+        </div>
+      </div>
+      <ul className="grid gap-2 text-xs">
+        {segments.map(({ device, count, share, color }) => (
+          <li key={device} className="grid gap-1">
+            <div className="flex items-center gap-2">
+              <span
+                aria-hidden="true"
+                className="size-2 rounded-full"
+                style={{ backgroundColor: color }}
+              />
+              <span className="flex-1">{deviceLabels[device]()}</span>
+              <span className="text-muted-foreground tabular-nums">
+                {count.toLocaleString(getLocale())} · {percent.format(share)}
+              </span>
+            </div>
+            <div aria-hidden="true" className="bg-muted h-1 overflow-hidden rounded-full">
+              <div
+                className="h-full rounded-full"
+                style={{ width: `${share * 100}%`, backgroundColor: color }}
+              />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
+
+function DeviceChartQuery(props: Props & { path: string }) {
+  const query = useStatisticsQuery(props, true)
+  if (query.isPending) {
+    return <p role="status">{m.keylo_loading()}</p>
+  }
+  if (query.isError) {
+    return null
+  }
+  return <DeviceDistribution data={query.data} />
+}
+
+/** 复用登录统计查询。权限被撤销时立即隐藏设备数据。 */
+export function DashboardDeviceChart(props: Props) {
+  const { deniedPaths } = useKeylo()
+  const path =
+    props.scope.type === 'organization'
+      ? '/organization/dashboard/login-statistics'
+      : '/platform/dashboard/login-statistics'
+  return (
+    <Card className="min-w-0 gap-3 p-4 shadow-none">
+      <h3 className="font-semibold">{m.keylo_dashboard_login_devices()}</h3>
+      {!deniedPaths.includes(path) && <DeviceChartQuery {...props} path={path} />}
+    </Card>
+  )
 }

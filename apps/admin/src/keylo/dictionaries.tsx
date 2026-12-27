@@ -7,6 +7,7 @@ import { useState } from 'react'
 import { type BusinessScope } from './business-access'
 import { dictionarySchema, type Dictionary, type PublishedDictionary } from './business-contracts'
 import {
+  BusinessDetailButton,
   BusinessDialog,
   BusinessField,
   BusinessPage,
@@ -19,6 +20,7 @@ import { BusinessWriteNotice, useBusinessWrite } from './business-write'
 import { keyloClient } from './client'
 import { DictionaryTransferDialog } from './dictionary-transfer'
 import { ErrorNotice } from './feedback'
+import { ListStatus } from './list-panel'
 import { useOrgAccess } from './org-access'
 import { useKeylo } from './store'
 import { useTransferAccess } from './transfer-ui'
@@ -397,20 +399,25 @@ function ScopedDictionariesPage({ scope }: { scope: BusinessScope }) {
           { title: m.business_name(), render: (item) => item.name },
           {
             title: m.business_status(),
-            render: (item) =>
-              `${m.business_enabled()}: ${item.enabled ? '✓' : '–'} · ${m.business_public()}: ${item.is_public ? '✓' : '–'}`,
+            render: (item) => (
+              <div className="flex flex-wrap gap-1.5">
+                <ListStatus tone={item.enabled ? 'success' : 'neutral'}>
+                  {m.business_enabled()} {item.enabled ? '✓' : '–'}
+                </ListStatus>
+                <ListStatus>
+                  {m.business_public()} {item.is_public ? '✓' : '–'}
+                </ListStatus>
+              </div>
+            ),
           },
         ]}
         actions={(item) => (
-          <Button
-            variant="outline"
+          <BusinessDetailButton
             onClick={() => {
               setCode(item.code)
               setMode('detail')
             }}
-          >
-            {m.business_details()}
-          </Button>
+          />
         )}
       />
       <DictionaryDialog

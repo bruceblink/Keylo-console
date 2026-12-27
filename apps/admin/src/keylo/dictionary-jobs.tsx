@@ -1,10 +1,11 @@
 import { Button } from '@/components/ui/button'
 import { formatDateTime } from '@/lib/format-date'
 import { m } from '@/paraglide/messages.js'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 
 import { type BusinessScope } from './business-access'
 import {
+  BusinessDetailButton,
   BusinessDialog,
   BusinessPage,
   BusinessTable,
@@ -14,6 +15,7 @@ import {
 import { BusinessWriteNotice, useBusinessWrite } from './business-write'
 import { keyloClient } from './client'
 import { ErrorNotice } from './feedback'
+import { ListStatus } from './list-panel'
 import { useKeylo } from './store'
 import {
   jobErrorLabels,
@@ -42,6 +44,129 @@ export function DictionaryJobsPage({ scope }: { scope: BusinessScope }) {
   )
 }
 
+type Job = Awaited<ReturnType<typeof keyloClient.getOrganizationJob>>
+
+function jobColumns(): { title: string; render: (item: Job) => ReactNode }[] {
+  return [
+    { title: m.business_code(), render: (item) => item.dictionary_code },
+    { title: m.keylo_transfer_kind(), render: (item) => jobKindLabel(item.kind) },
+    {
+      title: m.business_status(),
+      render: (item) => (
+        <ListStatus
+          tone={
+            item.status === 'succeeded'
+              ? 'success'
+              : item.status === 'failed'
+                ? 'destructive'
+                : item.status === 'cancelled'
+                  ? 'neutral'
+                  : 'warning'
+          }
+        >
+          {jobStatusLabels[item.status]()}
+        </ListStatus>
+      ),
+    },
+    {
+      title: m.keylo_transfer_created(),
+      render: (item) => <span className="tabular-nums">{formatDateTime(item.created_at)}</span>,
+    },
+  ]
+}
+
+function JobSummary({ job }: { job: Job }) {
+  return (
+    <dl className="grid min-w-0 gap-2 text-sm wrap-anywhere">
+      <div>
+        <dt className="font-medium">{m.business_code()}</dt>
+        <dd>{job.dictionary_code}</dd>
+      </div>
+      <div>
+        <dt className="font-medium">{m.keylo_transfer_kind()}</dt>
+        <dd>{jobKindLabel(job.kind)}</dd>
+      </div>
+      <div>
+        <dt className="font-medium">{m.business_status()}</dt>
+        <dd role="status">{jobStatusLabels[job.status]()}</dd>
+      </div>
+      <div>
+        <dt className="font-medium">{m.keylo_transfer_attempts()}</dt>
+        <dd>{job.attempt_count}</dd>
+      </div>
+      <div>
+        <dt className="font-medium">{m.keylo_transfer_created()}</dt>
+        <dd>{formatDateTime(job.created_at)}</dd>
+      </div>
+      <div>
+        <dt className="font-medium">{m.keylo_transfer_updated()}</dt>
+        <dd>{formatDateTime(job.updated_at)}</dd>
+      </div>
+      {job.error_code && (
+        <div>
+          <dt className="font-medium">{m.business_status()}</dt>
+          <dd>{jobErrorLabels[job.error_code]()}</dd>
+        </div>
+      )}
+      {job.applied_version !== undefined && (
+        <div>
+          <dt className="font-medium">{m.keylo_transfer_version()}</dt>
+          <dd>{job.applied_version}</dd>
+        </div>
+      )}
+    </dl>
+  )
+}
+
+function useJobPolling(
+  activeList: boolean | undefined,
+  activeDetail: boolean,
+  refetchList: () => Promise<unknown>,
+  refetchDetail: () => Promise<unknown>,
+) {
+  useEffect(() => {
+    if (!activeList && !activeDetail) {
+      return
+    }
+    const timer = window.setInterval(() => {
+      if (activeList) {
+        void refetchList()
+      }
+      if (activeDetail) {
+        void refetchDetail()
+      }
+    }, 3000)
+    return () => window.clearInterval(timer)
+  }, [activeList, activeDetail, refetchList, refetchDetail])
+}
+
+function JobCancelAction({
+  confirm,
+  blocked,
+  busy,
+  request,
+  cancel,
+}: {
+  confirm: boolean
+  blocked: boolean
+  busy: boolean
+  request: () => void
+  cancel: () => void
+}) {
+  return confirm ? (
+    <>
+      <p>{m.keylo_transfer_cancel_confirm()}</p>
+      <Button disabled={busy || blocked} onClick={cancel}>
+        {m.business_confirm()}
+      </Button>
+    </>
+  ) : (
+    <Button variant="outline" disabled={blocked} onClick={request}>
+      {m.keylo_transfer_cancel()}
+    </Button>
+  )
+}
+
 function OrganizationJobs({ scope, org }: { scope: BusinessScope; org: string }) {
   const access = useTransferAccess(scope)
   const writer = useBusinessWrite(scope, 'jobs')
@@ -58,22 +183,7 @@ function OrganizationJobs({ scope, org }: { scope: BusinessScope; org: string })
     (job) => job.status === 'queued' || job.status === 'running',
   )
   const activeDetail = detail.data?.status === 'queued' || detail.data?.status === 'running'
-  const refetchList = list.query.refetch
-  const refetchDetail = detail.refetch
-  useEffect(() => {
-    if (!activeList && !activeDetail) {
-      return
-    }
-    const timer = window.setInterval(() => {
-      if (activeList) {
-        void refetchList()
-      }
-      if (activeDetail) {
-        void refetchDetail()
-      }
-    }, 3000)
-    return () => window.clearInterval(timer)
-  }, [activeList, activeDetail, refetchList, refetchDetail])
+  useJobPolling(activeList, activeDetail, list.query.refetch, detail.refetch)
 
   const job = detail.data
   const canManage =
@@ -126,27 +236,14 @@ function OrganizationJobs({ scope, org }: { scope: BusinessScope; org: string })
       {!id && <BusinessWriteNotice writer={writer} />}
       <BusinessTable
         list={list}
-        columns={[
-          { title: m.business_code(), render: (item) => item.dictionary_code },
-          { title: m.keylo_transfer_kind(), render: (item) => jobKindLabel(item.kind) },
-          { title: m.business_status(), render: (item) => jobStatusLabels[item.status]() },
-          {
-            title: m.keylo_transfer_created(),
-            render: (item) => (
-              <span className="tabular-nums">{formatDateTime(item.created_at)}</span>
-            ),
-          },
-        ]}
+        columns={jobColumns()}
         actions={(item) => (
-          <Button
-            variant="outline"
+          <BusinessDetailButton
             onClick={() => {
               setId(item.id)
               setConfirm(false)
             }}
-          >
-            {m.business_details()}
-          </Button>
+          />
         )}
       />
       <BusinessDialog open={Boolean(id)} onClose={close} title={m.keylo_transfer_jobs()}>
@@ -155,44 +252,7 @@ function OrganizationJobs({ scope, org }: { scope: BusinessScope; org: string })
         <ErrorNotice error={detail.error} />
         {job && (
           <>
-            <dl className="grid min-w-0 gap-2 text-sm wrap-anywhere">
-              <div>
-                <dt className="font-medium">{m.business_code()}</dt>
-                <dd>{job.dictionary_code}</dd>
-              </div>
-              <div>
-                <dt className="font-medium">{m.keylo_transfer_kind()}</dt>
-                <dd>{jobKindLabel(job.kind)}</dd>
-              </div>
-              <div>
-                <dt className="font-medium">{m.business_status()}</dt>
-                <dd role="status">{jobStatusLabels[job.status]()}</dd>
-              </div>
-              <div>
-                <dt className="font-medium">{m.keylo_transfer_attempts()}</dt>
-                <dd>{job.attempt_count}</dd>
-              </div>
-              <div>
-                <dt className="font-medium">{m.keylo_transfer_created()}</dt>
-                <dd>{formatDateTime(job.created_at)}</dd>
-              </div>
-              <div>
-                <dt className="font-medium">{m.keylo_transfer_updated()}</dt>
-                <dd>{formatDateTime(job.updated_at)}</dd>
-              </div>
-              {job.error_code && (
-                <div>
-                  <dt className="font-medium">{m.business_status()}</dt>
-                  <dd>{jobErrorLabels[job.error_code]()}</dd>
-                </div>
-              )}
-              {job.applied_version !== undefined && (
-                <div>
-                  <dt className="font-medium">{m.keylo_transfer_version()}</dt>
-                  <dd>{job.applied_version}</dd>
-                </div>
-              )}
-            </dl>
+            <JobSummary job={job} />
             {canDownload && (
               <Button
                 variant="outline"
@@ -206,24 +266,15 @@ function OrganizationJobs({ scope, org }: { scope: BusinessScope; org: string })
                 {m.keylo_transfer_result()}
               </Button>
             )}
-            {canManage &&
-              job.status === 'queued' &&
-              (confirm ? (
-                <>
-                  <p>{m.keylo_transfer_cancel_confirm()}</p>
-                  <Button disabled={writer.feedback.busy || writer.blocked} onClick={cancel}>
-                    {m.business_confirm()}
-                  </Button>
-                </>
-              ) : (
-                <Button
-                  variant="outline"
-                  disabled={writer.blocked}
-                  onClick={() => setConfirm(true)}
-                >
-                  {m.keylo_transfer_cancel()}
-                </Button>
-              ))}
+            {canManage && job.status === 'queued' && (
+              <JobCancelAction
+                confirm={confirm}
+                blocked={writer.blocked}
+                busy={writer.feedback.busy}
+                request={() => setConfirm(true)}
+                cancel={cancel}
+              />
+            )}
           </>
         )}
         <ErrorNotice error={download.feedback.error} seconds={download.feedback.seconds} />

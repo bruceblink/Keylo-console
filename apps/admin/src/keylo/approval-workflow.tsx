@@ -204,6 +204,66 @@ function useOrganizationWorkflow({
   }
 }
 
+function ReviewerField({
+  canReadMembers,
+  members,
+  reviewer,
+  ready,
+  select,
+  enter,
+}: {
+  canReadMembers: boolean
+  members: ReturnType<typeof useWorkflowReads>['members']
+  reviewer: string
+  ready: boolean
+  select: (value: string) => void
+  enter: (value: string) => void
+}) {
+  return (
+    <>
+      <BusinessField
+        id="approval-reviewer"
+        label={
+          canReadMembers ? m.keylo_approval_workflow_select() : m.keylo_approval_workflow_manual()
+        }
+      >
+        {canReadMembers ? (
+          <select
+            id="approval-reviewer"
+            className="border-input bg-background h-10 rounded-md border px-3"
+            value={reviewer}
+            disabled={!ready || members.isPending || members.isError}
+            onChange={(event) => select(event.target.value)}
+          >
+            <option value="">—</option>
+            {reviewer && !members.data?.some((member) => member.id === reviewer) && (
+              <option value={reviewer}>{reviewer}</option>
+            )}
+            {members.data?.map((member) => (
+              <option key={member.id} value={member.id}>
+                {member.name} · {member.id}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <Input
+            id="approval-reviewer"
+            value={reviewer}
+            onChange={(event) => enter(event.target.value)}
+          />
+        )}
+      </BusinessField>
+      {canReadMembers && members.isPending && <p role="status">{m.keylo_loading()}</p>}
+      {canReadMembers && <ErrorNotice error={members.error} />}
+      {canReadMembers && members.isError && (
+        <Button variant="outline" onClick={() => void members.refetch()}>
+          {m.keylo_retry()}
+        </Button>
+      )}
+    </>
+  )
+}
+
 function OrganizationWorkflow({
   scope,
 }: {
@@ -227,6 +287,7 @@ function OrganizationWorkflow({
 
   return (
     <BusinessPage
+      fill={false}
       title={m.keylo_approval_workflow_page()}
       description={m.keylo_approval_workflow_description()}
     >
@@ -239,7 +300,7 @@ function OrganizationWorkflow({
         </Button>
       )}
       {workflow && (
-        <section className="bg-card grid gap-4 rounded-xl border p-4">
+        <div className="grid gap-4 p-4">
           <p role="status">
             {workflow.active
               ? `${m.keylo_approval_workflow_active()} · ${m.keylo_approval_version()} ${workflow.active.version} · ${workflow.active.reviewer_member_id}`
@@ -248,50 +309,17 @@ function OrganizationWorkflow({
           <p>
             {m.keylo_approval_workflow_draft()} · {workflow.draft?.reviewer_member_id ?? '—'}
           </p>
-          <BusinessField
-            id="approval-reviewer"
-            label={
-              canReadMembers
-                ? m.keylo_approval_workflow_select()
-                : m.keylo_approval_workflow_manual()
-            }
-          >
-            {canReadMembers ? (
-              <select
-                id="approval-reviewer"
-                className="border-input bg-background h-10 rounded-md border px-3"
-                value={reviewer}
-                disabled={!ready || members.isPending || members.isError}
-                onChange={(event) => {
-                  setSelected(event.target.value)
-                  setConfirmation(undefined)
-                }}
-              >
-                <option value="">—</option>
-                {reviewer && !members.data?.some((member) => member.id === reviewer) && (
-                  <option value={reviewer}>{reviewer}</option>
-                )}
-                {members.data?.map((member) => (
-                  <option key={member.id} value={member.id}>
-                    {member.name} · {member.id}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <Input
-                id="approval-reviewer"
-                value={reviewer}
-                onChange={(event) => setSelected(event.target.value)}
-              />
-            )}
-          </BusinessField>
-          {canReadMembers && members.isPending && <p role="status">{m.keylo_loading()}</p>}
-          {canReadMembers && <ErrorNotice error={members.error} />}
-          {canReadMembers && members.isError && (
-            <Button variant="outline" onClick={() => void members.refetch()}>
-              {m.keylo_retry()}
-            </Button>
-          )}
+          <ReviewerField
+            canReadMembers={canReadMembers}
+            members={members}
+            reviewer={reviewer}
+            ready={ready}
+            select={(value) => {
+              setSelected(value)
+              setConfirmation(undefined)
+            }}
+            enter={setSelected}
+          />
           <p className="text-muted-foreground text-sm">{m.keylo_approval_workflow_hint()}</p>
           <div className="flex flex-wrap gap-2">
             <Button disabled={!ready || !changed || !reviewer.trim()} onClick={save}>
@@ -331,7 +359,7 @@ function OrganizationWorkflow({
               </Button>
             </div>
           )}
-        </section>
+        </div>
       )}
     </BusinessPage>
   )

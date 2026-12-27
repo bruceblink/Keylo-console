@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarGroup,
   SidebarHeader,
   SidebarMenu,
@@ -25,7 +26,6 @@ import {
   Megaphone,
   PanelLeft,
   UserRound,
-  UsersRound,
   X,
   type LucideIcon,
 } from 'lucide-react'
@@ -39,6 +39,7 @@ import {
   type ConsoleGroup,
   type ConsolePath,
 } from './console-routes'
+import { consolePageTitle, ConsoleTabs } from './console-tabs'
 import { PageLink, useLocation } from './navigation'
 import { useKeylo } from './store'
 
@@ -123,6 +124,44 @@ function NavigationGroup({
   )
 }
 
+function NavigationAccount({
+  name,
+  active,
+  iconOnly,
+  closeNavigation,
+}: {
+  name: string
+  active: boolean
+  iconOnly: boolean
+  closeNavigation: () => void
+}) {
+  return (
+    <SidebarFooter className="border-sidebar-border shrink-0 border-t p-2">
+      <PageLink
+        href="/setup/account"
+        aria-label={m.keylo_account()}
+        aria-current={active ? 'page' : undefined}
+        title={name}
+        onClick={closeNavigation}
+        className={cn(
+          'hover:bg-sidebar-accent focus-visible:ring-sidebar-ring flex min-w-0 items-center gap-2.5 rounded-lg p-1.5 focus-visible:ring-2 focus-visible:outline-none',
+          active && 'bg-sidebar-accent',
+        )}
+      >
+        <span className="bg-sidebar-primary/10 text-sidebar-primary flex size-9 shrink-0 items-center justify-center rounded-lg">
+          <UserRound aria-hidden="true" className="size-5" />
+        </span>
+        {!iconOnly && (
+          <span className="grid min-w-0 flex-1 leading-tight">
+            <span className="truncate text-sm font-medium">{name}</span>
+            <span className="text-muted-foreground truncate text-xs">{m.keylo_account()}</span>
+          </span>
+        )}
+      </PageLink>
+    </SidebarFooter>
+  )
+}
+
 function ConsoleNavigation({ siteName, current }: { siteName: string; current: string }) {
   const { bootstrap, session, transitioning, logoutUncertain, organizationUncertain, deniedPaths } =
     useKeylo()
@@ -147,14 +186,24 @@ function ConsoleNavigation({ siteName, current }: { siteName: string; current: s
 
   return (
     <Sidebar variant="inset" collapsible="icon">
-      <SidebarHeader className="min-h-14 justify-center">
+      <SidebarHeader className="border-sidebar-border min-h-16 justify-center border-b px-3">
         <div className="flex min-w-0 items-center gap-2 px-1.5">
-          <Logo className="size-8 shrink-0" />
-          {!iconOnly && (
-            <span className="min-w-0 flex-1 text-sm font-semibold tracking-tight wrap-anywhere">
-              {siteName}
-            </span>
-          )}
+          <PageLink
+            href="/setup/admin"
+            aria-label={siteName}
+            className="focus-visible:ring-sidebar-ring flex min-w-0 flex-1 items-center gap-3 rounded-lg focus-visible:ring-2 focus-visible:outline-none"
+            onClick={() => setOpenMobile(false)}
+          >
+            <Logo className="size-9 shrink-0" />
+            {!iconOnly && (
+              <span className="grid min-w-0 leading-tight">
+                <span className="truncate text-sm font-semibold tracking-tight" title={siteName}>
+                  {siteName}
+                </span>
+                <span className="text-muted-foreground truncate text-xs">{m.app_tagline()}</span>
+              </span>
+            )}
+          </PageLink>
           {isMobile && (
             <Button
               type="button"
@@ -168,8 +217,12 @@ function ConsoleNavigation({ siteName, current }: { siteName: string; current: s
           )}
         </div>
       </SidebarHeader>
-      <SidebarContent className="group-data-[collapsible=icon]:overflow-y-auto">
-        <nav id="keylo-console-navigation" aria-label={m.keylo_navigation()}>
+      <nav
+        id="keylo-console-navigation"
+        aria-label={m.keylo_navigation()}
+        className="flex min-h-0 flex-1 flex-col"
+      >
+        <SidebarContent className="group-data-[collapsible=icon]:overflow-y-auto">
           <NavigationGroup id="workspace" title={m.keylo_nav_workspace()}>
             <NavigationLink
               path="/setup/admin"
@@ -205,18 +258,16 @@ function ConsoleNavigation({ siteName, current }: { siteName: string; current: s
               </NavigationGroup>
             )
           })}
-          <SidebarGroup>
-            <SidebarMenu>
-              <NavigationLink
-                path="/setup/account"
-                current={current}
-                icon={UserRound}
-                label={m.keylo_account()}
-              />
-            </SidebarMenu>
-          </SidebarGroup>
-        </nav>
-      </SidebarContent>
+        </SidebarContent>
+        {session && (
+          <NavigationAccount
+            name={session.user.name}
+            active={current === '/setup/account'}
+            iconOnly={iconOnly}
+            closeNavigation={() => setOpenMobile(false)}
+          />
+        )}
+      </nav>
       <SidebarRail />
     </Sidebar>
   )
@@ -225,23 +276,17 @@ function ConsoleNavigation({ siteName, current }: { siteName: string; current: s
 function HeaderBreadcrumb({ current }: { current: string }) {
   const route = isConsolePath(current) ? consoleRoutes[current] : undefined
   const group = groups.find(({ id }) => id === route?.group)?.title()
-  const title =
-    route?.title() ??
-    (current === '/setup/account'
-      ? m.keylo_account()
-      : current === '/announcements'
-        ? m.keylo_published_page()
-        : m.keylo_admin())
+  const title = consolePageTitle(current)
   return (
     <nav aria-label={m.ui_breadcrumb()} className="min-w-0">
-      <ol className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-sm">
-        <li>{group ?? m.keylo_nav_workspace()}</li>
+      <ol className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-sm">
+        <li className="hidden shrink-0 sm:block">{group ?? m.keylo_nav_workspace()}</li>
         <li className="text-foreground flex min-w-0 items-center gap-1.5 font-medium">
           <ChevronRight
             aria-hidden="true"
-            className="text-muted-foreground size-3.5 shrink-0 rtl:rotate-180"
+            className="text-muted-foreground hidden size-3.5 shrink-0 sm:block rtl:rotate-180"
           />
-          <span aria-current="page" className="min-w-0 wrap-anywhere">
+          <span aria-current="page" className="min-w-0 truncate" title={title}>
             {title}
           </span>
         </li>
@@ -256,12 +301,13 @@ function ConsoleHeader({ current }: { current: string }) {
   const expanded = isMobile ? openMobile : open
   const active = session?.organizations.find((org) => org.id === session.active_organization_id)
   return (
-    <header className="border-header-border bg-header text-header-foreground sticky top-0 z-30 flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b px-3 py-2 sm:px-4">
+    <header className="border-header-border bg-header text-header-foreground sticky top-0 z-30 flex min-h-14 items-center justify-between gap-2 border-b px-3 py-1.5 sm:px-4">
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <Button
           type="button"
           variant="outline"
           size="icon-sm"
+          className="shrink-0"
           aria-label={expanded ? m.keylo_close_menu() : m.keylo_menu()}
           aria-expanded={expanded}
           aria-controls="keylo-console-navigation"
@@ -271,29 +317,30 @@ function ConsoleHeader({ current }: { current: string }) {
         </Button>
         <HeaderBreadcrumb current={current} />
       </div>
-      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-        <div className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
-          <UsersRound aria-hidden="true" className="size-4 shrink-0" />
-          <span className="min-w-0 wrap-anywhere">
-            {transitioning
-              ? m.keylo_session_transition()
-              : logoutUncertain || organizationUncertain
-                ? m.keylo_session_unknown()
-                : (active?.name ?? m.keylo_choose_org())}
+      <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex w-24 min-w-0 items-center gap-1.5 sm:w-44 sm:gap-2">
+          <span className="bg-muted text-muted-foreground flex size-7 shrink-0 items-center justify-center rounded-full">
+            <UserRound aria-hidden="true" className="size-4" />
           </span>
+          <div className="grid min-w-0 leading-tight">
+            {session && (
+              <span className="truncate text-xs font-medium" title={session.user.name}>
+                {session.user.name}
+              </span>
+            )}
+            <span className="text-muted-foreground truncate text-xs" title={active?.name}>
+              {transitioning
+                ? m.keylo_session_transition()
+                : logoutUncertain || organizationUncertain
+                  ? m.keylo_session_unknown()
+                  : (active?.name ?? m.keylo_choose_org())}
+            </span>
+          </div>
         </div>
-        <ThemeSwitch />
-        <LocaleSwitch />
-        {session && (
-          <PageLink
-            href="/setup/account"
-            title={m.keylo_account()}
-            className="hover:bg-muted flex min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium"
-          >
-            <UserRound aria-hidden="true" className="size-4 shrink-0" />
-            <span className="min-w-0 wrap-anywhere">{session.user.name}</span>
-          </PageLink>
-        )}
+        <div className="flex items-center gap-0.5 [&_button]:size-8">
+          <ThemeSwitch />
+          <LocaleSwitch />
+        </div>
       </div>
     </header>
   )
@@ -309,10 +356,15 @@ export function ConsoleLayout({ children }: { children: ReactNode }) {
       <SidebarProvider className="bg-sidebar text-foreground">
         <SkipToMain />
         <ConsoleNavigation siteName={siteName} current={current} />
-        <div className="bg-background flex min-w-0 flex-1 flex-col md:m-2 md:ms-0 md:rounded-xl md:border">
+        <div className="bg-background @container/content flex min-w-0 flex-1 flex-col md:m-2 md:ms-0 md:overflow-clip md:rounded-xl md:border md:shadow-sm">
           <ConsoleHeader current={current} />
-          <main id="content" tabIndex={-1} className="min-w-0 flex-1 px-3 py-4 outline-none sm:p-4">
-            <div className="grid w-full min-w-0 gap-5">
+          <ConsoleTabs current={current} />
+          <main
+            id="content"
+            tabIndex={-1}
+            className="flex min-w-0 flex-1 flex-col p-3 outline-none sm:p-4"
+          >
+            <div className="flex w-full min-w-0 flex-1 flex-col gap-4">
               {(logoutUncertain || organizationUncertain) && (
                 <p role="status" className="border-border bg-muted rounded-lg border p-3 text-sm">
                   {logoutUncertain ? m.keylo_logout_unknown() : m.keylo_session_unknown()}

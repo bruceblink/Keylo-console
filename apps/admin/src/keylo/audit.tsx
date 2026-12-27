@@ -7,14 +7,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
 import { formatDateTime } from '@/lib/format-date'
 import { m } from '@/paraglide/messages.js'
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
@@ -32,6 +24,18 @@ import { readBusinessScope } from './business-read'
 import { keyloClient } from './client'
 import { type AuditEvent, type AuditParams } from './contracts'
 import { ErrorNotice, useRetrySeconds } from './feedback'
+import {
+  ListBody,
+  ListCell,
+  ListHead,
+  ListHeader,
+  ListPanel,
+  ListPanelFooter,
+  ListPanelToolbar,
+  ListRow,
+  ListStatus,
+  ListTable,
+} from './list-panel'
 import { organizationKey } from './member-queries'
 import { navigate } from './navigation'
 import { useOrgAccess } from './org-access'
@@ -92,16 +96,16 @@ function AuditFilters({
   ] as const
   return (
     <form
-      className="bg-card grid gap-4 rounded-xl border p-4"
+      className="border-border grid gap-2.5 border-b px-4 py-3"
       noValidate
       onSubmit={(event) => {
         event.preventDefault()
         onSearch()
       }}
     >
-      <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid min-w-0 gap-2 sm:grid-cols-2 xl:grid-cols-3">
         {fields.map(([field, label, type]) => (
-          <div key={field} className="grid min-w-0 gap-1.5">
+          <div key={field} className="grid min-w-0 gap-1">
             <label htmlFor={`audit-${field}`} className="text-sm font-medium">
               {label}
             </label>
@@ -207,54 +211,115 @@ function AuditDetails({ event }: { event: AuditEvent | PlatformAuditEvent }) {
 
 function AuditTable({ events }: { events: (AuditEvent | PlatformAuditEvent)[] }) {
   return (
-    <div className="min-w-0 overflow-hidden rounded-xl border">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>{m.keylo_audit_action()}</TableHead>
-            <TableHead className="hidden md:table-cell">{m.keylo_audit_actor_label()}</TableHead>
-            <TableHead className="hidden sm:table-cell">{m.keylo_audit_time()}</TableHead>
-            <TableHead className="hidden xl:table-cell">{m.keylo_audit_operation()}</TableHead>
-            <TableHead className="hidden lg:table-cell">{m.keylo_audit_result()}</TableHead>
-            <TableHead>{m.keylo_member_actions()}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {events.map((event) => (
-            <TableRow key={event.id}>
-              <TableCell className="wrap-anywhere whitespace-normal">
-                <p className="font-medium">{actionLabel(event.action)}</p>
-                <div className="text-muted-foreground grid gap-1 text-xs md:hidden">
-                  <span>
-                    {m.keylo_audit_actor_label()}: {event.actor_id || '—'}
-                  </span>
-                  <span className="tabular-nums sm:hidden">{auditTime(event.occurred_at)}</span>
-                  <span className="tabular-nums xl:hidden">
-                    {m.keylo_audit_operation()}: {event.operation_id}
-                  </span>
-                </div>
-                <span className="text-muted-foreground hidden text-xs wrap-anywhere tabular-nums md:block xl:hidden">
+    <ListTable label={m.keylo_audit_page()}>
+      <ListHeader>
+        <ListRow>
+          <ListHead>{m.keylo_audit_action()}</ListHead>
+          <ListHead className="hidden @md/list-panel:table-cell">
+            {m.keylo_audit_actor_label()}
+          </ListHead>
+          <ListHead className="hidden @sm/list-panel:table-cell">{m.keylo_audit_time()}</ListHead>
+          <ListHead className="hidden @3xl/list-panel:table-cell">
+            {m.keylo_audit_operation()}
+          </ListHead>
+          <ListHead className="hidden @xl/list-panel:table-cell">{m.keylo_audit_result()}</ListHead>
+          <ListHead className="text-end">{m.keylo_member_actions()}</ListHead>
+        </ListRow>
+      </ListHeader>
+      <ListBody>
+        {events.map((event) => (
+          <ListRow key={event.id}>
+            <ListCell className="wrap-anywhere whitespace-normal">
+              <p className="font-medium">{actionLabel(event.action)}</p>
+              <div className="text-muted-foreground grid gap-1 text-xs @md/list-panel:hidden">
+                <span>
+                  {m.keylo_audit_actor_label()}: {event.actor_id || '—'}
+                </span>
+                <span className="tabular-nums @sm/list-panel:hidden">
+                  {auditTime(event.occurred_at)}
+                </span>
+                <span className="tabular-nums @3xl/list-panel:hidden">
                   {m.keylo_audit_operation()}: {event.operation_id}
                 </span>
-              </TableCell>
-              <TableCell className="hidden wrap-anywhere whitespace-normal md:table-cell">
-                {event.actor_id || '—'}
-              </TableCell>
-              <TableCell className="hidden tabular-nums sm:table-cell">
-                {auditTime(event.occurred_at)}
-              </TableCell>
-              <TableCell className="hidden wrap-anywhere whitespace-normal tabular-nums xl:table-cell">
-                {event.operation_id}
-              </TableCell>
-              <TableCell className="hidden lg:table-cell">{resultLabel(event.result)}</TableCell>
-              <TableCell>
-                <AuditDetails event={event} />
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+              </div>
+              <span className="text-muted-foreground hidden text-xs wrap-anywhere tabular-nums @md/list-panel:block @3xl/list-panel:hidden">
+                {m.keylo_audit_operation()}: {event.operation_id}
+              </span>
+            </ListCell>
+            <ListCell className="hidden wrap-anywhere whitespace-normal @md/list-panel:table-cell">
+              {event.actor_id || '—'}
+            </ListCell>
+            <ListCell className="hidden tabular-nums @sm/list-panel:table-cell">
+              {auditTime(event.occurred_at)}
+            </ListCell>
+            <ListCell className="hidden wrap-anywhere whitespace-normal tabular-nums @3xl/list-panel:table-cell">
+              {event.operation_id}
+            </ListCell>
+            <ListCell className="hidden @xl/list-panel:table-cell">
+              <ListStatus tone={event.result === 'success' ? 'success' : 'destructive'}>
+                {resultLabel(event.result)}
+              </ListStatus>
+            </ListCell>
+            <ListCell className="text-end">
+              <AuditDetails event={event} />
+            </ListCell>
+          </ListRow>
+        ))}
+      </ListBody>
+    </ListTable>
+  )
+}
+
+function AuditResults({
+  pending,
+  error,
+  failed,
+  data,
+  fetching,
+  seconds,
+  onRefresh,
+  onPage,
+}: {
+  pending: boolean
+  error: unknown
+  failed: boolean
+  data?: {
+    items: (AuditEvent | PlatformAuditEvent)[]
+    pagination: { page: number; page_size: number; total: number; total_pages: number }
+  }
+  fetching: boolean
+  seconds: number
+  onRefresh: () => void
+  onPage: (page: number) => void
+}) {
+  return (
+    <>
+      {pending && <p role="status">{m.keylo_loading()}</p>}
+      {Boolean(error) && (
+        <div className="grid justify-items-start gap-3">
+          <ErrorNotice error={error} seconds={seconds} />
+          <Button variant="outline" disabled={Boolean(seconds)} onClick={onRefresh}>
+            {m.keylo_retry()}
+          </Button>
+        </div>
+      )}
+      {!failed &&
+        data &&
+        (data.items.length ? (
+          <>
+            <AuditTable events={data.items} />
+            <ListPanelFooter>
+              <Pagination
+                pagination={data.pagination}
+                onPageChange={onPage}
+                disabled={fetching || Boolean(seconds)}
+              />
+            </ListPanelFooter>
+          </>
+        ) : (
+          <p className="text-muted-foreground py-16 text-center text-sm">{m.keylo_audit_empty()}</p>
+        ))}
+    </>
   )
 }
 
@@ -334,46 +399,33 @@ export function AuditPage({ organizationId }: { organizationId?: string }) {
     }
   }
   return (
-    <div className="grid min-w-0 gap-6">
-      <PageHeader title={title} description={m.keylo_audit_description()} />
-      <AuditFilters
-        draft={draft}
-        setDraft={(next) => {
-          setDraft(next)
-          setInvalid(undefined)
-        }}
-        invalid={invalid}
-        onSearch={search}
-        onClear={clear}
-        disabled={Boolean(seconds)}
-      />
-      {query.isPending && <p role="status">{m.keylo_loading()}</p>}
-      {query.error && (
-        <div className="grid justify-items-start gap-3">
-          <ErrorNotice error={query.error} seconds={seconds} />
-          <Button
-            variant="outline"
-            disabled={Boolean(seconds)}
-            onClick={() => void query.refetch()}
-          >
-            {m.keylo_retry()}
-          </Button>
-        </div>
-      )}
-      {!query.isError &&
-        query.data &&
-        (query.data.items.length ? (
-          <>
-            <AuditTable events={query.data.items} />
-            <Pagination
-              pagination={query.data.pagination}
-              onPageChange={setPage}
-              disabled={query.isFetching || Boolean(seconds)}
-            />
-          </>
-        ) : (
-          <p className="text-muted-foreground">{m.keylo_audit_empty()}</p>
-        ))}
+    <div className="min-w-0 md:flex md:flex-1 md:flex-col">
+      <ListPanel fill>
+        <ListPanelToolbar>
+          <PageHeader title={title} description={m.keylo_audit_description()} compact />
+        </ListPanelToolbar>
+        <AuditFilters
+          draft={draft}
+          setDraft={(next) => {
+            setDraft(next)
+            setInvalid(undefined)
+          }}
+          invalid={invalid}
+          onSearch={search}
+          onClear={clear}
+          disabled={Boolean(seconds)}
+        />
+        <AuditResults
+          pending={query.isPending}
+          error={query.error}
+          failed={query.isError}
+          data={query.data}
+          fetching={query.isFetching}
+          seconds={seconds}
+          onRefresh={() => void query.refetch()}
+          onPage={setPage}
+        />
+      </ListPanel>
     </div>
   )
 }

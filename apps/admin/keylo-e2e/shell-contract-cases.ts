@@ -1,4 +1,4 @@
-import { expect } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 
 import {
   checkMobileFocus,
@@ -7,6 +7,121 @@ import {
 } from './console-navigation-behavior'
 import { test } from './org-contract-cases'
 import { orgLogin } from './org-contract-ui'
+
+async function checkShellWidth(page: Page) {
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const wrapper = document
+          .querySelector('[data-slot="sidebar-wrapper"]')
+          ?.getBoundingClientRect()
+        const main = document.querySelector('main')?.getBoundingClientRect()
+        if (!wrapper || !main) {
+          return false
+        }
+        const inset = window.innerWidth >= 768 ? 9 : 0
+        return (
+          wrapper.right <= window.innerWidth &&
+          window.innerWidth - wrapper.right <= 16 &&
+          Math.abs(wrapper.right - main.right - inset) <= 1 &&
+          document.documentElement.scrollWidth <= window.innerWidth
+        )
+      }),
+    )
+    .toBe(true)
+}
+
+async function checkListBorders(page: Page) {
+  const table = page.getByRole('main').getByRole('table').first()
+  await expect(table.locator('tbody tr').first()).toBeVisible()
+  await expect
+    .poll(() =>
+      table.evaluate((element) => {
+        const panel = element.closest('section')?.getBoundingClientRect()
+        const main = element.closest('main')
+        if (!panel || !main) {
+          return false
+        }
+        const padding = Number.parseFloat(getComputedStyle(main).paddingRight)
+        return Math.abs(main.getBoundingClientRect().right - padding - panel.right) <= 1
+      }),
+    )
+    .toBe(true)
+  const borders = await table.evaluate((element) => {
+    const visible = (style: CSSStyleDeclaration, side: string) => {
+      const width = Number.parseFloat(style.getPropertyValue(`border-${side}-width`))
+      const color = style.getPropertyValue(`border-${side}-color`)
+      return (
+        width > 0 &&
+        style.getPropertyValue(`border-${side}-style`) !== 'none' &&
+        color !== 'transparent' &&
+        color !== 'rgba(0, 0, 0, 0)'
+      )
+    }
+    const rows = Array.from(element.querySelectorAll('tr'))
+    const cells = rows.map((row) =>
+      Array.from(row.querySelectorAll('th, td')).map((cell) => getComputedStyle(cell)),
+    )
+    const columns = cells.every((row) =>
+      row
+        .slice(1)
+        .every((cell, index) => visible(cell, 'inline-start') || visible(row[index], 'inline-end')),
+    )
+    const horizontal = cells
+      .slice(1)
+      .every(
+        (row, index) =>
+          visible(getComputedStyle(rows[index]), 'bottom') ||
+          row.every(
+            (cell, column) => visible(cell, 'top') || visible(cells[index][column], 'bottom'),
+          ),
+      )
+    return { columns, horizontal }
+  })
+  expect(borders).toEqual({ columns: true, horizontal: true })
+}
+
+test('shell fills resized windows and keeps list separators visible', async ({ page, orgApi }) => {
+  orgApi.modules.push('resources')
+  orgApi.permissions.push('organization.parameters.read')
+  await page.route('**/api/v1/organizations/org-first/parameters?*', (route) =>
+    route.fulfill({
+      json: { items: [], pagination: { page: 1, page_size: 20, total: 0, total_pages: 0 } },
+    }),
+  )
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await orgLogin(page)
+  const sidebar = page.getByRole('navigation', { name: '管理导航' })
+  async function navigateTo(name: string) {
+    await sidebar.getByRole('link', { name, exact: true }).click()
+    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
+    await checkShellWidth(page)
+  }
+  async function resize(width: number, height: number) {
+    await page.setViewportSize({ width, height })
+    await checkShellWidth(page)
+    await checkListBorders(page)
+  }
+  await navigateTo('个人账户')
+  await navigateTo('组织成员')
+  await navigateTo('角色与权限')
+  await navigateTo('参数管理')
+  await navigateTo('组织成员')
+  await resize(1647, 900)
+  await resize(1920, 900)
+  await page.getByRole('button', { name: '收起导航', exact: true }).click()
+  await checkShellWidth(page)
+  await page.getByRole('button', { name: '展开导航', exact: true }).click()
+  const rail = page.getByRole('button', { name: '拖动调整侧边栏宽度，点击收起' })
+  await rail.press('ArrowRight')
+  await checkShellWidth(page)
+  await rail.press('ArrowLeft')
+  await resize(320, 800)
+  await resize(390, 800)
+  await resize(1280, 800)
+  await resize(1647, 800)
+  expect(orgApi.writes).toHaveLength(0)
+})
 
 test('organization dashboard displays recorded zero counts and changes range', async ({
   page,
@@ -101,6 +216,32 @@ test('product shell does not render unavailable or unauthorized navigation group
   await expect(navigation.getByRole('button', { name: '折叠或展开系统管理分组' })).toHaveCount(0)
   await expect(navigation.getByRole('button', { name: '折叠或展开审批管理分组' })).toHaveCount(0)
   await expect(navigation.getByRole('button', { name: '折叠或展开安全治理分组' })).toHaveCount(0)
+  expect(orgApi.writes).toHaveLength(0)
+})
+
+test('page tabs support keyboard navigation, closing and permission refresh', async ({
+  page,
+  orgApi,
+}) => {
+  await orgLogin(page)
+  const sidebar = page.getByRole('navigation', { name: '管理导航' })
+  const tabs = page.getByRole('navigation', { name: '已打开的页面' })
+  await sidebar.getByRole('link', { name: '角色与权限', exact: true }).press('Enter')
+  await expect(page.getByRole('heading', { name: '角色与权限' })).toBeVisible()
+  await sidebar.getByRole('link', { name: '组织成员', exact: true }).press('Enter')
+  const roles = tabs.getByRole('link', { name: '切换到页面 角色与权限' })
+  await roles.press('Enter')
+  await expect(roles).toHaveAttribute('aria-current', 'page')
+  await tabs.getByRole('button', { name: '关闭页面 角色与权限' }).press('Enter')
+  await expect(roles).toHaveCount(0)
+  await sidebar.getByRole('link', { name: '角色与权限', exact: true }).press('Enter')
+  await expect(roles).toBeVisible()
+  await sidebar.getByRole('link', { name: '组织成员', exact: true }).press('Enter')
+  orgApi.permissions = ['organization.members.read']
+  await page.getByRole('button', { name: '刷新页面' }).press('Enter')
+  await expect(roles).toHaveCount(0)
+  await expect(sidebar.getByRole('link', { name: '角色与权限', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: '组织成员' })).toBeVisible()
   expect(orgApi.writes).toHaveLength(0)
 })
 

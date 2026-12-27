@@ -1,10 +1,15 @@
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import { m } from '@/paraglide/messages.js'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { type ReactNode } from 'react'
 
-const permissionLabels: Partial<Record<string, () => string>> = {
+import type { OrganizationPermission } from './contracts'
+
+const permissionLabels: Record<OrganizationPermission, () => string> = {
   'organization.invitations.create': m.keylo_perm_invite,
+  'organization.approvals.manage': m.keylo_perm_approvals_manage,
+  'organization.approvals.review': m.keylo_perm_approvals_review,
   'organization.members.read': m.keylo_perm_members,
   'organization.roles.read': m.keylo_perm_roles,
   'organization.members.roles.read': m.keylo_perm_read_roles,
@@ -17,12 +22,17 @@ const permissionLabels: Partial<Record<string, () => string>> = {
   'organization.announcements.publish': m.keylo_perm_announcements_publish,
   'organization.dictionaries.read': m.keylo_perm_dictionaries_read,
   'organization.dictionaries.write': m.keylo_perm_dictionaries_write,
+  'organization.dictionaries.export': m.keylo_perm_dictionaries_export,
+  'organization.dictionaries.import': m.keylo_perm_dictionaries_import,
+  'organization.files.read': m.keylo_perm_files_read,
+  'organization.files.write': m.keylo_perm_files_write,
+  'organization.files.download': m.keylo_perm_files_download,
   'organization.parameters.read': m.keylo_perm_parameters_read,
   'organization.parameters.write': m.keylo_perm_parameters_write,
 }
 
-export function permissionLabel(permission: string): string {
-  return permissionLabels[permission]?.() ?? permission
+export function permissionLabel(permission: OrganizationPermission): string {
+  return permissionLabels[permission]()
 }
 
 export function roleLabel(name: string): string {
@@ -42,18 +52,26 @@ export function PageHeader({
   title,
   description,
   actions,
+  compact = false,
 }: {
   title: string
   description: string
   actions?: ReactNode
+  compact?: boolean
 }) {
   return (
-    <header className="flex flex-wrap items-start justify-between gap-4">
-      <div className="grid min-w-0 gap-1.5">
-        <h1 className="text-2xl font-semibold tracking-tight wrap-anywhere focus:outline-none sm:text-3xl">
+    <header className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <div className="grid min-w-0 gap-0.5">
+        <h1
+          tabIndex={-1}
+          className={cn(
+            'focus-visible:outline-ring font-semibold tracking-tight wrap-anywhere focus-visible:outline-2 focus-visible:outline-offset-2',
+            compact ? 'text-lg' : 'text-xl sm:text-2xl',
+          )}
+        >
           {title}
         </h1>
-        <p className="text-muted-foreground text-sm sm:text-base">{description}</p>
+        <p className="text-muted-foreground text-sm">{description}</p>
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
@@ -71,30 +89,35 @@ export function Pagination({
 }) {
   const { page, total_pages: totalPages } = pagination
   return (
-    <nav aria-label={m.ui_pagination()} className="flex flex-wrap items-center justify-end gap-2">
+    <nav
+      aria-label={m.ui_pagination()}
+      className="flex flex-wrap items-center justify-between gap-2"
+    >
       <span className="text-muted-foreground text-sm tabular-nums">
         {m.list_pagination_page_position({ page, totalPages: Math.max(1, totalPages) })}
       </span>
-      <Button
-        type="button"
-        variant="outline"
-        size="icon"
-        aria-label={m.ui_pagination_previous()}
-        disabled={disabled || page <= 1}
-        onClick={() => onPageChange(page - 1)}
-      >
-        <ChevronLeft aria-hidden="true" />
-      </Button>
-      <Button
-        type="button"
-        variant="outline"
-        size="icon"
-        aria-label={m.ui_pagination_next()}
-        disabled={disabled || page >= totalPages}
-        onClick={() => onPageChange(page + 1)}
-      >
-        <ChevronRight aria-hidden="true" />
-      </Button>
+      <div className="flex items-center gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          aria-label={m.ui_pagination_previous()}
+          disabled={disabled || page <= 1}
+          onClick={() => onPageChange(page - 1)}
+        >
+          <ChevronLeft aria-hidden="true" />
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          aria-label={m.ui_pagination_next()}
+          disabled={disabled || page >= totalPages}
+          onClick={() => onPageChange(page + 1)}
+        >
+          <ChevronRight aria-hidden="true" />
+        </Button>
+      </div>
     </nav>
   )
 }

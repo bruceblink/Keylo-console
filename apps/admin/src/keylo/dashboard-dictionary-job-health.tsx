@@ -108,12 +108,12 @@ function HealthTable({
       role="region"
       aria-label={title}
       tabIndex={0}
-      className="focus-visible:ring-ring min-w-0 overflow-x-auto focus-visible:ring-2"
+      className="focus-visible:ring-ring min-w-0 overflow-x-auto rounded-lg border focus-visible:ring-2"
     >
-      <table className="w-full text-left text-sm tabular-nums">
-        <caption className="pb-2 text-left font-semibold">{title}</caption>
+      <table className="[&_tr>*:not(:last-child)]:border-border w-full text-left text-sm tabular-nums [&_tr>*:not(:last-child)]:border-r">
+        <caption className="px-2 pb-2 text-left font-semibold">{title}</caption>
         <thead>
-          <tr className="border-b">
+          <tr className="bg-muted/50 border-b text-xs">
             <th scope="col" className="p-2">
               {m.keylo_dashboard_login_period()}
             </th>
@@ -128,13 +128,33 @@ function HealthTable({
           </tr>
         </thead>
         <tbody>
-          {tableRows.map(({ label, current, previous }) => (
+          {tableRows.map(({ label, current, previous }, index) => (
             <tr key={label} className="border-b">
               <th scope="row" className="p-2 font-normal">
                 {label}
               </th>
-              <td className="p-2">{current}</td>
-              <td className="p-2">{previous}</td>
+              <td
+                className={
+                  data.current || index === 0
+                    ? 'p-2'
+                    : "text-muted-foreground p-2 before:content-['—']"
+                }
+              >
+                <span className={!data.current && index > 0 ? 'sr-only' : undefined}>
+                  {current}
+                </span>
+              </td>
+              <td
+                className={
+                  data.previous || index === 0
+                    ? 'p-2'
+                    : "text-muted-foreground p-2 before:content-['—']"
+                }
+              >
+                <span className={!data.previous && index > 0 ? 'sr-only' : undefined}>
+                  {previous}
+                </span>
+              </td>
             </tr>
           ))}
         </tbody>
@@ -146,19 +166,21 @@ function HealthTable({
 function HealthData({ data }: { data: DashboardDictionaryJobHealth }) {
   return (
     <>
-      <p className="text-muted-foreground text-sm">
+      <p className="text-muted-foreground text-xs">
         {m.keylo_dashboard_dictionary_job_health_basis()}
       </p>
-      <HealthTable
-        title={m.keylo_dashboard_dictionary_job_import()}
-        data={data}
-        rows={rows(data.current, data.previous, 'import')}
-      />
-      <HealthTable
-        title={m.keylo_dashboard_dictionary_job_export()}
-        data={data}
-        rows={rows(data.current, data.previous, 'export')}
-      />
+      <div className="grid min-w-0 items-start gap-3 @3xl:grid-cols-2">
+        <HealthTable
+          title={m.keylo_dashboard_dictionary_job_import()}
+          data={data}
+          rows={rows(data.current, data.previous, 'import')}
+        />
+        <HealthTable
+          title={m.keylo_dashboard_dictionary_job_export()}
+          data={data}
+          rows={rows(data.current, data.previous, 'export')}
+        />
+      </div>
     </>
   )
 }
@@ -195,7 +217,7 @@ export function DashboardDictionaryJobHealth({
   const { deniedPaths } = useKeylo()
   const path = '/organization/dashboard/dictionary-job-health'
   return (
-    <Card className="min-w-0 gap-3 p-4">
+    <Card className="@container min-w-0 gap-3 p-4 shadow-none">
       {showTitle && (
         <h4 className="font-semibold">{m.keylo_dashboard_dictionary_job_health_title()}</h4>
       )}

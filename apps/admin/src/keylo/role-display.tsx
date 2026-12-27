@@ -26,16 +26,26 @@ export function RolePermissions({ role }: { role: Role }) {
   if (!role.permissions.length) {
     return <span className="text-muted-foreground text-sm">{m.keylo_role_no_permissions()}</span>
   }
+  const badges = role.permissions.map((permission) => (
+    <li
+      key={permission}
+      className="border-border bg-muted/50 text-muted-foreground rounded-full border px-2.5 py-0.5 text-xs wrap-anywhere"
+    >
+      {permissionLabel(permission)}
+    </li>
+  ))
+  const remaining = badges.length - 6
   return (
-    <ul className="flex flex-wrap gap-1.5">
-      {role.permissions.map((permission) => (
-        <li
-          key={permission}
-          className="bg-muted text-muted-foreground rounded-md px-2 py-1 text-xs wrap-anywhere"
-        >
-          {permissionLabel(permission)}
-        </li>
-      ))}
-    </ul>
+    <div className="grid gap-1.5">
+      <ul className="flex flex-wrap gap-1.5">{badges.slice(0, 6)}</ul>
+      {remaining > 0 && (
+        <details>
+          <summary className="text-muted-foreground hover:text-foreground w-fit cursor-pointer text-xs">
+            {m.nav_more()} (+{remaining})
+          </summary>
+          <ul className="mt-1.5 flex flex-wrap gap-1.5">{badges.slice(6)}</ul>
+        </details>
+      )}
+    </div>
   )
 }

@@ -6,6 +6,7 @@ import { useState } from 'react'
 
 import { type BusinessScope } from './business-access'
 import {
+  BusinessDetailButton,
   BusinessDialog,
   BusinessField,
   BusinessPage,
@@ -33,6 +34,98 @@ export function FilesPage({ scope }: { scope: BusinessScope }) {
       scope={scope}
       org={scope.organizationId}
     />
+  )
+}
+
+function FileUploadDialog({
+  open,
+  showNotice,
+  close,
+  writer,
+  preparation,
+  invalid,
+  hasFile,
+  changeFile,
+  submit,
+}: {
+  open: boolean
+  showNotice: boolean
+  close: () => void
+  writer: ReturnType<typeof useBusinessWrite>
+  preparation: ReturnType<typeof useFeedback>
+  invalid: boolean
+  hasFile: boolean
+  changeFile: (file: File | undefined) => void
+  submit: () => void
+}) {
+  return (
+    <BusinessDialog open={open} onClose={close} title={m.keylo_transfer_upload()}>
+      {showNotice && <BusinessWriteNotice writer={writer} />}
+      <BusinessField id="keylo-file-upload" label={m.keylo_transfer_file()}>
+        <Input
+          id="keylo-file-upload"
+          type="file"
+          accept=".txt,.csv"
+          onChange={(event) => changeFile(event.target.files?.[0])}
+        />
+      </BusinessField>
+      {invalid && <p role="alert">{m.keylo_transfer_file_invalid()}</p>}
+      <ErrorNotice error={preparation.error} />
+      <Button
+        disabled={!hasFile || preparation.busy || writer.feedback.busy || writer.blocked}
+        onClick={submit}
+      >
+        {m.keylo_transfer_upload()}
+      </Button>
+    </BusinessDialog>
+  )
+}
+
+type FileRecord = Awaited<ReturnType<typeof keyloClient.getOrganizationFile>>
+
+function FileDetailsDialog({
+  open,
+  close,
+  detail,
+  canDownload,
+  download,
+  org,
+}: {
+  open: boolean
+  close: () => void
+  detail: ReturnType<typeof useBusinessDetail<FileRecord>>
+  canDownload: boolean
+  download: ReturnType<typeof useTransferDownload>
+  org: string
+}) {
+  return (
+    <BusinessDialog open={open} onClose={close} title={m.keylo_transfer_file()}>
+      {detail.isPending && <p role="status">{m.keylo_loading()}</p>}
+      <ErrorNotice error={detail.error} />
+      {detail.data && (
+        <>
+          <p className="wrap-anywhere">{detail.data.name}</p>
+          <p className="tabular-nums">
+            {detail.data.media_type} · {detail.data.size_bytes} B ·{' '}
+            {formatDateTime(detail.data.created_at)}
+          </p>
+          {canDownload && (
+            <Button
+              variant="outline"
+              disabled={download.feedback.busy}
+              onClick={() =>
+                download.download((signal) =>
+                  keyloClient.downloadOrganizationFile(org, detail.data!.id, signal),
+                )
+              }
+            >
+              {m.keylo_transfer_download()}
+            </Button>
+          )}
+        </>
+      )}
+      <ErrorNotice error={download.feedback.error} seconds={download.feedback.seconds} />
+    </BusinessDialog>
   )
 }
 
@@ -126,65 +219,30 @@ function OrganizationFiles({ scope, org }: { scope: BusinessScope; org: string }
             ),
           },
         ]}
-        actions={(item) => (
-          <Button variant="outline" onClick={() => setId(item.id)}>
-            {m.business_details()}
-          </Button>
-        )}
+        actions={(item) => <BusinessDetailButton onClick={() => setId(item.id)} />}
       />
-      <BusinessDialog open={Boolean(id)} onClose={close} title={m.keylo_transfer_file()}>
-        {detail.isPending && <p role="status">{m.keylo_loading()}</p>}
-        <ErrorNotice error={detail.error} />
-        {detail.data && (
-          <>
-            <p className="wrap-anywhere">{detail.data.name}</p>
-            <p className="tabular-nums">
-              {detail.data.media_type} · {detail.data.size_bytes} B ·{' '}
-              {formatDateTime(detail.data.created_at)}
-            </p>
-            {access.can('organization.files.download') && (
-              <Button
-                variant="outline"
-                disabled={download.feedback.busy}
-                onClick={() =>
-                  download.download((signal) =>
-                    keyloClient.downloadOrganizationFile(org, detail.data!.id, signal),
-                  )
-                }
-              >
-                {m.keylo_transfer_download()}
-              </Button>
-            )}
-          </>
-        )}
-        <ErrorNotice error={download.feedback.error} seconds={download.feedback.seconds} />
-      </BusinessDialog>
-      <BusinessDialog
+      <FileDetailsDialog
+        open={Boolean(id)}
+        close={close}
+        detail={detail}
+        canDownload={access.can('organization.files.download')}
+        download={download}
+        org={org}
+      />
+      <FileUploadDialog
         open={upload && !writer.verifying}
-        onClose={close}
-        title={m.keylo_transfer_upload()}
-      >
-        {upload && <BusinessWriteNotice writer={writer} />}
-        <BusinessField id="keylo-file-upload" label={m.keylo_transfer_file()}>
-          <Input
-            id="keylo-file-upload"
-            type="file"
-            accept=".txt,.csv"
-            onChange={(event) => {
-              setFile(event.target.files?.[0])
-              setInvalid(false)
-            }}
-          />
-        </BusinessField>
-        {invalid && <p role="alert">{m.keylo_transfer_file_invalid()}</p>}
-        <ErrorNotice error={preparation.error} />
-        <Button
-          disabled={!file || preparation.busy || writer.feedback.busy || writer.blocked}
-          onClick={submit}
-        >
-          {m.keylo_transfer_upload()}
-        </Button>
-      </BusinessDialog>
+        showNotice={upload}
+        close={close}
+        writer={writer}
+        preparation={preparation}
+        invalid={invalid}
+        hasFile={Boolean(file)}
+        changeFile={(next) => {
+          setFile(next)
+          setInvalid(false)
+        }}
+        submit={submit}
+      />
     </BusinessPage>
   )
 }

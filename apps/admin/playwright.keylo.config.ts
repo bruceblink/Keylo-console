@@ -32,7 +32,7 @@ export default defineConfig({
   reporter: 'list',
   preserveOutput: real ? 'never' : 'failures-only',
   use: {
-    ...devices['Desktop Chrome'],
+    ...(real ? { browserName: 'chromium' as const, viewport: null } : devices['Desktop Chrome']),
     ...(process.env.PLAYWRIGHT_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHANNEL } : {}),
     baseURL,
     serviceWorkers: 'block',

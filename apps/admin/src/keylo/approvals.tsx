@@ -12,10 +12,17 @@ import {
   type ApprovalView,
 } from './approval-logic'
 import { type BusinessScope } from './business-access'
-import { BusinessDialog, BusinessPage, BusinessTable, useBusinessDetail } from './business-ui'
+import {
+  BusinessDetailButton,
+  BusinessDialog,
+  BusinessPage,
+  BusinessTable,
+  useBusinessDetail,
+} from './business-ui'
 import { businessKey, BusinessWriteNotice, useBusinessWrite } from './business-write'
 import { keyloClient } from './client'
 import { ErrorNotice } from './feedback'
+import { ListStatus } from './list-panel'
 import { useOrgAccess } from './org-access'
 import type { OrganizationApprovalDetail } from './phase05-contracts'
 import { useKeylo } from './store'
@@ -245,25 +252,30 @@ function OrganizationApprovals({
   const { view, page, setPage, id, setId, can, query, writer, setAction, changeView } = model
 
   return (
-    <BusinessPage title={m.keylo_approval_page()} description={m.keylo_approval_description()}>
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant={view === 'requested' ? 'default' : 'outline'}
-          aria-pressed={view === 'requested'}
-          onClick={() => changeView('requested')}
-        >
-          {m.keylo_approval_requested()}
-        </Button>
-        {can('organization.approvals.review') && (
+    <BusinessPage
+      title={m.keylo_approval_page()}
+      description={m.keylo_approval_description()}
+      actions={
+        <>
           <Button
-            variant={view === 'assigned' ? 'default' : 'outline'}
-            aria-pressed={view === 'assigned'}
-            onClick={() => changeView('assigned')}
+            variant={view === 'requested' ? 'default' : 'outline'}
+            aria-pressed={view === 'requested'}
+            onClick={() => changeView('requested')}
           >
-            {m.keylo_approval_assigned()}
+            {m.keylo_approval_requested()}
           </Button>
-        )}
-      </div>
+          {can('organization.approvals.review') && (
+            <Button
+              variant={view === 'assigned' ? 'default' : 'outline'}
+              aria-pressed={view === 'assigned'}
+              onClick={() => changeView('assigned')}
+            >
+              {m.keylo_approval_assigned()}
+            </Button>
+          )}
+        </>
+      }
+    >
       {!id && <BusinessWriteNotice writer={writer} />}
       <BusinessTable
         list={{ query, page, setPage }}
@@ -271,19 +283,33 @@ function OrganizationApprovals({
           { title: m.business_announcement(), render: (item) => item.announcement_id },
           { title: m.keylo_approval_requester(), render: (item) => item.requester_id },
           { title: m.keylo_approval_reviewer(), render: (item) => item.reviewer_member_id },
-          { title: m.business_status(), render: (item) => statusLabel(item.status) },
+          {
+            title: m.business_status(),
+            render: (item) => (
+              <ListStatus
+                tone={
+                  item.status === 'approved'
+                    ? 'success'
+                    : item.status === 'rejected'
+                      ? 'destructive'
+                      : item.status === 'pending'
+                        ? 'warning'
+                        : 'neutral'
+                }
+              >
+                {statusLabel(item.status)}
+              </ListStatus>
+            ),
+          },
           { title: m.keylo_approval_created(), render: (item) => formatDateTime(item.created_at) },
         ]}
         actions={(item) => (
-          <Button
-            variant="outline"
+          <BusinessDetailButton
             onClick={() => {
               setId(item.id)
               setAction(undefined)
             }}
-          >
-            {m.business_details()}
-          </Button>
+          />
         )}
       />
       <ApprovalDialog model={model} />
