@@ -87,11 +87,14 @@ await test('legacy deployment probes use the database and roles created by init.
   const init = await read('../deploy/compose/init.sql')
   const [, database, owner] = init.match(/CREATE DATABASE (\w+) OWNER (\w+);/)
   const [, app] = init.match(new RegExp(`GRANT CONNECT ON DATABASE ${database} TO (\\w+);`))
-  for (const [path, expected] of [
+  const paths = [
     ['../docker/smoke-api.ts', 2],
     ['../deploy/compose/compose.yml', 3],
-  ]) {
-    const text = await read(path)
+  ]
+  const probes = await Promise.all(
+    paths.map(async ([path, expected]) => ({ path, expected, text: await read(path) })),
+  )
+  for (const { path, expected, text } of probes) {
     const connections = [
       ...text.matchAll(/DATABASE_(MIGRATE_)?URL[:=]\s*postgres:\/\/([^:]+):[^@]+@[^/]+\/([\w-]+)/g),
     ]
