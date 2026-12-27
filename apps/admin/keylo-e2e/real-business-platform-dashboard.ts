@@ -37,7 +37,7 @@ function metricsPath(scope: Scope, org: string) {
     : `/api/v1/organizations/${org}/dashboard/metrics`
 }
 
-async function readDashboard(
+export async function readDashboard(
   page: Page,
   scope: Scope,
   org: string,

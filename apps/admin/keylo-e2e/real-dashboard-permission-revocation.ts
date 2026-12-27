@@ -136,7 +136,7 @@ function dashboardPath(org: string, resource: 'metrics' | 'insights') {
   return `/api/v1/organizations/${org}/dashboard/${resource}`
 }
 
-async function loadDashboard(page: Page, org: string) {
+export async function loadDashboard(page: Page, org: string) {
   const responses = await Promise.all([
     page.waitForResponse(
       (response) =>
