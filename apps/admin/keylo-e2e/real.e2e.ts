@@ -5,6 +5,7 @@ import './real-business-approvals'
 import './real-business-dashboard'
 import './real-business-platform-dashboard'
 import './real-business-dashboard-insights'
+import './real-dashboard-permission-revocation'
 
 import { test, type Browser, type Page } from '@playwright/test'
 
