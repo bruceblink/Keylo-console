@@ -22,3 +22,7 @@ c785282dbad4baf41e10636b0dbe3f400f099c5b:libs/csv/src/streams.test.ts:generic-ap
 # 仅忽略已核验的历史提交中的两个确切指纹，不忽略新提交或其他路径。
 10f44a8a613e4346ba6e86879734e65b7e1c4486:.github/workflows/ci.yml:generic-api-key:86
 10f44a8a613e4346ba6e86879734e65b7e1c4486:.github/workflows/ci.yml:generic-api-key:87
+
+# 81c5d69 中的命中是部门 OpenAPI 配对测试的固定幂等请求标识，不是凭据。
+# 仅忽略该历史提交的确切指纹。
+81c5d69b1246b7d52245251ec1d0c5949171a236:apps/admin/src/keylo/department-openapi.test.ts:generic-api-key:54
