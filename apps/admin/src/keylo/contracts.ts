@@ -105,17 +105,21 @@ const roleOwner = z
   .string()
   .min(1)
   .refine((value) => value.trim().length > 0 && !/[\p{Cc}]/u.test(value))
+const roleStatusSchema = z.enum(['active', 'disabled'])
+export type RoleStatus = z.infer<typeof roleStatusSchema>
+export const roleStatusRequestSchema = z.strictObject({ status: roleStatusSchema })
 export const roleSchema = z
   .strictObject({
     id: text,
     name: text,
+    status: roleStatusSchema,
     permissions: z
       .array(organizationPermissionSchema)
       .refine((items) => new Set(items).size === items.length),
     grantable: z.boolean(),
     removable: z.boolean(),
     restriction_reason: z
-      .enum(['role_not_managed', 'permission_denied', 'delegation_scope'])
+      .enum(['role_not_managed', 'permission_denied', 'delegation_scope', 'role_disabled'])
       .optional(),
     owner_organization_id: roleOwner.optional(),
   })
@@ -124,6 +128,16 @@ export const roleSchema = z
       role.owner_organization_id === undefined ||
       (!['keylo-console-org-admin', 'keylo-console-org-member'].includes(role.id) &&
         !['organization_admin', 'organization_member'].includes(role.name)),
+  )
+  .refine((role) =>
+    role.status === 'disabled'
+      ? Boolean(role.owner_organization_id) &&
+        !role.grantable &&
+        !role.removable &&
+        ['role_disabled', 'permission_denied', 'delegation_scope'].includes(
+          role.restriction_reason ?? '',
+        )
+      : role.restriction_reason !== 'role_disabled',
   )
 export const memberPageSchema = z.strictObject({
   items: z.array(memberSchema),

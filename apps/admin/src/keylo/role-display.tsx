@@ -1,6 +1,7 @@
 import { m } from '@/paraglide/messages.js'
 
 import type { Role } from './contracts'
+import { ListStatus } from './list-panel'
 import { permissionLabel, roleLabel } from './org-ui'
 
 export function roleName(role: Role) {
@@ -12,6 +13,14 @@ export function RoleOrigin({ role }: { role: Role }) {
     <span className="border-border bg-muted/50 text-muted-foreground w-fit max-w-full rounded-full border px-2 py-0.5 text-xs wrap-anywhere">
       {role.owner_organization_id === undefined ? m.keylo_role_shared() : m.keylo_role_owned()}
     </span>
+  )
+}
+
+export function RoleStatusBadge({ role }: { role: Role }) {
+  return role.status === 'active' ? (
+    <ListStatus tone="success">{m.keylo_role_status_active()}</ListStatus>
+  ) : (
+    <ListStatus>{m.keylo_role_status_disabled()}</ListStatus>
   )
 }
 
@@ -29,6 +38,9 @@ export function RoleRestriction({ role }: { role: Role }) {
       break
     case 'delegation_scope':
       reason = m.keylo_role_delegation_scope()
+      break
+    case 'role_disabled':
+      reason = m.keylo_role_status_restricted()
       break
   }
   return <p className="text-muted-foreground text-sm wrap-anywhere">{reason}</p>

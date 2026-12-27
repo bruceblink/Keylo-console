@@ -19,6 +19,7 @@ const role: Role = {
   id: 'role-1',
   name: 'organization_member',
   permissions: ['organization.members.read'],
+  status: 'active',
   grantable: false,
   removable: false,
   restriction_reason: 'role_not_managed',
@@ -122,6 +123,7 @@ test('角色列表和详情区分本组织自定义与共享角色', async () =>
     name: '参数查看员',
     owner_organization_id: org,
     permissions: role.permissions,
+    status: 'active' as const,
     grantable: true,
     removable: true,
   }
@@ -141,6 +143,7 @@ test('成员角色选择和核对变更保留角色名称并显示归属', async
     name: '参数查看员',
     owner_organization_id: org,
     permissions: role.permissions,
+    status: 'active' as const,
     grantable: true,
     removable: true,
   }

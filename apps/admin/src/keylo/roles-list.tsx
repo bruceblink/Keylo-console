@@ -3,7 +3,13 @@ import { m } from '@/paraglide/messages.js'
 
 import type { Role } from './contracts'
 import { ListBody, ListCell, ListHead, ListHeader, ListRow, ListTable } from './list-panel'
-import { RoleOrigin, roleName, RolePermissions, RoleRestriction } from './role-display'
+import {
+  RoleOrigin,
+  roleName,
+  RolePermissions,
+  RoleRestriction,
+  RoleStatusBadge,
+} from './role-display'
 
 export function RolesList({
   roles,
@@ -22,6 +28,7 @@ export function RolesList({
       <ListHeader>
         <ListRow>
           <ListHead className="min-w-32">{m.keylo_role_name()}</ListHead>
+          <ListHead>{m.keylo_role_status()}</ListHead>
           <ListHead className="min-w-44">{m.keylo_role_permissions()}</ListHead>
         </ListRow>
       </ListHeader>
@@ -42,6 +49,9 @@ export function RolesList({
                 <RoleOrigin role={role} />
               </div>
               <RoleRestriction role={role} />
+            </ListCell>
+            <ListCell>
+              <RoleStatusBadge role={role} />
             </ListCell>
             <ListCell className="whitespace-normal">
               <RolePermissions role={role} />

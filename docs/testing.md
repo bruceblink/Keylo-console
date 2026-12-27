@@ -332,6 +332,22 @@ PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwr
 
 模拟请求用例检查取消、变更核对、权限不足、版本冲突后的重新核对，以及结果未知时只查询原操作回执。
 
+### 06.1 本组织自定义角色启停验收
+
+使用隔离数据库、受限运行角色和合成账号。启用 `KEYLO_E2E_MEMBER_HEALTH_READER=1`，
+用例创建参数查看角色，绑定到普通成员，并使用该成员的原会话核对参数接口依次返回
+403、200、403、200、403。用例核对启停操作回执和审计，最后恢复原成员绑定。
+若绑定已被其他操作修改，用例停止恢复并报告。角色和审计保留在隔离库，由隔离环境脚本清理。
+测试在后台运行，保存 1647 和 320 像素的确认弹窗截图。模拟请求用例覆盖权限限制、取消、
+版本冲突后重新核对以及结果未知时只查询原操作回执。
+
+```bash
+export KEYLO_E2E_REAL=1
+export KEYLO_E2E_MEMBER_HEALTH_READER=1
+unset KEYLO_E2E_AUDIT_READER KEYLO_E2E_LOGIN_READER KEYLO_E2E_DICTIONARY_HEALTH_READER
+PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=real --grep 'real organization role status' --output "$test_output/role-status"
+```
+
 真实测试不随默认命令执行。产品代理配置可用 `pnpm test:dev-config` 检查。当前验收使用已有的 5173 产品服务。不要将旧测试的 `E2E_BASE_URL` 指向产品管理台。
 
 首次运行或升级 Playwright 后，先安装匹配的 Chromium。Browser Mode 用于独立的组件测试。完整端到端命令还会运行旧 TypeScript 管理台回归，使用参考配置和 4173。需要当前单一产品服务时，运行上面的 `test:e2e:keylo`。

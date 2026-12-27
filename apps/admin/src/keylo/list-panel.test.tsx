@@ -97,6 +97,7 @@ it('权限较多时保留可展开的完整权限列表', () => {
       role={{
         id: 'role',
         name: '角色',
+        status: 'active',
         grantable: true,
         removable: true,
         permissions: [

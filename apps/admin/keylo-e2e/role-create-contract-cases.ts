@@ -12,6 +12,7 @@ const permission = 'organization.parameters.read'
 const custom = {
   id: roleId,
   name: '参数查看员',
+  status: 'active',
   owner_organization_id: 'org-first',
   permissions: [permission],
   grantable: true,

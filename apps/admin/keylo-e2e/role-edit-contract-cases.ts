@@ -19,6 +19,7 @@ const permissions = [
 const initial = {
   id: roleId,
   name: '参数查看员',
+  status: 'active',
   owner_organization_id: 'org-first',
   permissions: ['organization.parameters.read'],
   grantable: true,

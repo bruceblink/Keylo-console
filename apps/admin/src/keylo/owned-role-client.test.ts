@@ -7,6 +7,7 @@ const custom = {
   name: '参数查看员',
   owner_organization_id: 'org',
   permissions: ['organization.parameters.read'],
+  status: 'active',
   grantable: true,
   removable: true,
 }
@@ -14,6 +15,7 @@ const shared = {
   id: 'keylo-console-org-member',
   name: 'organization_member',
   permissions: [],
+  status: 'active',
   grantable: true,
   removable: true,
 }

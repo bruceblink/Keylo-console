@@ -2,18 +2,25 @@ import { DetailDrawerShell } from '@/components/shells/detail-drawer-shell'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { m } from '@/paraglide/messages.js'
 import { skipToken, useQuery } from '@tanstack/react-query'
-import { Pencil, RefreshCw, UsersRound } from 'lucide-react'
+import { Pencil, Power, RefreshCw, UsersRound } from 'lucide-react'
 import { useRef, type RefObject } from 'react'
 
 import { BusinessWriteNotice, type useBusinessWrite } from './business-write'
 import { KeyloError, keyloClient } from './client'
-import type { Role } from './contracts'
+import type { Role, RoleStatus } from './contracts'
 import { ErrorNotice, useRetrySeconds } from './feedback'
 import { organizationKey, readOrganization } from './member-queries'
 import { PageLink } from './navigation'
 import { Can, useOrgAccess } from './org-access'
-import { RoleOrigin, roleName, RolePermissions, RoleRestriction } from './role-display'
+import {
+  RoleOrigin,
+  roleName,
+  RolePermissions,
+  RoleRestriction,
+  RoleStatusBadge,
+} from './role-display'
 import { RoleEditDialog } from './role-edit-dialog'
+import { RoleStatusDialog } from './role-status-dialog'
 import { useKeylo } from './store'
 
 function roleMembersPath(organization: string, role: string) {
@@ -33,6 +40,12 @@ function RoleFacts({ role }: { role: Role }) {
           <dt className="text-muted-foreground">{m.keylo_role_origin()}</dt>
           <dd>
             <RoleOrigin role={role} />
+          </dd>
+        </div>
+        <div className="grid gap-1.5">
+          <dt className="text-muted-foreground">{m.keylo_role_status()}</dt>
+          <dd>
+            <RoleStatusBadge role={role} />
           </dd>
         </div>
         <div className="grid min-w-0 gap-1.5">
@@ -68,7 +81,9 @@ function RoleDetailActions({
   mayEdit,
   blocked,
   editTrigger,
+  statusTrigger,
   onEdit,
+  onStatus,
 }: {
   role: Role
   organizationId: string
@@ -76,27 +91,45 @@ function RoleDetailActions({
   mayEdit: boolean
   blocked: boolean
   editTrigger: RefObject<HTMLButtonElement | null>
+  statusTrigger: RefObject<HTMLButtonElement | null>
   onEdit: () => void
+  onStatus: (status: RoleStatus) => void
 }) {
+  const manageable =
+    mayEdit &&
+    role.owner_organization_id === organizationId &&
+    ((role.status === 'active' && role.grantable && role.removable) ||
+      (role.status === 'disabled' && role.restriction_reason === 'role_disabled'))
   return (
     <>
-      {mayEdit &&
-        role.owner_organization_id === organizationId &&
-        role.grantable &&
-        role.removable && (
-          <Can permission="organization.roles.write">
-            <Button
-              ref={editTrigger}
-              type="button"
-              variant="outline"
-              disabled={blocked}
-              onClick={onEdit}
-            >
-              <Pencil aria-hidden="true" />
-              {m.keylo_role_edit()}
-            </Button>
-          </Can>
-        )}
+      {manageable && role.status === 'active' && (
+        <Can permission="organization.roles.write">
+          <Button
+            ref={editTrigger}
+            type="button"
+            variant="outline"
+            disabled={blocked}
+            onClick={onEdit}
+          >
+            <Pencil aria-hidden="true" />
+            {m.keylo_role_edit()}
+          </Button>
+        </Can>
+      )}
+      {manageable && (
+        <Can permission="organization.roles.write">
+          <Button
+            ref={statusTrigger}
+            type="button"
+            variant="outline"
+            disabled={blocked}
+            onClick={() => onStatus(role.status === 'active' ? 'disabled' : 'active')}
+          >
+            <Power aria-hidden="true" />
+            {role.status === 'active' ? m.keylo_role_disable() : m.keylo_role_enable()}
+          </Button>
+        </Can>
+      )}
       {membersAllowed && (
         <PageLink
           className={buttonVariants({ variant: 'outline' })}
@@ -147,32 +180,11 @@ function RoleDetailFooter({
 }
 
 /** 仅按需读取当前组织可见的角色。关闭后释放详情缓存。 */
-export function RoleDetailDrawer({
-  organizationId,
-  roleId,
-  onClose,
-  onRefreshList,
-  editing,
-  editWriter,
-  onEdit,
-  onCloseEdit,
-  onEdited,
-}: {
-  organizationId: string
-  roleId?: string
-  onClose: () => void
-  onRefreshList: () => void
-  editing: boolean
-  editWriter: ReturnType<typeof useBusinessWrite>
-  onEdit: () => void
-  onCloseEdit: () => void
-  onEdited: (id?: string) => void
-}) {
+function useRoleDetail(organizationId: string, roleId?: string) {
   const { can, handleError } = useOrgAccess()
   const version = useKeylo((state) => state.scopeVersion)
   const allowed = can('organization.roles.read')
   const membersAllowed = can('organization.members.read') && can('organization.members.roles.read')
-  const editTrigger = useRef<HTMLButtonElement>(null)
   const mayEdit =
     can('organization.roles.write') && membersAllowed && can('organization.members.roles.write')
   const query = useQuery({
@@ -192,6 +204,106 @@ export function RoleDetailDrawer({
   })
   const seconds = useRetrySeconds(query.error, query.errorUpdatedAt)
   const unavailable = query.error instanceof KeyloError && query.error.status === 404
+  return { query, seconds, unavailable, allowed, membersAllowed, mayEdit }
+}
+
+function RoleDetailDialogs({
+  organizationId,
+  roleId,
+  editing,
+  statusIntent,
+  writer,
+  editTrigger,
+  statusTrigger,
+  onCloseEdit,
+  onCloseStatus,
+  onEdited,
+}: {
+  organizationId: string
+  roleId: string
+  editing: boolean
+  statusIntent?: RoleStatus
+  writer: ReturnType<typeof useBusinessWrite>
+  editTrigger: RefObject<HTMLButtonElement | null>
+  statusTrigger: RefObject<HTMLButtonElement | null>
+  onCloseEdit: () => void
+  onCloseStatus: () => void
+  onEdited: (id?: string) => void
+}) {
+  function finishEdit(id?: string) {
+    onEdited(id)
+    requestAnimationFrame(() => editTrigger.current?.focus())
+  }
+  function closeEdit() {
+    onCloseEdit()
+    requestAnimationFrame(() => editTrigger.current?.focus())
+  }
+  function closeStatus() {
+    onCloseStatus()
+    requestAnimationFrame(() => statusTrigger.current?.focus())
+  }
+  return (
+    <>
+      {editing && (
+        <RoleEditDialog
+          organizationId={organizationId}
+          roleId={roleId}
+          writer={writer}
+          onEdited={finishEdit}
+          onClose={closeEdit}
+        />
+      )}
+      {statusIntent && (
+        <RoleStatusDialog
+          organizationId={organizationId}
+          roleId={roleId}
+          intent={statusIntent}
+          writer={writer}
+          onClose={closeStatus}
+          onDone={() => {
+            onEdited(roleId)
+            closeStatus()
+          }}
+        />
+      )}
+    </>
+  )
+}
+
+/** 仅按需读取当前组织可见的角色。关闭后释放详情缓存。 */
+export function RoleDetailDrawer({
+  organizationId,
+  roleId,
+  onClose,
+  onRefreshList,
+  editing,
+  statusIntent,
+  editWriter,
+  onEdit,
+  onCloseEdit,
+  onStatus,
+  onCloseStatus,
+  onEdited,
+}: {
+  organizationId: string
+  roleId?: string
+  onClose: () => void
+  onRefreshList: () => void
+  editing: boolean
+  statusIntent?: RoleStatus
+  editWriter: ReturnType<typeof useBusinessWrite>
+  onEdit: () => void
+  onCloseEdit: () => void
+  onStatus: (status: RoleStatus) => void
+  onCloseStatus: () => void
+  onEdited: (id?: string) => void
+}) {
+  const { query, seconds, unavailable, allowed, membersAllowed, mayEdit } = useRoleDetail(
+    organizationId,
+    roleId,
+  )
+  const editTrigger = useRef<HTMLButtonElement>(null)
+  const statusTrigger = useRef<HTMLButtonElement>(null)
   async function refresh() {
     const result = await query.refetch()
     if (result.isSuccess) {
@@ -238,24 +350,28 @@ export function RoleDetailDrawer({
               mayEdit={mayEdit}
               blocked={editWriter.blocked}
               editTrigger={editTrigger}
+              statusTrigger={statusTrigger}
               onEdit={onEdit}
+              onStatus={(status) => {
+                editWriter.clear()
+                onStatus(status)
+              }}
             />
           </>
         )}
-        {!editing && <BusinessWriteNotice writer={editWriter} />}
-        {editing && mayEdit && (
-          <RoleEditDialog
+        {!editing && !statusIntent && <BusinessWriteNotice writer={editWriter} />}
+        {mayEdit && (
+          <RoleDetailDialogs
             organizationId={organizationId}
             roleId={roleId}
+            editing={editing}
+            statusIntent={statusIntent}
             writer={editWriter}
-            onEdited={(id) => {
-              onEdited(id)
-              requestAnimationFrame(() => editTrigger.current?.focus())
-            }}
-            onClose={() => {
-              onCloseEdit()
-              requestAnimationFrame(() => editTrigger.current?.focus())
-            }}
+            editTrigger={editTrigger}
+            statusTrigger={statusTrigger}
+            onCloseEdit={onCloseEdit}
+            onCloseStatus={onCloseStatus}
+            onEdited={onEdited}
           />
         )}
       </div>

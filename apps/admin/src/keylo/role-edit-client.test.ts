@@ -10,6 +10,7 @@ const role = {
   name: '成员查看员',
   owner_organization_id: 'org',
   permissions: ['organization.members.read'],
+  status: 'active',
   grantable: true,
   removable: true,
 }

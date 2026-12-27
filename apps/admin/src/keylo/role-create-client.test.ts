@@ -17,6 +17,7 @@ const role = {
   name: input.name,
   owner_organization_id: 'org',
   permissions: [...input.permissions],
+  status: 'active',
   grantable: true,
   removable: true,
 }

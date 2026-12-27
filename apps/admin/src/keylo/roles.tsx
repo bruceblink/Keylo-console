@@ -5,7 +5,7 @@ import { useRef, useState } from 'react'
 
 import { BusinessWriteNotice, useBusinessWrite } from './business-write'
 import { keyloClient } from './client'
-import type { Role } from './contracts'
+import type { Role, RoleStatus } from './contracts'
 import { ErrorNotice, useRetrySeconds } from './feedback'
 import { ListPanel, ListPanelFooter } from './list-panel'
 import { organizationKey, readOrganization } from './member-queries'
@@ -24,6 +24,7 @@ export function RolesPage({ organizationId }: { organizationId: string }) {
   const [roleId, setRoleId] = useState<string>()
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState(false)
+  const [statusIntent, setStatusIntent] = useState<RoleStatus>()
   const trigger = useRef<HTMLButtonElement>(null)
   const createTrigger = useRef<HTMLButtonElement>(null)
   const session = useKeylo((state) => state.session)
@@ -39,6 +40,7 @@ export function RolesPage({ organizationId }: { organizationId: string }) {
   const writer = useBusinessWrite({ type: 'organization', organizationId }, 'roles', created)
   function edited(id?: string) {
     setEditing(false)
+    setStatusIntent(undefined)
     if (id) {
       setRoleId(id)
     }
@@ -100,16 +102,20 @@ export function RolesPage({ organizationId }: { organizationId: string }) {
         organizationId={organizationId}
         roleId={roleId}
         editing={editing}
+        statusIntent={statusIntent}
         editWriter={editWriter}
         onEdit={() => {
           editWriter.clear()
           setEditing(true)
         }}
         onCloseEdit={() => setEditing(false)}
+        onStatus={setStatusIntent}
+        onCloseStatus={() => setStatusIntent(undefined)}
         onEdited={edited}
         onRefreshList={() => void query.refetch()}
         onClose={() => {
           setEditing(false)
+          setStatusIntent(undefined)
           setRoleId(undefined)
           const button = trigger.current
           requestAnimationFrame(() => {

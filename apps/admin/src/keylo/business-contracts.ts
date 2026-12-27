@@ -170,6 +170,8 @@ const activity = z.strictObject({
     'member.roles.replace',
     'role.create',
     'role.replace',
+    'role.disable',
+    'role.enable',
     'invitation.create',
   ]),
   result: z.enum(['success', 'failed']),

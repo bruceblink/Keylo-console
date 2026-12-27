@@ -47,6 +47,8 @@ const actionModules = {
   'member.roles.replace': 'members',
   'role.create': 'members',
   'role.replace': 'members',
+  'role.disable': 'members',
+  'role.enable': 'members',
   'parameter.replace': 'parameters',
   'parameter.reset': 'parameters',
 } as const satisfies Record<string, DashboardModule>

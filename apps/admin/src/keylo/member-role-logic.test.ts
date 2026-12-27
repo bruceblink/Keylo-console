@@ -6,6 +6,7 @@ import { canToggleRole, rebaseRoleDraft, roleChanges, toggleRole } from './membe
 const role = (id: string, grantable = true, removable = true): Role => ({
   id,
   name: id,
+  status: 'active',
   permissions: [],
   grantable,
   removable,

@@ -6,6 +6,7 @@ const role = {
   id: 'role-1',
   name: 'organization_member',
   permissions: ['organization.members.read'],
+  status: 'active',
   grantable: false,
   removable: false,
   restriction_reason: 'permission_denied',

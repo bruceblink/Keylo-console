@@ -63,6 +63,8 @@ const actionLabels: Record<DashboardAction, () => string> = {
   'member.roles.replace': m.keylo_audit_action_roles,
   'role.create': m.keylo_audit_action_create_role,
   'role.replace': m.keylo_audit_action_edit_role,
+  'role.disable': m.keylo_audit_action_disable_role,
+  'role.enable': m.keylo_audit_action_enable_role,
   'parameter.replace': m.keylo_workbench_action_parameter_replace,
   'parameter.reset': m.keylo_workbench_action_parameter_reset,
 }

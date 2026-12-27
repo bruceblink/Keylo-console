@@ -8,7 +8,7 @@ import {
   strongEtag,
   writeHeaders,
 } from './business-client-support'
-import { roleSchema } from './contracts'
+import { roleSchema, roleStatusRequestSchema, type RoleStatus } from './contracts'
 import {
   createRoleSchema,
   roleEditContextSchema,
@@ -38,8 +38,11 @@ export abstract class RoleClient extends BusinessClient {
     requireValue(
       data.role.id === role &&
         data.role.owner_organization_id === org &&
-        data.role.grantable &&
-        data.role.removable &&
+        ((data.role.status === 'active' && data.role.grantable && data.role.removable) ||
+          (data.role.status === 'disabled' &&
+            !data.role.grantable &&
+            !data.role.removable &&
+            data.role.restriction_reason === 'role_disabled')) &&
         data.role.permissions.every((permission) =>
           data.delegable_permissions.some((item) => item === permission),
         ),
@@ -72,9 +75,37 @@ export abstract class RoleClient extends BusinessClient {
     requireValue(
       data.id === role &&
         data.owner_organization_id === org &&
+        data.status === 'active' &&
         data.name === body.name &&
         data.permissions.length === sorted.length &&
         [...data.permissions].sort().every((permission, index) => permission === sorted[index]),
+    )
+    return { data, etag: strongEtag(headers) }
+  }
+
+  async replaceOrganizationRoleStatus(
+    org: string,
+    role: string,
+    status: RoleStatus,
+    etag: string,
+    operationId: string,
+    proof?: string,
+  ) {
+    const body = inputValue(roleStatusRequestSchema, { status })
+    if (!etag) {
+      throw localError('invalid_etag')
+    }
+    const { data, headers } = await this.request(
+      `${rolePath(org, role)}/status`,
+      roleSchema,
+      'PUT',
+      body,
+      45000,
+      [200],
+      { headers: writeHeaders(operationId, proof, etag) },
+    )
+    requireValue(
+      data.id === role && data.owner_organization_id === org && data.status === body.status,
     )
     return { data, etag: strongEtag(headers) }
   }
@@ -117,6 +148,7 @@ export abstract class RoleClient extends BusinessClient {
     )
     requireValue(
       data.owner_organization_id === org &&
+        data.status === 'active' &&
         data.name === body.name &&
         data.permissions.length === sorted.length &&
         [...data.permissions].sort().every((permission, index) => permission === sorted[index]),

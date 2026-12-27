@@ -70,6 +70,10 @@ function actionLabel(action: string) {
       return m.keylo_audit_action_create_role()
     case 'role.replace':
       return m.keylo_audit_action_edit_role()
+    case 'role.disable':
+      return m.keylo_audit_action_disable_role()
+    case 'role.enable':
+      return m.keylo_audit_action_enable_role()
     case 'invitation.create':
       return m.keylo_audit_action_invite()
     case 'invitation.accept':

@@ -17,6 +17,7 @@ export const nextEtag = `"${'b'.repeat(64)}"`
 export const memberRole = {
   id: 'keylo-console-org-member',
   name: 'organization_member',
+  status: 'active',
   permissions: [],
   grantable: true,
   removable: true,
@@ -24,6 +25,7 @@ export const memberRole = {
 export const adminRole = {
   id: 'keylo-console-org-admin',
   name: 'organization_admin',
+  status: 'active',
   permissions: orgPermissions,
   grantable: true,
   removable: true,
