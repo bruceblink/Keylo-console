@@ -369,6 +369,20 @@ PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwr
 PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=contract --grep department --output "$test_output/department-contract"
 ```
 
+### 06.1 个人资料真实浏览器验收
+
+使用隔离数据库、受限运行角色和合成账号。测试在现有 5173 管理台修改管理员显示名称，
+检查刷新、切换组织和重新登录后仍显示该名称。普通成员读取自己的资料，不能查询管理员回执。
+最后恢复默认名称。测试检查 1647 和 320 像素布局并在后台保存截图。
+模拟请求测试覆盖冲突后重新读取、二次验证和结果未知时查询原回执。
+
+```bash
+export KEYLO_E2E_REAL=1
+unset KEYLO_E2E_AUDIT_READER KEYLO_E2E_LOGIN_READER KEYLO_E2E_DICTIONARY_HEALTH_READER KEYLO_E2E_MEMBER_HEALTH_READER
+PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=real --grep 'real personal profile' --output "$test_output/personal-profile"
+KEYLO_E2E_REAL=0 PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=contract --grep 'personal profile' --output "$test_output/personal-profile-contract"
+```
+
 真实测试不随默认命令执行。产品代理配置可用 `pnpm test:dev-config` 检查。当前验收使用已有的 5173 产品服务。不要将旧测试的 `E2E_BASE_URL` 指向产品管理台。
 
 首次运行或升级 Playwright 后，先安装匹配的 Chromium。Browser Mode 用于独立的组件测试。完整端到端命令还会运行旧 TypeScript 管理台回归，使用参考配置和 4173。需要当前单一产品服务时，运行上面的 `test:e2e:keylo`。

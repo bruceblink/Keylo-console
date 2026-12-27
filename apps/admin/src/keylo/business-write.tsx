@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button'
 import { m } from '@/paraglide/messages.js'
 import { useState } from 'react'
 
-import { type BusinessScope } from './business-access'
+import { type BusinessScope, type BusinessWriteScope } from './business-access'
 import {
   finishBusinessReceipt,
   protectedReceiptRead,
@@ -37,6 +37,7 @@ export type BusinessResource =
   | 'roles'
   | 'role-edit'
   | 'departments'
+  | 'profile'
 
 export function businessKey(scope: BusinessScope, resource: BusinessResource) {
   return [
@@ -48,11 +49,14 @@ export function businessKey(scope: BusinessScope, resource: BusinessResource) {
   ] as const
 }
 
-function refreshBusiness(scope: BusinessScope, resource: BusinessResource) {
+function refreshBusiness(scope: BusinessWriteScope, resource: BusinessResource) {
   return keyloQueries.invalidateQueries({
     predicate: ({ queryKey }) => {
       if (queryKey[0] !== 'keylo') {
         return false
+      }
+      if (scope.type === 'personal') {
+        return resource === 'profile' && queryKey[1] === 'profile' && queryKey[2] === scope.userId
       }
       if (
         resource === 'departments' &&
@@ -146,7 +150,7 @@ function pendingReceipt(id: string, result?: OperationRecovery): PendingReceipt 
 }
 
 function businessCompletion(
-  scope: BusinessScope,
+  scope: BusinessWriteScope,
   resource: BusinessResource,
   receiptId: string | undefined,
   setNotice: (notice?: Notice) => void,
@@ -236,7 +240,7 @@ function useReceiptQuery(
 
 /** 保留原操作 ID。结果不明时只查询回执，冲突后刷新记录并等待用户确认。 */
 export function useBusinessWrite(
-  scope: BusinessScope,
+  scope: BusinessWriteScope,
   resource: BusinessResource,
   onRecovered?: (resourceId: string) => void,
 ) {
@@ -402,10 +406,12 @@ export function BusinessWriteNotice({ writer }: { writer: ReturnType<typeof useB
   const compact = writer.resource === 'departments' && notice?.result.status === 'written'
   const session = useKeylo((state) => state.session)
   const auditAllowed =
-    writer.scope.type === 'platform'
-      ? session?.platform_permissions.includes('platform.audit.read')
-      : session?.active_organization_id === writer.scope.organizationId &&
-        session.permissions.includes('organization.audit.read')
+    writer.scope.type === 'personal'
+      ? false
+      : writer.scope.type === 'platform'
+        ? session?.platform_permissions.includes('platform.audit.read')
+        : session?.active_organization_id === writer.scope.organizationId &&
+          session.permissions.includes('organization.audit.read')
   const accountError =
     writer.resource === 'accounts' && feedback.error instanceof KeyloError
       ? feedback.error.code

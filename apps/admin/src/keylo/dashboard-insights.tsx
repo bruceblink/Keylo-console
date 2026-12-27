@@ -38,6 +38,7 @@ const moduleLabels: Record<DashboardModule, () => string> = {
 const actionLabels: Record<DashboardAction, () => string> = {
   'account.enable': m.keylo_account_action_enable,
   'account.disable': m.keylo_account_action_disable,
+  'account.profile.replace': m.keylo_profile_action,
   'approval.workflow.draft': m.keylo_insights_workflow_draft,
   'approval.workflow.publish': m.keylo_insights_workflow_publish,
   'approval.workflow.deactivate': m.keylo_insights_workflow_deactivate,

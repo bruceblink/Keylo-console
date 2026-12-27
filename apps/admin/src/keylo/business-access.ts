@@ -11,6 +11,7 @@ export type BusinessAccessRule =
   | { scope: 'organization'; permission: OrganizationPermission }
 
 export type BusinessScope = { type: 'platform' } | { type: 'organization'; organizationId: string }
+export type BusinessWriteScope = BusinessScope | { type: 'personal'; userId: string }
 
 export function resourcesEnabled(bootstrap?: Bootstrap) {
   return Boolean(

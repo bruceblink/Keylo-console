@@ -157,6 +157,7 @@ const activity = z.strictObject({
   action: z.enum([
     'account.enable',
     'account.disable',
+    'account.profile.replace',
     'dictionary.create',
     'dictionary.replace',
     'parameter.replace',
@@ -219,7 +220,11 @@ export const workbenchSchema = z
       value.announcements.length <= value.announcement_limit &&
       (value.show_activity || value.recent_activity.length === 0) &&
       value.recent_activity.every((item) => {
-        const accountAction = item.action === 'account.enable' || item.action === 'account.disable'
+        const accountAction = [
+          'account.enable',
+          'account.disable',
+          'account.profile.replace',
+        ].includes(item.action)
         return (
           accountAction === (item.target_type === 'account') &&
           (!accountAction || value.scope === 'platform')

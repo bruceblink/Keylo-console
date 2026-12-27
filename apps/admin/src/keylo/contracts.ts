@@ -54,7 +54,7 @@ export const bootstrapSchema = z.strictObject({
   csrf_token: text,
 })
 export const sessionSchema = z.object({
-  user: organization,
+  user: organization.extend({ display_name: text.optional() }),
   organizations: z.array(organization),
   active_organization_id: text.optional(),
   permissions: z.array(organizationPermissionSchema),

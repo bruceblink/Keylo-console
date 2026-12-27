@@ -22,6 +22,7 @@ export type DashboardModule = z.infer<typeof moduleSchema>
 const actionModules = {
   'account.enable': 'accounts',
   'account.disable': 'accounts',
+  'account.profile.replace': 'accounts',
   'approval.workflow.draft': 'approval_workflows',
   'approval.workflow.publish': 'approval_workflows',
   'approval.workflow.deactivate': 'approval_workflows',
@@ -61,6 +62,7 @@ export type DashboardAction = keyof typeof actionModules
 const platformActions = new Set<DashboardAction>([
   'account.enable',
   'account.disable',
+  'account.profile.replace',
   'dictionary.create',
   'dictionary.replace',
   'parameter.replace',

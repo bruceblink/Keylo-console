@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { type PlatformPermission, type Session } from './contracts'
 import { ErrorNotice, useFeedback, useFieldFocus } from './feedback'
 import { PageHeader, permissionLabel } from './org-ui'
+import { PersonalProfileCard } from './personal-profile'
 import { logoutSession, refreshSession, selectOrganization } from './session-actions'
 import { useKeylo } from './store'
 import { usePageTitle } from './title'
@@ -67,21 +68,29 @@ function AccountOrganization({
   setSelected,
   disabled,
   submit,
+  showSubject,
 }: {
   session: Session
   selected: string
   setSelected: (value: string) => void
   disabled: boolean
   submit: () => void
+  showSubject: boolean
 }) {
   const active = session.organizations.some((org) => org.id === session.active_organization_id)
   return (
-    <section className="bg-card text-card-foreground grid content-start gap-3 rounded-xl border p-4">
-      <h2 className="text-sm font-semibold">{m.keylo_subject()}</h2>
-      <p className="min-w-0 text-sm wrap-anywhere">{session.user.name}</p>
+    <section className="bg-card text-card-foreground grid min-w-0 content-start gap-3 rounded-xl border p-4">
+      <h2 className="text-sm font-semibold">
+        {showSubject ? m.keylo_subject() : m.keylo_account_organization_selection()}
+      </h2>
+      {showSubject && (
+        <p className="min-w-0 text-sm wrap-anywhere">
+          {session.user.display_name ?? session.user.name}
+        </p>
+      )}
       <form
         method="post"
-        className="grid gap-3"
+        className="grid min-w-0 gap-3"
         onSubmit={(event) => {
           event.preventDefault()
           submit()
@@ -120,7 +129,8 @@ function AccountOrganization({
 }
 
 function AccountContent({ account }: { account: boolean }) {
-  const { session, logoutUncertain, organizationUncertain, transitioning } = useKeylo()
+  const { session, scopeVersion, logoutUncertain, organizationUncertain, transitioning } =
+    useKeylo()
   const [selected, setSelected] = useState(session?.active_organization_id ?? '')
   const [notice, setNotice] = useState('')
   const feedback = useFeedback()
@@ -187,6 +197,13 @@ function AccountContent({ account }: { account: boolean }) {
         </p>
       )}
       {!account && <WorkbenchPanel />}
+      {account && (
+        <PersonalProfileCard
+          key={`${session.user.id}:${scopeVersion}`}
+          userId={session.user.id}
+          locked={locked}
+        />
+      )}
       <div className="grid min-w-0 items-start gap-3 @3xl/content:grid-cols-2">
         {transitioning ? (
           <p role="status">{m.keylo_session_transition()}</p>
@@ -197,6 +214,7 @@ function AccountContent({ account }: { account: boolean }) {
             setSelected={setSelected}
             disabled={feedback.busy || locked || Boolean(feedback.seconds)}
             submit={switchOrg}
+            showSubject={!account}
           />
         )}
         <AccountPermissions session={session} locked={locked} />

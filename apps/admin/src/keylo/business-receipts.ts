@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-import { type BusinessScope } from './business-access'
+import { type BusinessWriteScope } from './business-access'
 import { type BusinessResource } from './business-write'
 import { KeyloError } from './client'
 import { type Session } from './contracts'
@@ -42,11 +42,16 @@ export function receiptOwner(session?: Session) {
 
 export function receiptKey(
   session: Session | undefined,
-  scope: BusinessScope,
+  scope: BusinessWriteScope,
   resource: BusinessResource,
 ) {
   if (!session) {
     return undefined
+  }
+  if (scope.type === 'personal') {
+    return resource === 'profile' && scope.userId === session.user.id
+      ? JSON.stringify(['profile', scope.userId])
+      : undefined
   }
   const prefix = scope.type === 'platform' ? 'platform' : 'organization'
   const permissions = scope.type === 'platform' ? session.platform_permissions : session.permissions

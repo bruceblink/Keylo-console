@@ -22,6 +22,8 @@ export class ContractServer {
   selected: string | undefined = first.id
   calls: string[] = []
   unexpected: string[] = []
+  displayName: string | null = null
+  profileVersion = 1
   private handlers = new Map<string, Handler>()
 
   override(method: string, path: string, handler: Handler) {
@@ -32,7 +34,11 @@ export class ContractServer {
     const permissions: string[] = this.selected === first.id ? [permission] : []
     const platformPermissions: string[] = []
     return {
-      user: { id: 'user-one', name: 'Test administrator' },
+      user: {
+        id: 'user-one',
+        name: 'Test administrator',
+        ...(this.displayName === null ? {} : { display_name: this.displayName }),
+      },
       organizations: [first, second],
       active_organization_id: this.selected,
       permissions,
@@ -110,6 +116,9 @@ export class ContractServer {
         return this.signedIn
           ? { status: 200, json: this.session() }
           : failure(401, 'unauthenticated')
+      case 'GET /api/v1/account/profile':
+      case 'PUT /api/v1/account/profile':
+        return this.profileReply(request)
       case 'POST /api/v1/session':
         this.signedIn = true
         return { status: 200, json: this.session() }
@@ -127,6 +136,37 @@ export class ContractServer {
       default:
         this.unexpected.push(key)
         return failure(404, 'not_found')
+    }
+  }
+
+  private profileReply(request: Request): Reply {
+    if (!this.signedIn) {
+      return failure(401, 'unauthenticated')
+    }
+    const tag = () => `"${this.profileVersion.toString(16).padStart(64, '0')}"`
+    if (request.method() === 'PUT') {
+      if (request.headers()['if-match'] !== tag()) {
+        return failure(412, 'version_conflict')
+      }
+      const { display_name } = request.postDataJSON() as { display_name: string | null }
+      if (display_name !== this.displayName) {
+        this.displayName = display_name
+        this.profileVersion++
+      }
+      return { status: 200, json: { user_id: 'user-one' }, headers: { ETag: tag() } }
+    }
+    return {
+      status: 200,
+      headers: { ETag: tag(), 'Cache-Control': 'no-store' },
+      json: {
+        user_id: 'user-one',
+        username: 'Test administrator',
+        display_name: this.displayName,
+        email_verified: true,
+        totp_enabled: false,
+        passkey_enabled: false,
+        created_at: '2026-12-27T00:00:00Z',
+      },
     }
   }
 }

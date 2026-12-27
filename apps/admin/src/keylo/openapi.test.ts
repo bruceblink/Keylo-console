@@ -19,6 +19,8 @@ describe.skipIf(!specification)('配对 Keylo 会话 OpenAPI', () => {
       'getBootstrap',
       'install',
       'getSession',
+      'getMyProfile',
+      'replaceMyProfile',
       'login',
       'logout',
       'verifyLogin',

@@ -261,7 +261,7 @@ function ConsoleNavigation({ siteName, current }: { siteName: string; current: s
         </SidebarContent>
         {session && (
           <NavigationAccount
-            name={session.user.name}
+            name={session.user.display_name ?? session.user.name}
             active={current === '/setup/account'}
             iconOnly={iconOnly}
             closeNavigation={() => setOpenMobile(false)}
@@ -324,8 +324,11 @@ function ConsoleHeader({ current }: { current: string }) {
           </span>
           <div className="grid min-w-0 leading-tight">
             {session && (
-              <span className="truncate text-xs font-medium" title={session.user.name}>
-                {session.user.name}
+              <span
+                className="truncate text-xs font-medium"
+                title={session.user.display_name ?? session.user.name}
+              >
+                {session.user.display_name ?? session.user.name}
               </span>
             )}
             <span className="text-muted-foreground truncate text-xs" title={active?.name}>
