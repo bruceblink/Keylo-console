@@ -1,4 +1,7 @@
 {
+  "keylo_source_links": "Source and license",
+  "keylo_source_code": "Source code",
+  "keylo_source_license": "License",
   "keylo_inbox_title": "Inbox",
   "keylo_inbox_description": "View platform and organization messages sent to your account.",
   "keylo_inbox_unread_count": "Unread messages",

@@ -17,6 +17,7 @@ import {
 } from './feedback'
 import { navigate, PageLink } from './navigation'
 import { safeReturn } from './recovery'
+import { ConsoleSourceLinks } from './source-links'
 import { useKeylo } from './store'
 import { usePageTitle } from './title'
 
@@ -252,6 +253,7 @@ export function SignInPage({
           {m.keylo_accept_title()}
         </PageLink>
       )}
+      <ConsoleSourceLinks className="mt-2" />
     </div>
   )
 }

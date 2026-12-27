@@ -6,6 +6,8 @@
 
 Keylo Console 是 [Keylo](https://github.com/bruceblink/Keylo) 的现代化 Web 管理平台。提供统一管理界面、多语言和主题支持，直接连接 Keylo 的业务服务。两个项目独立维护、按版本配对交付。
 
+首个预发布版本为 [v0.1.0-rc.1](https://github.com/bruceblink/Keylo-console/releases/tag/v0.1.0-rc.1)，配对 [Keylo v3.0.0-rc.3](https://github.com/bruceblink/Keylo/releases/tag/v3.0.0-rc.3)。版本与接口摘要见[更新记录](CHANGELOG.md)。
+
 ## 功能特性
 
 - 安装与会话管理、组织与成员、角色与权限、邀请和审计。
@@ -29,11 +31,11 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-访问 `http://localhost:5173`。使用 `pnpm build` 构建静态资源至 `apps/admin/dist`。正式部署须由同一 HTTPS 来源提供静态资源和 Keylo API。见[同源部署](docs/deployment.md)。
+访问 `http://localhost:5173`。使用 `pnpm build` 构建静态资源至 `apps/admin/dist`。发布包下载、校验、同源部署和回退见[部署指南](docs/deployment.md)。只将 `dist/` 作为静态站点目录，使用同一 HTTPS 来源提供 Keylo API。
 
 ## 文档
 
-[Keylo 开发计划](https://github.com/bruceblink/Keylo/blob/main/docs/plans/01-keylo-development-plan.md) · [品牌规范](docs/brand-spec.md) · [本机开发](docs/local-development.md) · [测试指南](docs/testing.md) · [Keylo OpenAPI](https://github.com/bruceblink/Keylo/blob/main/docs/design/keylo.openapi.json)
+[Keylo 开发计划](https://github.com/bruceblink/Keylo/blob/main/docs/plans/01-keylo-development-plan.md) · [品牌规范](docs/brand-spec.md) · [本机开发](docs/local-development.md) · [测试指南](docs/testing.md) · [配对 Keylo OpenAPI](https://github.com/bruceblink/Keylo/blob/66e77fe0154491b4ad26531148802084aa0b62f9/docs/design/keylo.openapi.json)
 
 ## 开源协议
 

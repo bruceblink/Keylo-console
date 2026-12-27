@@ -42,6 +42,7 @@ import {
 } from './console-routes'
 import { consolePageTitle, ConsoleTabs } from './console-tabs'
 import { PageLink, useLocation } from './navigation'
+import { ConsoleSourceLinks } from './source-links'
 import { useKeylo } from './store'
 
 const groups = [
@@ -385,6 +386,9 @@ export function ConsoleLayout({ children }: { children: ReactNode }) {
               {children}
             </div>
           </main>
+          <footer className="px-4 pb-3">
+            <ConsoleSourceLinks className="justify-end" />
+          </footer>
         </div>
       </SidebarProvider>
     </TooltipProvider>

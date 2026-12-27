@@ -1,4 +1,7 @@
 {
+  "keylo_source_links": "源码与许可",
+  "keylo_source_code": "源代码",
+  "keylo_source_license": "许可证",
   "keylo_inbox_title": "消息中心",
   "keylo_inbox_description": "查看发给当前账号的平台和组织消息。",
   "keylo_inbox_unread_count": "未读消息",

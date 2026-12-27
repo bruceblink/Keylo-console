@@ -13,6 +13,7 @@ import './platform-account-status-contract-cases'
 import './platform-dashboard-contract-cases'
 import './org-contract-extra-cases'
 import './shell-contract-cases'
+import './source-links-cases'
 import './login-loading-cases'
 
 import { expect, test as base, type Page } from '@playwright/test'

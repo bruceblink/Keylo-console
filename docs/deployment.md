@@ -1,5 +1,31 @@
 # Keylo Console 同源部署
 
+## 下载与校验
+
+首个预发布版本为 [v0.1.0-rc.1](https://github.com/bruceblink/Keylo-console/releases/tag/v0.1.0-rc.1)，配对 Keylo v3.0.0-rc.3。下载静态包、对应源码包和校验清单。
+
+```bash
+version=v0.1.0-rc.1
+mkdir "keylo-console-$version"
+gh release download "$version" --repo bruceblink/Keylo-console \
+  --pattern "keylo-console-0.1.0-rc.1-dist.tar.gz" \
+  --pattern "keylo-console-0.1.0-rc.1-source.tar.gz" \
+  --pattern SHA256SUMS --dir "keylo-console-$version"
+cd "keylo-console-$version"
+sha256sum -c SHA256SUMS
+tar -tzf keylo-console-0.1.0-rc.1-dist.tar.gz
+```
+
+macOS 可用 `shasum -a 256 -c SHA256SUMS`。校验失败时停止部署，重新从指定版本下载并核对。校验清单用于检查下载内容的一致性。核对发布仓库和版本链接后再使用制品。
+
+静态包包含 `dist/`、`release.json`、更新记录和许可文件。源码包包含该版本的仓库源码。部署前核对 `release.json` 中的版本、提交和 Keylo 配对信息。保留源码包，并通过可访问的版本下载地址向网络使用者提供对应源码。许可要求见[开源许可与分发要求](licensing.md)。
+
+## 安装与回退
+
+将静态包解压到独立的版本目录。例如，将 `dist/` 解压到 `/srv/keylo-console/releases/0.1.0-rc.1/`，并将 `current` 指向该版本目录。仅将 `current/dist/` 设为站点根目录。不要公开版本目录、`release.json`、源码归档或许可文件所在的目录。
+
+部署前保留当前版本及其配对信息。核对 Keylo 版本、HTTPS 来源和代理配置后，切换 `current` 并检查登录、组织切换和 API 请求。回退时将 `current` 指回先前验证过的版本，恢复其配对的 Keylo 版本和代理配置。数据库迁移与后端恢复须按 Keylo 的升级和备份说明单独处理，不能仅靠切换静态资源回退数据库。
+
 独立部署 Keylo Rust 服务和 Console 静态资源。浏览器通过同一个 HTTPS 来源访问两者。
 将 Keylo 的公开 issuer 配置为该来源。Console 的 `pnpm build` 输出到 `apps/admin/dist`。
 反向代理应保留请求方法、路径、查询、请求体、Cookie、`Accept`、`Set-Cookie` 和 `Location`。
@@ -22,7 +48,7 @@ OIDC 发现、JWKS、令牌等标准接口也须按实际对外协议配置转�
 以下 Nginx 片段展示路径分流。替换 upstream 和静态目录，并在现有 HTTPS 服务中配置证书。
 
 ```nginx
-root /srv/keylo-console;
+root /srv/keylo-console/current/dist;
 add_header Referrer-Policy "no-referrer" always;
 add_header X-Frame-Options "DENY" always;
 add_header Content-Security-Policy "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" always;
