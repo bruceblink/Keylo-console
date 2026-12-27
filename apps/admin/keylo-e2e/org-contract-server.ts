@@ -48,7 +48,7 @@ function paginate<T>(items: T[], url: URL) {
 }
 
 // 按接口时间边界生成连续空桶，供工作台模拟请求使用。
-function dashboardMetrics(url: URL) {
+function dashboardMetrics(url: URL, scope: 'organization' | 'platform') {
   const ranges = { '7d': [7, 1], '30d': [30, 1], '13w': [13, 7] } as const
   const values = url.searchParams.getAll('range')
   const range = values[0] ?? '30d'
@@ -68,8 +68,8 @@ function dashboardMetrics(url: URL) {
   return {
     status: 200,
     json: {
-      scope: 'organization',
-      organization_id: 'org-first',
+      scope,
+      ...(scope === 'organization' ? { organization_id: 'org-first' } : {}),
       range,
       status: 'available',
       basis: 'recorded_audit_events',
@@ -94,6 +94,8 @@ type Write = { path: string; key: string; match?: string; proof?: string; body: 
 // 仅模拟组织接口。写入记录保留在测试内，用于核对复验和回执的请求约定。
 export class OrgContractServer extends ContractServer {
   permissions = [...orgPermissions]
+  platformPermissions: string[] = []
+  revokePlatformDashboard = false
   modules = ['organization-management']
   writes: Write[] = []
   reads: string[] = []
@@ -118,7 +120,7 @@ export class OrgContractServer extends ContractServer {
     return {
       ...session,
       permissions: this.selected === 'org-first' ? this.permissions : [],
-      platform_permissions: [],
+      platform_permissions: this.platformPermissions,
       csrf_token: `csrf-${this.selected}`,
     }
   }
@@ -194,6 +196,26 @@ export class OrgContractServer extends ContractServer {
     const reply = this.operationReply(path)
     if (reply) {
       return reply
+    }
+    if (path === '/platform/dashboard/metrics') {
+      this.reads.push(`${path}${url.search}`)
+      if (!this.signedIn) {
+        return failure(401, 'unauthenticated')
+      }
+      if (
+        !this.modules.includes('resources') ||
+        !this.modules.includes('organization-management')
+      ) {
+        return failure(404, 'not_found')
+      }
+      if (!this.platformPermissions.includes('platform.audit.read')) {
+        return failure(403, 'permission_denied')
+      }
+      if (this.revokePlatformDashboard) {
+        this.platformPermissions = []
+        return failure(403, 'permission_denied')
+      }
+      return dashboardMetrics(url, 'platform')
     }
     if (!path.startsWith('/organizations/')) {
       return super.defaultReply(key, request)
@@ -306,7 +328,7 @@ export class OrgContractServer extends ContractServer {
   private organizationRead(key: string, path: string, url: URL): Reply {
     this.reads.push(`${path}${url.search}`)
     if (path === `${orgPath}/dashboard/metrics`) {
-      return dashboardMetrics(url)
+      return dashboardMetrics(url, 'organization')
     }
     if (path === `${orgPath}/workbench`) {
       return {

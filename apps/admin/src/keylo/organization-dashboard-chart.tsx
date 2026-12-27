@@ -2,7 +2,7 @@ import { ChartContainer, type ChartConfig } from '@/components/ui/chart'
 import { m } from '@/paraglide/messages.js'
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts'
 
-import { type DashboardMetrics } from './dashboard-contracts'
+import { type DashboardMetrics, type PlatformDashboardMetrics } from './dashboard-contracts'
 
 const config = {
   success: { label: m.keylo_dashboard_success(), color: 'var(--chart-1)' },
@@ -10,8 +10,12 @@ const config = {
   denied: { label: m.keylo_dashboard_denied(), color: 'var(--chart-3)' },
 } satisfies ChartConfig
 
-/** 绘制已授权组织的审计桶数据。数据表由外层组件提供。 */
-export function OrganizationDashboardChart({ data }: { data: DashboardMetrics }) {
+/** 绘制已授权平台或组织的审计分桶数据。数据表由外层组件提供。 */
+export function OrganizationDashboardChart({
+  data,
+}: {
+  data: DashboardMetrics | PlatformDashboardMetrics
+}) {
   const points = data.buckets.map((bucket) => ({
     start: bucket.start,
     success: bucket.current.success,
@@ -46,14 +50,16 @@ export function OrganizationDashboardChart({ data }: { data: DashboardMetrics })
             dot={false}
             isAnimationActive={false}
           />
-          <Line
-            dataKey="denied"
-            stroke="var(--chart-3)"
-            strokeWidth={2}
-            strokeDasharray="2 4"
-            dot={false}
-            isAnimationActive={false}
-          />
+          {data.scope === 'organization' && (
+            <Line
+              dataKey="denied"
+              stroke="var(--chart-3)"
+              strokeWidth={2}
+              strokeDasharray="2 4"
+              dot={false}
+              isAnimationActive={false}
+            />
+          )}
         </LineChart>
       </ChartContainer>
     </div>

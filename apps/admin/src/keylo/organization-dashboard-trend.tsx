@@ -2,7 +2,7 @@ import { Card } from '@/components/ui/card'
 import { m } from '@/paraglide/messages.js'
 import { lazy, Suspense } from 'react'
 
-import { type DashboardMetrics } from './dashboard-contracts'
+import { type DashboardMetrics, type PlatformDashboardMetrics } from './dashboard-contracts'
 import { utcLabel } from './dashboard-format'
 
 const Chart = lazy(() =>
@@ -12,7 +12,11 @@ const Chart = lazy(() =>
 )
 
 /** 数据表在图表代码加载期间仍可使用。 */
-export function OrganizationDashboardTrend({ data }: { data: DashboardMetrics }) {
+export function OrganizationDashboardTrend({
+  data,
+}: {
+  data: DashboardMetrics | PlatformDashboardMetrics
+}) {
   return (
     <Card className="min-w-0 gap-3 p-4">
       <h3 className="font-semibold">{m.keylo_dashboard_trend()}</h3>
@@ -28,13 +32,15 @@ export function OrganizationDashboardTrend({ data }: { data: DashboardMetrics })
           />
           {m.keylo_dashboard_failed()}
         </span>
-        <span className="flex items-center gap-2">
-          <span
-            aria-hidden="true"
-            className="w-5 border-t-2 border-dotted border-[var(--chart-3)]"
-          />
-          {m.keylo_dashboard_denied()}
-        </span>
+        {data.scope === 'organization' && (
+          <span className="flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className="w-5 border-t-2 border-dotted border-[var(--chart-3)]"
+            />
+            {m.keylo_dashboard_denied()}
+          </span>
+        )}
       </div>
       <Suspense fallback={<p role="status">{m.keylo_loading()}</p>}>
         <Chart data={data} />
@@ -56,12 +62,16 @@ export function OrganizationDashboardTrend({ data }: { data: DashboardMetrics })
                 <th scope="col" className="p-2">
                   {m.keylo_dashboard_failed()}
                 </th>
-                <th scope="col" className="p-2">
-                  {m.keylo_dashboard_denied()}
-                </th>
-                <th scope="col" className="p-2">
-                  {m.keylo_dashboard_system()}
-                </th>
+                {data.scope === 'organization' && (
+                  <>
+                    <th scope="col" className="p-2">
+                      {m.keylo_dashboard_denied()}
+                    </th>
+                    <th scope="col" className="p-2">
+                      {m.keylo_dashboard_system()}
+                    </th>
+                  </>
+                )}
               </tr>
             </thead>
             <tbody>
@@ -72,8 +82,12 @@ export function OrganizationDashboardTrend({ data }: { data: DashboardMetrics })
                   </th>
                   <td className="p-2">{bucket.current.success}</td>
                   <td className="p-2">{bucket.current.failed}</td>
-                  <td className="p-2">{bucket.current.denied}</td>
-                  <td className="p-2">{bucket.current.system}</td>
+                  {data.scope === 'organization' && (
+                    <>
+                      <td className="p-2">{bucket.current.denied}</td>
+                      <td className="p-2">{bucket.current.system}</td>
+                    </>
+                  )}
                 </tr>
               ))}
             </tbody>

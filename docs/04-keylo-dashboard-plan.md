@@ -59,4 +59,20 @@ Keylo 配对提交为 [925b348d21fc59388a7842471ca14cb9eb860c72](https://github.
 
 隔离库中使用非属主运行角色执行一次 `EXPLAIN ANALYZE`。13 周本期与上期合计 182 天，库内只有 2 条合成记录。计划为 Aggregate → Sort → Index Scan，使用 `idx_console_org_audit_request`，查询执行 0.220 ms。该结果仅记录小样本查询计划。
 
-本次验收覆盖组织审计汇总。长组织名称、专门构造的空状态与历史覆盖缺失场景仍需单独验证。平台统计、登录统计、任务健康及完整 D1 后续指标仍待实施。当前候选的全量 CI 和生产环境尚未验收。
+该组织候选的验收覆盖组织审计汇总。长组织名称、专门构造的空状态与历史覆盖缺失场景仍需单独验证。该候选尚未实施平台统计、登录统计、任务健康及完整 D1 后续指标。该候选的全量 CI 和生产环境在本机验收时尚未确认。
+
+### D1 平台审计看板本机验收
+
+Keylo 配对提交为 [5aaf0daf49b060c47e8e8688dd5bacc69c5a544f](https://github.com/bruceblink/Keylo/commit/5aaf0daf49b060c47e8e8688dd5bacc69c5a544f)。[Keylo PR #103](https://github.com/bruceblink/Keylo/pull/103) 的两项工作流均通过。OpenAPI 版本为 `1.8.0`，包含 70 个已实现操作，文件 SHA-256 为 `73239a38ec96c57b5c8a727fe3a221e2194e8a83f182234f331f20075b4cd6ec`。
+
+Console 本次增量基于已验收的组织看板 [PR #10](https://github.com/bruceblink/keylo-console/pull/10) 提交 `0ea1330c224f7e6c47633a988aa90531e2aaa9d7`。平台审计范围独立切换，切换时保留本次选择的周期。工作台其它数据继续使用当前组织。平台看板展示已记录的管理操作总量、成功数和失败数，并说明历史覆盖范围未知。平台权限单独检查，缓存按范围隔离。撤销权限后清除旧数据，收到 403 后不重复请求平台统计。
+
+本机使用 macOS ARM64、Rust 1.100.1 和 Docker PostgreSQL 17.12。数据库通过 `127.0.0.1:55432` 访问，运行角色不是数据库属主，也没有 `BYPASSRLS`。Vite 的 5173 端口连接 Keylo 的 2345 端口。验收结束后核对临时数据库和角色均已清理，查询结果为 `0|0`。
+
+Playwright 1.66.1 运行真实有界面 Chromium。安装会话 1/1、平台真实空态及两种范围真实写入和无权访问 2/2、原组织回归 1/1 均通过。定向模拟测试 8/8 通过，包含 403 后不重复请求平台统计的检查。
+
+使用固定后端 OpenAPI 执行 `pnpm test --maxWorkers=4`，1,994 项通过、77 项跳过、0 项失败。235 个测试文件通过、13 个跳过。执行 `PLAYWRIGHT_CHANNEL=chromium pnpm --filter @likanug-console/admin test:e2e:keylo --workers=2`，75/75 通过。静态检查和生产构建通过，静态检查保留已有告警。
+
+平台查询的 `EXPLAIN ANALYZE` 覆盖 13 周本期和上期，共 182 天。数据库仅有 1 条合成记录，计划使用 `idx_console_platform_audit_page` 的 Index Scan，执行时间为 0.107 ms。该结果仅用于核验小样本查询计划。
+
+当前候选的正式 CI、合并及生产环境尚未验收。D1 后续统计、D2 登录统计、D3 任务健康和 D4 健康诊断仍待完成。
