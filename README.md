@@ -6,23 +6,13 @@
 
 Keylo Console 是 [Keylo](https://github.com/bruceblink/Keylo) 的现代化 Web 管理平台。提供统一管理界面、多语言和主题支持，直接连接 Keylo 的业务服务。两个项目独立维护、按版本配对交付。
 
-## 界面截图
-
-当前产品前端实际浏览器渲染（合成演示数据）。
-
-![登录界面](docs/assets/screenshots/sign-in.png)
-
-![管理概览](docs/assets/screenshots/overview.png)
-
-![组织成员](docs/assets/screenshots/organization-members.png)
-
 ## 功能特性
 
 - 安装与会话管理、组织与成员、角色与权限、邀请和审计。
 - 工作台、字典、参数、公告、文件、导入导出任务及审批。
 - 按当前组织及用户权限呈现界面和操作。
 
-具体可用范围见[项目文档](docs/01-keylo-console-plan.md)。旧 TypeScript 服务与其余参考管理功能不属于当前产品交付范围。
+具体开发范围见 [Keylo 开发计划](https://github.com/bruceblink/Keylo/blob/main/docs/plans/01-keylo-development-plan.md)。旧 TypeScript 服务与其余参考管理功能不属于当前产品交付范围。
 
 ## 技术栈
 
@@ -43,7 +33,7 @@ pnpm dev
 
 ## 文档
 
-[项目文档](docs/01-keylo-console-plan.md) · [产品设计](docs/02-keylo-console-product-design.md) · [测试指南](docs/testing.md) · [Keylo OpenAPI](https://github.com/bruceblink/Keylo/blob/main/docs/design/keylo.openapi.json)
+[Keylo 开发计划](https://github.com/bruceblink/Keylo/blob/main/docs/plans/01-keylo-development-plan.md) · [品牌规范](docs/brand-spec.md) · [本机开发](docs/local-development.md) · [测试指南](docs/testing.md) · [Keylo OpenAPI](https://github.com/bruceblink/Keylo/blob/main/docs/design/keylo.openapi.json)
 
 ## 开源协议
 

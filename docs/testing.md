@@ -37,6 +37,8 @@ pnpm verify --changed
 
 ### 修改数据库
 
+Keylo 负责产品数据库迁移。按 Keylo 的迁移和部署说明在隔离测试库运行迁移，使用受限运行角色核对数据范围和授权。以下命令用于保留的参考服务。
+
 CI 运行 `pnpm --filter @likanug-console/db db:check-migrations`，用 Drizzle Kit 的 `generate` 只读预演比对 Schema 与迁移快照，只有 `no_changes` 通过。它不连接目标库，也不能判断手写 SQL 是否已在生产执行。若有差异，运行 `pnpm --filter @likanug-console/db db:generate` 并审查 SQL 和快照，再用 `pnpm --filter @likanug-console/db db:check-ddl` 检查 DDL。
 
 运行 `pnpm test libs/db/src`。每个派生工程都保留 [db.test.ts](../libs/db/src/db.test.ts)，用 PGlite 执行本项目的真实迁移文件，验证表和字段注释、时间精度、重复写入种子数据的结果，以及非特权账号下的租户隔离。涉及多连接或行锁时，还要[使用真实 PostgreSQL](#可选的真实服务)。
@@ -68,11 +70,13 @@ DATABASE_MIGRATE_URL="${LIKANUG_CONSOLE_TEST_POSTGRES_URL:?请先指定独立测
 
 - **审批执行器**同时需要 `LIKANUG_CONSOLE_TEST_APPROVAL_DATABASE_URL` 和 `LIKANUG_CONSOLE_TEST_APPROVAL_HATCHET_TOKEN`。准备独立测试库，并确认本机能连接令牌指向的 Hatchet 实例。
 
-## 生产组合与恢复演练
+## 参考服务的生产组合与恢复演练
+
+本节仅用于维护保留的 TypeScript 参考服务。当前 Keylo 产品通过 Rust 服务与 Console 静态资源交付。
 
 在可销毁的隔离环境运行下列命令。状态、对象和部署脚本会建立临时 Docker 项目，真实业务验收会执行迁移、创建用户、签发会话和写入文件。请预留磁盘和 inode，切勿指向开发库或线上端点。
 
-- 双后端行为测试需要 `LIKANUG_CONSOLE_TEST_POSTGRES_URL`、`LIKANUG_CONSOLE_TEST_REDIS_URL` 和 `LIKANUG_CONSOLE_AI_TEST_REDIS_URL`。按上文迁移后，执行 `pnpm test apps/api/src/infra/state.integration.test.ts apps/api/src/infra/captcha.layer.test.ts apps/api/src/infra/ai-quota.test.ts`。两个实例分别建连接，检查一次核销、限流、广播和租约。
+- 双后端行为测试需要 `LIKANUG_CONSOLE_TEST_POSTGRES_URL`、`LIKANUG_CONSOLE_TEST_REDIS_URL` 和 `LIKANUG_CONSOLE_AI_TEST_REDIS_URL`。按上文迁移后，执行 `pnpm test apps/api/src/infra/state.integration.test.ts apps/api/src/infra/captcha.layer.test.ts apps/api/src/infra/ai-quota.test.ts`。两个实例分别建连接，检查一次核销、限流、广播和任务领取锁。
 - 会话始终使用 PostgreSQL 主库。保留上述通用测试变量，另将 `LIKANUG_CONSOLE_AUTH_TEST_POSTGRES_URL` 指向单独迁移的认证测试库，`LIKANUG_CONSOLE_AUTH_TEST_REDIS_URL` 指向独立的 Valkey 逻辑库。执行 `pnpm test apps/api/src/infra/session-store.test.ts apps/api/src/infra/auth-rate-limit.test.ts apps/api/src/http/plugins/auth.plugin.test.ts`，验证会话撤销、设备绑定、TOTP 轮换、跨实例限流，以及两种共享状态下登录和续期与撤销的竞争。
 - [会话和 SSE 压测](../apps/api/src/http/plugins/session-load.test.ts)仅手动执行。在 `127.0.0.1` 准备启用 `pg_stat_statements`、已迁移且未运行种子的独立空库 `vl_session_bench`，用 `LIKANUG_CONSOLE_TEST_POSTGRES_URL` 指定该库。执行 `LIKANUG_CONSOLE_SESSION_BENCH=postgres pnpm test apps/api/src/http/plugins/session-load.test.ts`。改测 `redis` 时还需用 `LIKANUG_CONSOLE_AUTH_TEST_REDIS_URL` 指定本机独立的非零空逻辑库。用例创建 400 个合成账号，验证 500 和 2,000 条本地长连接的首轮复核。目标不满足条件时跳过，须核对实际执行结果。
 - 执行 `pnpm state:check --seconds 60 --concurrency 16 --users 200` 注入数据库停机并核对恢复。用 `pnpm state:transfer:check` 验证冻结后的双向切换。运维工具的授权边界见[部署手册](../scripts/deploy/README.md)。
@@ -90,7 +94,7 @@ node scripts/deploy/verify.mjs --state postgres --storage versitygw --browser --
 
 ## CI 分片与耗时控制
 
-PR 的前端 Browser Mode / E2E 与后端单测分支独立并行，根单测使用两个独立 Runner 分片，每片保留真实数据库、状态后端及运行依赖。完整 suite 的文件覆盖必须一致；仅首片执行不需重复的全局检查。保留汇总 `check` 门禁并拒绝任何必要检查失败或取消。仅隔离修改浏览器/E2E 测试源码时采用严格范围快路径，未知或产品代码变更保持完整验证。实际证据和范围见 [CI 耗时审计](acceptance/ci-performance-plan.md)。
+PR 的前端 Browser Mode / E2E 与后端单测分支独立并行，根单测使用两个独立 Runner 分片，每片保留真实数据库、状态后端及运行依赖。完整 suite 的文件覆盖必须一致；仅首片执行不需重复的全局检查。保留汇总 `check` 门禁并拒绝任何必要检查失败或取消。仅隔离修改浏览器/E2E 测试源码时采用严格范围快路径，未知或产品代码变更保持完整验证。实际证据和范围见 [CI 耗时审计](https://github.com/bruceblink/keylo-console/blob/8794ef3e2873efac833ef36a92db7ba4a639fe8f/docs/acceptance/ci-performance-plan.md)。
 
 ## Browser Mode 行为与布局回归
 
@@ -109,7 +113,7 @@ pnpm --filter @likanug-console/admin test:e2e:keylo
 先运行安装测试，再运行 Keylo 的准备测试，最后运行多组织测试。
 
 ```bash
-pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=real --grep 'real installation and session'
+KEYLO_E2E_REAL=1 pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=real --grep 'real installation and session'
 ```
 
 在 Keylo 仓库根目录运行
@@ -121,7 +125,7 @@ cargo test --test real_keylo_console_browser_fixture prepare_keylo_console_brows
 回到 Console 仓库根目录，设置当前验证码后运行
 
 ```bash
-pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=real --grep 'real multi-organization verification'
+KEYLO_E2E_REAL=1 pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=real --grep 'real multi-organization verification'
 ```
 
 真实测试不随默认命令执行。产品代理配置可用 `pnpm test:dev-config` 检查。当前验收使用已有的 5173 产品服务。不要将旧测试的 `E2E_BASE_URL` 指向产品管理台。

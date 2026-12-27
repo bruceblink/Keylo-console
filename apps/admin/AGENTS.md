@@ -9,7 +9,7 @@
   - 性能优化交给编译器：**不要再为性能手写** `useMemo` / `useCallback`；仅在确有跨组件引用稳定性需求（如传给编译范围外的第三方库、或作为外部订阅的依赖项）时才保留，并写明中文原因。
   - 需要让编译器跳过某个函数时，在该函数体首行加 `'use no memo'` 指令并写明中文原因，不要靠改构建配置绕过。
   - 组件必须保持纯函数语义：render 期禁止改 ref / 改 props / 写外部可变状态，否则编译器会静默 bail out（该组件退出优化，但不会报错）。
-- **严禁引入 Effect / Axios / Radix UI**。按[统一产品实施计划](../../docs/01-keylo-console-plan.md)通过统一 Keylo HTTP 客户端和会话入口访问 `/api/v1`。页面和组件禁止手写 `fetch`。S3 预签名上传保留直传方式。
+- **严禁引入 Effect / Axios / Radix UI**。按 [Keylo 开发计划](https://github.com/bruceblink/Keylo/blob/main/docs/plans/01-keylo-development-plan.md)通过统一 Keylo HTTP 客户端和会话入口访问 `/api/v1`。页面和组件禁止手写 `fetch`。S3 预签名上传保留直传方式。
 - **强类型权限**：写操作按钮和敏感区域使用 `<Can permission="..." />`。入参必须符合按 Keylo 统一接口定义维护的权限类型，禁止传入任意字符串。服务端必须检查每次请求的主体、组织和权限。
 - **错误与表单回填**：表单提交与异步操作失败统一处理。将后端 `issues` 回填到 `TanStack Form` 字段。按 `code` 展示可执行的处理方式，在提示中提供复制 `request_id` 的入口。
 - **界面与美学骨架**：

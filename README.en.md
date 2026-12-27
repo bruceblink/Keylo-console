@@ -6,23 +6,13 @@
 
 Keylo Console is a modern web administration platform for [Keylo](https://github.com/bruceblink/Keylo). It provides a unified interface, localization, and themes, connecting directly to Keylo business services. The projects are maintained independently and delivered as a versioned pair.
 
-## Screenshots
-
-Actual product UI rendered in a browser with synthetic demonstration data.
-
-![Sign-in](docs/assets/screenshots/sign-in.png)
-
-![Management overview](docs/assets/screenshots/overview.png)
-
-![Organization members](docs/assets/screenshots/organization-members.png)
-
 ## Features
 
 - Installation and sessions, organizations and members, roles and permissions, invitations, and audit.
 - Workbench, dictionaries, settings, announcements, files, import/export jobs, and approvals.
 - Interfaces and actions based on the current organization and user permissions.
 
-See the [project documentation](docs/01-keylo-console-plan.md) for the available scope. The legacy TypeScript service and remaining reference features are outside the current product delivery scope.
+See the [Keylo development plan](https://github.com/bruceblink/Keylo/blob/main/docs/plans/01-keylo-development-plan.md) for the current scope. The legacy TypeScript service and remaining reference features are outside the current product delivery scope.
 
 ## Technology stack
 
@@ -43,7 +33,7 @@ Open `http://localhost:5173`. Run `pnpm build` to build static assets in `apps/a
 
 ## Documentation
 
-[Project documentation](docs/01-keylo-console-plan.md) · [Product design](docs/02-keylo-console-product-design.md) · [Testing](docs/testing.md) · [Keylo OpenAPI](https://github.com/bruceblink/Keylo/blob/main/docs/design/keylo.openapi.json)
+[Keylo development plan](https://github.com/bruceblink/Keylo/blob/main/docs/plans/01-keylo-development-plan.md) · [Brand guidelines](docs/brand-spec.md) · [Local development](docs/local-development.md) · [Testing](docs/testing.md) · [Keylo OpenAPI](https://github.com/bruceblink/Keylo/blob/main/docs/design/keylo.openapi.json)
 
 ## License
 

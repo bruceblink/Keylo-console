@@ -1,6 +1,6 @@
 # Keylo Console 开发约定
 
-仓库使用 TypeScript 和 pnpm 开发 React 管理台。Keylo 提供 Rust 业务服务和 PostgreSQL 数据访问。统一实施顺序见[统一产品实施计划](docs/01-keylo-console-plan.md)。工具版本见[版本基线](docs/versions.md)。
+仓库使用 TypeScript 和 pnpm 开发 React 管理台。Keylo 提供 Rust 业务服务和 PostgreSQL 数据访问。统一实施顺序见 [Keylo 开发计划](https://github.com/bruceblink/Keylo/blob/main/docs/plans/01-keylo-development-plan.md)。工具版本见[版本基线](docs/versions.md)。
 
 ## 核心工程约定
 
@@ -15,7 +15,7 @@
 
 ## 模块边界
 
-以下命令用于维护当前工程。新业务按[统一产品实施计划](docs/01-keylo-console-plan.md)和 Keylo 的接口定义开发。
+以下命令用于维护当前工程。新业务按 [Keylo 开发计划](https://github.com/bruceblink/Keylo/blob/main/docs/plans/01-keylo-development-plan.md)和 Keylo 的接口定义开发。
 
 - 用 `pnpm run context` 列出领域，`pnpm run context users --json` 查看切片、页面、权限、测试和相关 Skill。
   新增、扩展或排障见[开发流程](docs/ai-workflow.md#按任务选择入口)，业务概念见[领域词汇](docs/glossary.md)。
