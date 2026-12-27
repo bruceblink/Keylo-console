@@ -107,3 +107,18 @@ await test('legacy deployment probes use the database and roles created by init.
   const verify = await read('../deploy/verify.mjs')
   assert.match(verify, new RegExp(`'psql',\\s*'-U',\\s*'postgres',\\s*'-d',\\s*'${database}'`))
 })
+
+await test('admin image includes the product Vite proxy configuration dependency', async () => {
+  const [config, dockerfile] = await Promise.all([
+    readFile(new URL('../../apps/admin/vite.config.ts', import.meta.url), 'utf8'),
+    readFile(new URL('../../apps/admin/Dockerfile', import.meta.url), 'utf8'),
+  ])
+  const dependency = '../../scripts/dev/keylo-proxy.ts'
+  assert.ok(config.includes(`from '${dependency}'`))
+  const build = dockerfile.indexOf('RUN pnpm --filter @likanug-console/admin build')
+  assert.ok(build > 0)
+  assert.match(
+    dockerfile.slice(0, build),
+    /^COPY scripts\/dev\/keylo-proxy\.ts scripts\/dev\/keylo-proxy\.ts$/m,
+  )
+})
