@@ -21,6 +21,7 @@ const organizationPermissionSchema = z.enum([
   'organization.approvals.manage',
   'organization.approvals.review',
   'organization.audit.read',
+  'organization.dictionary_job_statistics.read',
   'organization.dictionaries.export',
   'organization.dictionaries.import',
   'organization.dictionaries.read',

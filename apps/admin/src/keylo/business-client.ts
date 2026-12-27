@@ -1,9 +1,14 @@
 import { type z } from 'zod'
 
 import {
+  checkParameterValue,
+  dictionaryPath,
+  inputValue,
   localError,
   organizationPath,
+  parameterPath,
   queryString,
+  requireValue,
   segment,
   strongEtag,
   writeHeaders,
@@ -13,11 +18,9 @@ import {
   announcementSchema,
   announcementStatusUpdateSchema,
   announcementWriteSchema,
-  dictionaryCodeSchema,
   dictionaryPageSchema,
   dictionarySchema,
   organizationParameterUpdateSchema,
-  parameterKeySchema,
   parameterPageSchema,
   parameterSchema,
   platformAuditPageSchema,
@@ -39,6 +42,7 @@ import {
   platformDashboardMetricsSchema,
   type DashboardRange,
 } from './dashboard-contracts'
+import { dashboardDictionaryJobHealthSchema } from './dashboard-dictionary-health-contracts'
 import {
   dashboardInsightsSchema,
   platformDashboardInsightsSchema,
@@ -48,43 +52,6 @@ import {
   platformDashboardLoginStatisticsSchema,
 } from './dashboard-login-contracts'
 import { Phase05Client } from './phase05-client'
-
-function requireValue(condition: boolean): asserts condition {
-  if (!condition) {
-    throw localError('invalid_response')
-  }
-}
-
-function inputValue<T>(schema: z.ZodType<T>, value: T): T {
-  const parsed = schema.safeParse(value)
-  if (!parsed.success) {
-    throw localError('invalid_input')
-  }
-  return parsed.data
-}
-
-function dictionaryPath(code: string) {
-  return segment(inputValue(dictionaryCodeSchema, code))
-}
-
-function parameterPath(key: string) {
-  return segment(inputValue(parameterKeySchema, key))
-}
-
-function checkParameterValue(key: string, value: unknown) {
-  if (value === null) {
-    return
-  }
-  const valid =
-    key === 'workbench.welcome_message'
-      ? typeof value === 'string'
-      : key === 'workbench.announcement_limit'
-        ? typeof value === 'number'
-        : key === 'workbench.show_activity' && typeof value === 'boolean'
-  if (!valid) {
-    throw localError('invalid_input')
-  }
-}
 
 /** 产品业务接口共享会话传输，资源路径和响应范围按各操作核验。 */
 export abstract class BusinessClient extends Phase05Client {
@@ -133,6 +100,21 @@ export abstract class BusinessClient extends Phase05Client {
       signal,
     )
     requireValue(data.range === selected)
+    return data
+  }
+
+  async getOrganizationDashboardDictionaryJobHealth(
+    org: string,
+    range: DashboardRange,
+    signal?: AbortSignal,
+  ) {
+    const selected = inputValue(dashboardRangeSchema, range)
+    const data = await this.read(
+      `${organizationPath(org)}/dashboard/dictionary-job-health?range=${selected}`,
+      dashboardDictionaryJobHealthSchema,
+      signal,
+    )
+    requireValue(data.organization_id === org && data.range === selected)
     return data
   }
 

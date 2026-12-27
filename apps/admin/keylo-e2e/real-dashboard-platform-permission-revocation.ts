@@ -176,7 +176,7 @@ test('real dashboard platform permission revocation', async ({ browser, baseURL 
     await businessStep(page, '打开组织看板并切换平台', async () => {
       await loadDashboard(page, org)
       await platformDashboard(page, org, () =>
-        page.getByRole('group', { name: '审计范围' }).getByRole('button', { name: '平台' }).click(),
+        page.getByRole('group', { name: '看板范围' }).getByRole('button', { name: '平台' }).click(),
       )
     })
     try {
@@ -198,7 +198,7 @@ test('real dashboard platform permission revocation', async ({ browser, baseURL 
         await loadDashboard(page, org)
         await platformDashboard(page, org, () =>
           page
-            .getByRole('group', { name: '审计范围' })
+            .getByRole('group', { name: '看板范围' })
             .getByRole('button', { name: '平台' })
             .click(),
         )

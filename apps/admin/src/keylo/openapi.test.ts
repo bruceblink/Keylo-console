@@ -90,6 +90,7 @@ describe.skipIf(!specification)('配对 Keylo 会话 OpenAPI', () => {
       'getPlatformDashboardInsights',
       'getOrganizationDashboardLoginStatistics',
       'getPlatformDashboardLoginStatistics',
+      'getOrganizationDashboardDictionaryJobHealth',
     ]
     expect(spec()['x-implemented-operations']).toHaveLength(expected.length)
     expect(new Set(spec()['x-implemented-operations'])).toEqual(new Set(expected))
@@ -194,6 +195,7 @@ describe.skipIf(!specification)('组织接口约定', () => {
       getMemberRoles: 'organization.members.roles.read',
       replaceMemberRoles: 'organization.members.roles.write',
       listOrganizationAuditEvents: 'organization.audit.read',
+      getOrganizationDashboardDictionaryJobHealth: 'organization.dictionary_job_statistics.read',
     }
     for (const [id, permission] of Object.entries(permissions)) {
       const { operation } = located(id)

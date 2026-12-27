@@ -12,6 +12,7 @@ import {
   type DashboardRange,
   type PlatformDashboardMetrics,
 } from './dashboard-contracts'
+import { DashboardDictionaryJobHealth } from './dashboard-dictionary-job-health'
 import { utcLabel } from './dashboard-format'
 import { DashboardInsightsPanel } from './dashboard-insights'
 import { DashboardLoginStatistics } from './dashboard-login-statistics'
@@ -153,6 +154,11 @@ function DashboardQuery({ scope, version }: { scope: BusinessScope; version: num
     scope.type === 'organization'
       ? session?.permissions.includes('organization.login_statistics.read')
       : session?.platform_permissions.includes('platform.login_statistics.read')
+  const dictionaryJobOrganization =
+    scope.type === 'organization' &&
+    session?.permissions.includes('organization.dictionary_job_statistics.read')
+      ? scope.organizationId
+      : undefined
   return (
     <section className="grid min-w-0 gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -161,9 +167,11 @@ function DashboardQuery({ scope, version }: { scope: BusinessScope; version: num
             ? scope.type === 'organization'
               ? m.keylo_dashboard_title()
               : m.keylo_dashboard_platform_title()
-            : scope.type === 'organization'
-              ? m.keylo_dashboard_login_organization_title()
-              : m.keylo_dashboard_login_platform_title()}
+            : loginAllowed
+              ? scope.type === 'organization'
+                ? m.keylo_dashboard_login_organization_title()
+                : m.keylo_dashboard_login_platform_title()
+              : m.keylo_dashboard_dictionary_job_health_title()}
         </h3>
         <div role="group" aria-label={m.keylo_dashboard_range()} className="flex flex-wrap gap-1">
           {ranges.map((item) => (
@@ -187,6 +195,14 @@ function DashboardQuery({ scope, version }: { scope: BusinessScope; version: num
         </>
       )}
       {loginAllowed && <DashboardLoginStatistics scope={scope} range={range} version={version} />}
+      {dictionaryJobOrganization && (
+        <DashboardDictionaryJobHealth
+          organizationId={dictionaryJobOrganization}
+          range={range}
+          version={version}
+          showTitle={Boolean(auditAllowed || loginAllowed)}
+        />
+      )}
     </section>
   )
 }
@@ -265,7 +281,8 @@ export function AuditDashboard() {
     session.organizations.some((item) => item.id === org) &&
     ((session.permissions.includes('organization.audit.read') &&
       !deniedPaths.includes(dashboardPath)) ||
-      session.permissions.includes('organization.login_statistics.read'))
+      session.permissions.includes('organization.login_statistics.read') ||
+      session.permissions.includes('organization.dictionary_job_statistics.read'))
       ? { type: 'organization' as const, organizationId: org }
       : undefined
   const platformAllowed =

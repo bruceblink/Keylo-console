@@ -6,6 +6,7 @@ import './real-business-dashboard'
 import './real-business-platform-dashboard'
 import './real-business-dashboard-insights'
 import './real-business-login-statistics'
+import './real-business-dictionary-job-health'
 import './real-dashboard-permission-revocation'
 import './real-dashboard-platform-permission-revocation'
 

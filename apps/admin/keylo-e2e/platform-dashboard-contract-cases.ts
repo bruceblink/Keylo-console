@@ -74,7 +74,7 @@ test('dashboard trend summary identifies the first tied peak in both scopes and 
     '本期单个时间段最多记录 2 次管理操作，首次出现在 2026-12-22 12:00:00 至 2026-12-23 12:00:00 UTC。'
   await expect(page.getByText(peak, { exact: true })).toBeVisible()
   const platform = page
-    .getByRole('group', { name: '审计范围' })
+    .getByRole('group', { name: '看板范围' })
     .getByRole('button', { name: '平台' })
   await platform.focus()
   await platform.press('Enter')
@@ -94,7 +94,7 @@ test('dashboard trend summary identifies the first tied peak in both scopes and 
     ),
   ).toBeVisible()
   const englishPlatform = page
-    .getByRole('group', { name: 'Audit scope' })
+    .getByRole('group', { name: 'Dashboard scope' })
     .getByRole('button', { name: 'Platform' })
   await englishPlatform.focus()
   await englishPlatform.press('Enter')
@@ -124,7 +124,7 @@ test('dashboard scope switches independently of the organization workbench', asy
   await orgLogin(page)
   await page.goto('/setup/admin')
   await expect(page.getByRole('heading', { name: '组织审计看板' })).toBeVisible()
-  const scope = page.getByRole('group', { name: '审计范围' })
+  const scope = page.getByRole('group', { name: '看板范围' })
   await expect(scope.getByRole('button', { name: '组织' })).toHaveAttribute('aria-pressed', 'true')
   await scope.getByRole('button', { name: '平台' }).click()
   await expect(page.getByRole('heading', { name: '平台审计看板' })).toBeVisible()
@@ -147,7 +147,7 @@ test('platform audit permission alone opens platform dashboard', async ({ page, 
   expect(orgApi.reads.some((path) => path.startsWith('/organizations/org-first/dashboard/'))).toBe(
     false,
   )
-  await expect(page.getByRole('group', { name: '审计范围' })).toHaveCount(0)
+  await expect(page.getByRole('group', { name: '看板范围' })).toHaveCount(0)
 })
 
 test('revoked platform dashboard permission returns to organization without another request', async ({
@@ -160,10 +160,10 @@ test('revoked platform dashboard permission returns to organization without anot
   await orgLogin(page)
   const sessionReads = () => orgApi.calls.filter((call) => call === 'GET /api/v1/session').length
   const before = sessionReads()
-  await page.getByRole('group', { name: '审计范围' }).getByRole('button', { name: '平台' }).click()
+  await page.getByRole('group', { name: '看板范围' }).getByRole('button', { name: '平台' }).click()
   await expect.poll(sessionReads).toBeGreaterThan(before)
   await expect(page.getByRole('heading', { name: '组织审计看板' })).toBeVisible()
-  await expect(page.getByRole('group', { name: '审计范围' })).toHaveCount(0)
+  await expect(page.getByRole('group', { name: '看板范围' })).toHaveCount(0)
   await page.getByRole('button', { name: '7 天', exact: true }).click()
   await expect
     .poll(() => orgApi.reads.includes('/organizations/org-first/dashboard/metrics?range=7d'))
@@ -225,7 +225,7 @@ test('switching scope discards a pending organization dashboard response', async
   )
   await page.goto('/setup/admin')
   await pending
-  await page.getByRole('group', { name: '审计范围' }).getByRole('button', { name: '平台' }).click()
+  await page.getByRole('group', { name: '看板范围' }).getByRole('button', { name: '平台' }).click()
   await expect(page.getByRole('heading', { name: '平台审计看板' })).toBeVisible()
   await expect(page.getByText('管理操作', { exact: true })).toBeVisible()
   release()
@@ -283,7 +283,7 @@ test('audit insights follow scope and period and show localized recorded activit
   await expect
     .poll(() => orgApi.reads.includes('/organizations/org-first/dashboard/insights?range=7d'))
     .toBe(true)
-  await page.getByRole('group', { name: '审计范围' }).getByRole('button', { name: '平台' }).click()
+  await page.getByRole('group', { name: '看板范围' }).getByRole('button', { name: '平台' }).click()
   await expect(page.getByRole('link', { name: '查看审计记录' })).toHaveAttribute(
     'href',
     '/platform/audit',
@@ -318,7 +318,7 @@ test('module links require access to the matching scoped page', async ({ page, o
   const ranking = page.getByRole('heading', { name: '热门模块 Top 5' }).locator('..')
   await expect(ranking.getByText('字典', { exact: true })).toBeVisible()
   await expect(ranking.getByRole('link', { name: '字典' })).toHaveCount(0)
-  await page.getByRole('group', { name: '审计范围' }).getByRole('button', { name: '平台' }).click()
+  await page.getByRole('group', { name: '看板范围' }).getByRole('button', { name: '平台' }).click()
   await expect(ranking.getByRole('link', { name: '字典' })).toHaveAttribute(
     'href',
     '/platform/dictionaries',
@@ -391,7 +391,7 @@ test('late organization insights cannot replace platform activity', async ({ pag
   )
   await page.goto('/setup/admin')
   await pending
-  await page.getByRole('group', { name: '审计范围' }).getByRole('button', { name: '平台' }).click()
+  await page.getByRole('group', { name: '看板范围' }).getByRole('button', { name: '平台' }).click()
   await expect(page.getByRole('link', { name: '查看审计记录' })).toHaveAttribute(
     'href',
     '/platform/audit',
@@ -429,7 +429,7 @@ for (const scope of ['organization', 'platform'] as const) {
       }
     })
     await orgLogin(page)
-    const scopeGroup = page.getByRole('group', { name: '审计范围' })
+    const scopeGroup = page.getByRole('group', { name: '看板范围' })
     const selectScope = async (name: string) => {
       await scopeGroup.getByRole('button', { name, exact: true }).click()
     }

@@ -25,7 +25,26 @@ pnpm verify --changed
 
 运行 `pnpm test apps/admin/src/keylo/openapi.test.ts`，用本地 Keylo 规格中的操作和示例检查真实客户端。测试核对接口路径、请求内容、写操作的浏览器来源约定、防伪请求头、响应状态和解析结果。测试还模拟会话变更后的防伪令牌轮换。测试不访问网络或数据库。
 
-默认读取同级 `Keylo/docs/design/keylo.openapi.json`。也可在当前终端设置 `KEYLO_OPENAPI_FILE` 指向配对版本的本地文件。同级文件不存在且未设置变量时，测试标记为跳过。 GitHub Actions 在适用单测的两个分片中先下载工作流固定的 Keylo 提交规格，校验 SHA-256 后设置该变量；获取或摘要检查失败时验收失败。变更配对版本时同步更新工作流中的提交和摘要。显式路径错误或规格格式错误时，测试失败。记录验收结果时须确认用例实际执行。
+默认读取同级 `Keylo/docs/design/keylo.openapi.json`。也可设置 `KEYLO_OPENAPI_FILE` 指向配对版本的本地文件。同级文件不存在且未设置变量时，测试标记为跳过。GitHub Actions 在适用单测的两个分片中下载工作流固定的 Keylo 提交规格，校验 SHA-256 后设置该变量。获取或摘要检查失败时验收失败。显式路径错误或规格格式错误时，测试失败。记录验收结果时须确认用例实际执行。
+
+`info.version` 是 Keylo 产品接口版本，当前为 `1.10.0`。顶层 `openapi` 为 OpenAPI 规范版本，当前为 `3.1.0`。本阶段新增操作时保持产品接口版本固定，同步操作列表、路径和权限断言。配对测试必须读取包含这些操作的规格。
+
+后端完成验收并推送后，选择已验收的 Keylo 提交。从该提交读取规格原始字节，计算 SHA-256。将提交和摘要同时写入 `.github/workflows/ci.yml` 的 `PAIRED_BACKEND_COMMIT` 和 `PAIRED_SPEC_SHA256`。在 Console 仓库根目录可按以下方式核对已推送的 `main` 并运行配对测试。
+
+```bash
+git -C ../Keylo fetch origin main
+(
+  set -e
+  backend_commit=$(git -C ../Keylo rev-parse origin/main)
+  spec_file=$(mktemp)
+  trap 'rm -f "$spec_file"' EXIT
+  git -C ../Keylo show "$backend_commit:docs/design/keylo.openapi.json" > "$spec_file"
+  shasum -a 256 "$spec_file"
+  KEYLO_OPENAPI_FILE="$spec_file" pnpm test apps/admin/src/keylo/openapi.test.ts apps/admin/src/keylo/dashboard-dictionary-health.test.ts
+)
+```
+
+若验收提交不是 `origin/main`，将 `backend_commit` 设为实际验收提交。记录完整提交标识和命令输出的摘要。核对测试确实执行后，再同步配对配置。
 
 ### 提交前检查
 
@@ -127,6 +146,35 @@ cargo test --test real_keylo_console_browser_fixture prepare_keylo_console_brows
 ```bash
 KEYLO_E2E_REAL=1 pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=real --grep 'real multi-organization verification'
 ```
+
+### 字典任务健康真实浏览器验收
+
+使用本机 PostgreSQL 17 的专用空库。`TEST_DATABASE_URL` 必须连接 `127.0.0.1:55432`，库名为 `keylo04_` 加 32 位小写十六进制字符。地址不能带查询参数或片段。Keylo 服务必须使用同一隔离库和受限运行角色。先执行 Keylo 迁移并授予运行角色所需权限，步骤见 [Keylo 部署说明](https://github.com/bruceblink/Keylo/blob/main/docs/operations/DEPLOYMENT.md)。复用 5173 管理台，代理连接本机 2345 的 Keylo 服务。首次安装前 `/healthz` 应返回 200，`/readyz` 可以返回 `setup_incomplete`。
+
+在当前终端安全设置 `KEYLO_E2E_INSTALLATION_CREDENTIAL`、`KEYLO_E2E_ORGANIZATION`、`KEYLO_E2E_USERNAME`、`KEYLO_E2E_PASSWORD`。安装凭据须与服务的 `KEYLO_INSTALLATION_CREDENTIAL` 或其文件配置一致。管理员用户名使用 `keylo-e2e-` 加 32 位小写十六进制字符。准备测试身份还需要 `KEYLO_E2E_PLATFORM_USERNAME`、`KEYLO_E2E_PLATFORM_PASSWORD`、`KEYLO_E2E_MEMBER_USERNAME`、`KEYLO_E2E_MEMBER_PASSWORD`、`KEYLO_E2E_MFA_USERNAME`、`KEYLO_E2E_MFA_PASSWORD` 和有效的 Base32 `KEYLO_E2E_TOTP_SEED`。三个用户名分别以 `platform-`、`member-`、`mfa-` 开头，后接 32 位小写十六进制字符。`MFA_SECRET_KEY` 须与服务配置一致。迁移身份通过 `TEST_DATABASE_URL` 连接该库，供测试准备身份和数据。凭据只放在受保护的进程环境中。
+
+在 Console 仓库根目录运行首次安装。`--output` 指向本轮独立临时目录，避免覆盖其他测试输出。
+
+```bash
+test_output=$(mktemp -d)
+export KEYLO_E2E_REAL=1
+export KEYLO_E2E_DICTIONARY_HEALTH_READER=1
+PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=real --grep 'real installation and session' --output "$test_output/install"
+```
+
+安装成功后，在 Keylo 仓库根目录运行准备测试。它检查已安装管理员和隔离库，创建合成身份，向成员角色授予字典任务健康读取权限，并写入测试任务状态。`KEYLO_E2E_DICTIONARY_HEALTH_READER=1` 必须在准备和浏览器测试时保持设置。不要同时启用 `KEYLO_E2E_AUDIT_READER` 或 `KEYLO_E2E_LOGIN_READER`。
+
+```bash
+cargo test --locked --test real_keylo_console_business_fixture prepare_keylo_console_business_fixture -- --ignored --exact
+```
+
+回到 Console 仓库根目录，在同一终端运行真实页面测试。
+
+```bash
+PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=real --grep 'real dictionary job health' --output "$test_output/d3"
+```
+
+核对测试实际执行，覆盖任务数据、周期、键盘操作、撤权清屏和恢复。准备失败时使用新的空库重新安装。测试结束后仅清理本轮创建的隔离库、角色和临时输出目录，保留已有服务及数据。
 
 真实测试不随默认命令执行。产品代理配置可用 `pnpm test:dev-config` 检查。当前验收使用已有的 5173 产品服务。不要将旧测试的 `E2E_BASE_URL` 指向产品管理台。
 
