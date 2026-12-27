@@ -66,6 +66,8 @@ function actionLabel(action: string) {
       return m.keylo_account_action_disable()
     case 'member.roles.replace':
       return m.keylo_audit_action_roles()
+    case 'role.create':
+      return m.keylo_audit_action_create_role()
     case 'invitation.create':
       return m.keylo_audit_action_invite()
     case 'invitation.accept':

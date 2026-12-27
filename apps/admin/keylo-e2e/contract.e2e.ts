@@ -1,6 +1,7 @@
 import './org-contract-cases'
 import './member-detail-contract-cases'
 import './role-detail-contract-cases'
+import './role-create-contract-cases'
 import './platform-accounts-contract-cases'
 import './platform-account-status-contract-cases'
 import './platform-dashboard-contract-cases'

@@ -297,6 +297,23 @@ unset KEYLO_E2E_AUDIT_READER KEYLO_E2E_LOGIN_READER KEYLO_E2E_DICTIONARY_HEALTH_
 PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=real --headed --grep 'real owned organization role' --output "$test_output/owned-role"
 ```
 
+### 06.1 组织角色创建真实浏览器验收
+
+使用上节的隔离数据库、受限运行角色和合成管理员、普通成员账号。准备测试数据时保持
+`KEYLO_E2E_MEMBER_HEALTH_READER=1`，无需预先创建自定义角色。用例创建唯一名称的角色，
+核对角色权限、归属、创建审计和空的关联成员列表。随后授予并撤销角色，使用普通成员
+原会话检查参数接口依次返回 403、200、403。测试结束时核对并恢复原成员绑定。
+自定义角色及审计保留在本轮隔离库，清理由隔离环境脚本执行。测试保存桌面和 320 像素截图。
+
+```bash
+export KEYLO_E2E_REAL=1
+export KEYLO_E2E_MEMBER_HEALTH_READER=1
+unset KEYLO_E2E_AUDIT_READER KEYLO_E2E_LOGIN_READER KEYLO_E2E_DICTIONARY_HEALTH_READER
+PLAYWRIGHT_CHANNEL=chromium pnpm --dir apps/admin exec playwright test -c playwright.keylo.config.ts --project=real --headed --grep 'real organization role creation' --output "$test_output/role-create"
+```
+
+模拟请求用例同时检查名称冲突、权限限制、键盘焦点和结果未知时只查询原操作回执。
+
 真实测试不随默认命令执行。产品代理配置可用 `pnpm test:dev-config` 检查。当前验收使用已有的 5173 产品服务。不要将旧测试的 `E2E_BASE_URL` 指向产品管理台。
 
 首次运行或升级 Playwright 后，先安装匹配的 Chromium。Browser Mode 用于独立的组件测试。完整端到端命令还会运行旧 TypeScript 管理台回归，使用参考配置和 4173。需要当前单一产品服务时，运行上面的 `test:e2e:keylo`。

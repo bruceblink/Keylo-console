@@ -1,35 +1,40 @@
 import { Button } from '@/components/ui/button'
 import { m } from '@/paraglide/messages.js'
 import { useQuery } from '@tanstack/react-query'
-import { RefreshCw } from 'lucide-react'
 import { useRef, useState } from 'react'
 
+import { BusinessWriteNotice, useBusinessWrite } from './business-write'
 import { keyloClient } from './client'
 import { ErrorNotice, useRetrySeconds } from './feedback'
-import {
-  ListBody,
-  ListCell,
-  ListHead,
-  ListHeader,
-  ListPanel,
-  ListPanelFooter,
-  ListPanelToolbar,
-  ListRow,
-  ListTable,
-} from './list-panel'
+import { ListPanel, ListPanelFooter } from './list-panel'
 import { organizationKey, readOrganization } from './member-queries'
 import { useOrgAccess } from './org-access'
-import { PageHeader, Pagination } from './org-ui'
+import { Pagination } from './org-ui'
+import { RoleCreateDialog } from './role-create-dialog'
 import { RoleDetailDrawer } from './role-detail'
-import { RoleOrigin, roleName, RolePermissions, RoleRestriction } from './role-display'
+import { RolePageHeader } from './role-page-header'
+import { RolesList } from './roles-list'
+import { useKeylo } from './store'
 import { usePageTitle } from './title'
 
 export function RolesPage({ organizationId }: { organizationId: string }) {
   usePageTitle(m.keylo_roles_page())
   const [page, setPage] = useState(1)
   const [roleId, setRoleId] = useState<string>()
+  const [creating, setCreating] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
+  const createTrigger = useRef<HTMLButtonElement>(null)
+  const session = useKeylo((state) => state.session)
+  const organizationName =
+    session?.organizations.find((org) => org.id === organizationId)?.name ?? organizationId
   const { can, handleError } = useOrgAccess()
+  const mayCreate = can('organization.roles.read') && can('organization.roles.create')
+  function created(id: string) {
+    setCreating(false)
+    setRoleId(id)
+    trigger.current = createTrigger.current
+  }
+  const writer = useBusinessWrite({ type: 'organization', organizationId }, 'roles', created)
   const query = useQuery({
     queryKey: [...organizationKey(organizationId), 'roles', 'page', page],
     queryFn: ({ signal }) =>
@@ -45,23 +50,18 @@ export function RolesPage({ organizationId }: { organizationId: string }) {
   return (
     <div className="min-w-0 md:flex md:flex-1 md:flex-col">
       <ListPanel fill>
-        <ListPanelToolbar>
-          <PageHeader
-            compact
-            title={m.keylo_roles_page()}
-            description={m.keylo_roles_description()}
-            actions={
-              <Button
-                variant="outline"
-                disabled={query.isFetching || Boolean(seconds)}
-                onClick={() => void query.refetch()}
-              >
-                <RefreshCw aria-hidden="true" />
-                {m.keylo_data_refresh()}
-              </Button>
-            }
-          />
-        </ListPanelToolbar>
+        <RolePageHeader
+          refreshing={query.isFetching || Boolean(seconds)}
+          mayCreate={mayCreate}
+          createBlocked={writer.blocked}
+          createTrigger={createTrigger}
+          onRefresh={() => void query.refetch()}
+          onCreate={() => {
+            writer.clear()
+            setCreating(true)
+          }}
+        />
+        {!creating && <BusinessWriteNotice writer={writer} />}
         {query.isPending && <p role="status">{m.keylo_loading()}</p>}
         {query.error && (
           <div className="grid justify-items-start gap-3">
@@ -75,44 +75,16 @@ export function RolesPage({ organizationId }: { organizationId: string }) {
             </Button>
           </div>
         )}
-        {query.data &&
-          (query.data.items.length ? (
-            <>
-              <ListTable label={m.keylo_roles_page()}>
-                <ListHeader>
-                  <ListRow>
-                    <ListHead className="min-w-32">{m.keylo_role_name()}</ListHead>
-                    <ListHead className="min-w-44">{m.keylo_role_permissions()}</ListHead>
-                  </ListRow>
-                </ListHeader>
-                <ListBody>
-                  {query.data.items.map((role) => (
-                    <ListRow key={role.id}>
-                      <ListCell className="min-w-32 font-medium wrap-anywhere whitespace-normal">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          className="text-primary h-auto max-w-full justify-start px-0 text-start wrap-anywhere whitespace-normal hover:underline"
-                          aria-label={m.keylo_role_view_detail({ name: roleName(role) })}
-                          onClick={(event) => {
-                            trigger.current = event.currentTarget
-                            setRoleId(role.id)
-                          }}
-                        >
-                          {roleName(role)}
-                        </Button>
-                        <div>
-                          <RoleOrigin role={role} />
-                        </div>
-                        <RoleRestriction role={role} />
-                      </ListCell>
-                      <ListCell className="whitespace-normal">
-                        <RolePermissions role={role} />
-                      </ListCell>
-                    </ListRow>
-                  ))}
-                </ListBody>
-              </ListTable>
+        {query.data && can('organization.roles.read') && (
+          <>
+            <RolesList
+              roles={query.data.items}
+              onOpen={(role, button) => {
+                trigger.current = button
+                setRoleId(role.id)
+              }}
+            />
+            {query.data.items.length > 0 && (
               <ListPanelFooter>
                 <Pagination
                   pagination={query.data.pagination}
@@ -120,13 +92,22 @@ export function RolesPage({ organizationId }: { organizationId: string }) {
                   disabled={query.isFetching || Boolean(seconds)}
                 />
               </ListPanelFooter>
-            </>
-          ) : (
-            <p className="text-muted-foreground py-16 text-center text-sm">
-              {m.keylo_roles_empty()}
-            </p>
-          ))}
+            )}
+          </>
+        )}
       </ListPanel>
+      {creating && mayCreate && (
+        <RoleCreateDialog
+          organizationId={organizationId}
+          organizationName={organizationName}
+          writer={writer}
+          onCreated={created}
+          onClose={() => {
+            setCreating(false)
+            requestAnimationFrame(() => createTrigger.current?.focus())
+          }}
+        />
+      )}
       <RoleDetailDrawer
         organizationId={organizationId}
         roleId={roleId}

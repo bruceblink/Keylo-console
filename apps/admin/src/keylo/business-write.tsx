@@ -34,6 +34,7 @@ export type BusinessResource =
   | 'jobs'
   | 'approvals'
   | 'approval-workflow'
+  | 'roles'
 
 export function businessKey(scope: BusinessScope, resource: BusinessResource) {
   return [
@@ -50,6 +51,14 @@ function refreshBusiness(scope: BusinessScope, resource: BusinessResource) {
     predicate: ({ queryKey }) => {
       if (queryKey[0] !== 'keylo') {
         return false
+      }
+      if (
+        resource === 'roles' &&
+        scope.type === 'organization' &&
+        queryKey[1] === 'organization' &&
+        queryKey[2] === scope.organizationId
+      ) {
+        return ['roles', 'role-detail', 'audit-events'].includes(String(queryKey[3]))
       }
       if (resource === 'accounts' && queryKey[1] === 'platform' && queryKey[2] === 'accounts') {
         return true
@@ -79,9 +88,29 @@ function refreshBusiness(scope: BusinessScope, resource: BusinessResource) {
 
 type Notice = { id: string; result: OperationRecovery | { status: 'written' } }
 type WriteOptions = {
-  onSuccess: () => void
+  onSuccess: (resourceId?: string) => void
   onConflict: () => Promise<unknown>
   onVerification: () => void
+}
+
+async function writeFailure(
+  error: unknown,
+  receiptId: string,
+  options: WriteOptions,
+  handleError: (error: unknown) => Promise<void>,
+  setConflict: (conflict: boolean) => void,
+) {
+  if (error instanceof ReceiptAccessError) {
+    await handleError(error.failure)
+    throw error.failure
+  }
+  useBusinessReceipts.getState().remove(receiptId)
+  if (error instanceof KeyloError && (error.status === 412 || error.code === 'version_conflict')) {
+    setConflict(true)
+    await options.onConflict()
+  }
+  await handleError(error)
+  throw error
 }
 
 function pendingReceipt(id: string, result?: OperationRecovery): PendingReceipt {
@@ -111,8 +140,8 @@ function receiptNotice(receipt: PendingReceipt): Notice {
 function useReceiptQuery(
   notice: Notice | undefined,
   receiptId: string | undefined,
-  successAction: (() => void) | undefined,
-  completed: (id: string, action?: () => void) => void,
+  successAction: WriteOptions['onSuccess'] | undefined,
+  completed: (id: string, action?: WriteOptions['onSuccess'], resourceId?: string) => void,
   setNotice: (notice?: Notice) => void,
   feedback: ReturnType<typeof useFeedback>,
 ) {
@@ -130,7 +159,7 @@ function useReceiptQuery(
         })
         scopeTask.check()
         if (result.status === 'completed') {
-          completed(notice.id, successAction)
+          completed(notice.id, successAction, result.operation.resource_id)
         } else if (result.status === 'failed') {
           useBusinessReceipts.getState().remove(receiptId)
           setNotice({ id: notice.id, result })
@@ -151,7 +180,11 @@ function useReceiptQuery(
 }
 
 /** 保留原操作 ID。结果不明时只查询回执，冲突后刷新记录并等待用户确认。 */
-export function useBusinessWrite(scope: BusinessScope, resource: BusinessResource) {
+export function useBusinessWrite(
+  scope: BusinessScope,
+  resource: BusinessResource,
+  onRecovered?: (resourceId: string) => void,
+) {
   const feedback = useFeedback()
   const { handleError } = useOrgAccess()
   const begin = useOperationScope()
@@ -171,13 +204,19 @@ export function useBusinessWrite(scope: BusinessScope, resource: BusinessResourc
     : undefined
   const [conflict, setConflict] = useState(false)
   const [verifying, setVerifying] = useState(false)
-  const [successAction, setSuccessAction] = useState<() => void>()
+  const [successAction, setSuccessAction] = useState<WriteOptions['onSuccess']>()
 
-  function completed(id: string, action?: () => void) {
+  function completed(id: string, action?: WriteOptions['onSuccess'], resourceId?: string) {
     setNotice({ id, result: { status: 'written' } })
     void refreshBusiness(scope, resource)
     if (receiptId) {
-      finishBusinessReceipt(receiptId, action)
+      finishBusinessReceipt(receiptId, () => {
+        if (action) {
+          action(resourceId)
+        } else if (resourceId) {
+          onRecovered?.(resourceId)
+        }
+      })
     }
   }
 
@@ -210,7 +249,11 @@ export function useBusinessWrite(scope: BusinessScope, resource: BusinessResourc
         )
         scopeTask.check()
         if (result.status === 'written' || result.status === 'completed') {
-          completed(id, options.onSuccess)
+          completed(
+            id,
+            options.onSuccess,
+            result.status === 'completed' ? result.operation.resource_id : undefined,
+          )
         } else if (result.status === 'failed') {
           useBusinessReceipts.getState().remove(receiptId)
           setNotice({ id, result })
@@ -221,20 +264,7 @@ export function useBusinessWrite(scope: BusinessScope, resource: BusinessResourc
         if (scopeTask.signal.aborted) {
           return
         }
-        if (error instanceof ReceiptAccessError) {
-          await handleError(error.failure)
-          throw error.failure
-        }
-        useBusinessReceipts.getState().remove(receiptId)
-        if (
-          error instanceof KeyloError &&
-          (error.status === 412 || error.code === 'version_conflict')
-        ) {
-          setConflict(true)
-          await options.onConflict()
-        }
-        await handleError(error)
-        throw error
+        await writeFailure(error, receiptId, options, handleError, setConflict)
       } finally {
         setVerifying(false)
         scopeTask.end()

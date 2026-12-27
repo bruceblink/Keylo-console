@@ -16,7 +16,7 @@ const platformPermissionSchema = z.enum([
   'platform.parameters.write',
 ])
 export type PlatformPermission = z.infer<typeof platformPermissionSchema>
-const organizationPermissionSchema = z.enum([
+export const organizationPermissionSchema = z.enum([
   'organization.announcements.publish',
   'organization.announcements.read',
   'organization.announcements.write',
@@ -38,6 +38,7 @@ const organizationPermissionSchema = z.enum([
   'organization.members.roles.write',
   'organization.parameters.read',
   'organization.parameters.write',
+  'organization.roles.create',
   'organization.roles.read',
 ])
 export const bootstrapSchema = z.strictObject({

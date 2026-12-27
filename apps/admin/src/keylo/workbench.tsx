@@ -41,6 +41,8 @@ function activityLabel(action: Workbench['recent_activity'][number]['action']) {
       return m.keylo_workbench_action_announcement_archive()
     case 'member.roles.replace':
       return m.keylo_audit_action_roles()
+    case 'role.create':
+      return m.keylo_audit_action_create_role()
     case 'invitation.create':
       return m.keylo_audit_action_invite()
   }

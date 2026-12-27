@@ -61,6 +61,7 @@ const actionLabels: Record<DashboardAction, () => string> = {
   'job.create': m.keylo_insights_job_create,
   'job.cancel': m.keylo_insights_job_cancel,
   'member.roles.replace': m.keylo_audit_action_roles,
+  'role.create': m.keylo_audit_action_create_role,
   'parameter.replace': m.keylo_workbench_action_parameter_replace,
   'parameter.reset': m.keylo_workbench_action_parameter_reset,
 }

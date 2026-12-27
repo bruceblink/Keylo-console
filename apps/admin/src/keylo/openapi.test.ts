@@ -29,6 +29,8 @@ describe.skipIf(!specification)('配对 Keylo 会话 OpenAPI', () => {
       'listOrganizationMembers',
       'getOrganizationMember',
       'listOrganizationRoles',
+      'listOrganizationRolePermissions',
+      'createOrganizationRole',
       'getOrganizationRole',
       'listOrganizationRoleMembers',
       'getMemberRoles',
@@ -200,6 +202,8 @@ describe.skipIf(!specification)('组织接口约定', () => {
       listOrganizationMembers: 'organization.members.read',
       getOrganizationMember: 'organization.members.read',
       listOrganizationRoles: 'organization.roles.read',
+      listOrganizationRolePermissions: 'organization.roles.create',
+      createOrganizationRole: 'organization.roles.create',
       getOrganizationRole: 'organization.roles.read',
       listOrganizationRoleMembers: 'organization.roles.read',
       getMemberRoles: 'organization.members.roles.read',
@@ -223,7 +227,7 @@ describe.skipIf(!specification)('组织接口约定', () => {
         schema: { type: 'string', pattern: '^"[0-9a-f]{64}"$' },
       })
     }
-    for (const id of ['inviteMember', 'replaceMemberRoles']) {
+    for (const id of ['inviteMember', 'replaceMemberRoles', 'createOrganizationRole']) {
       const { operation } = located(id)
       const parameters = operation.parameters?.map(dereference) ?? []
       expect(parameters.find((p) => p.name === 'Idempotency-Key')).toMatchObject({
