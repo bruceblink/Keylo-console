@@ -24,6 +24,8 @@ export class ContractServer {
   unexpected: string[] = []
   displayName: string | null = null
   profileVersion = 1
+  workspaceTabs: { path: string; pinned: boolean }[] = []
+  workspaceVersion = 1
   private handlers = new Map<string, Handler>()
 
   override(method: string, path: string, handler: Handler) {
@@ -119,6 +121,9 @@ export class ContractServer {
       case 'GET /api/v1/account/profile':
       case 'PUT /api/v1/account/profile':
         return this.profileReply(request)
+      case 'GET /api/v1/account/workspace-tabs':
+      case 'PUT /api/v1/account/workspace-tabs':
+        return this.workspaceReply(request)
       case 'POST /api/v1/session':
         this.signedIn = true
         return { status: 200, json: this.session() }
@@ -167,6 +172,28 @@ export class ContractServer {
         passkey_enabled: false,
         created_at: '2026-12-27T00:00:00Z',
       },
+    }
+  }
+
+  private workspaceReply(request: Request): Reply {
+    if (!this.signedIn) {
+      return failure(401, 'unauthenticated')
+    }
+    const tag = () => `"${this.workspaceVersion.toString(16).padStart(64, '0')}"`
+    if (request.method() === 'PUT') {
+      if (request.headers()['if-match'] !== tag()) {
+        return failure(412, 'version_conflict')
+      }
+      const { tabs } = request.postDataJSON() as { tabs: { path: string; pinned: boolean }[] }
+      if (JSON.stringify(tabs) !== JSON.stringify(this.workspaceTabs)) {
+        this.workspaceTabs = tabs
+        this.workspaceVersion++
+      }
+    }
+    return {
+      status: 200,
+      json: { tabs: this.workspaceTabs },
+      headers: { ETag: tag(), 'Cache-Control': 'no-store' },
     }
   }
 }

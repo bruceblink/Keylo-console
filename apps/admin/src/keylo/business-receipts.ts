@@ -49,8 +49,8 @@ export function receiptKey(
     return undefined
   }
   if (scope.type === 'personal') {
-    return resource === 'profile' && scope.userId === session.user.id
-      ? JSON.stringify(['profile', scope.userId])
+    return (resource === 'profile' || resource === 'workspace') && scope.userId === session.user.id
+      ? JSON.stringify([resource, scope.userId])
       : undefined
   }
   if (scope.type === 'inbox') {

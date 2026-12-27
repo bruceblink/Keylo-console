@@ -14,7 +14,7 @@ import {
   type InboxQuery,
   type InboxState,
 } from './inbox-contracts'
-import { ProfileClient } from './profile-client'
+import { WorkspaceTabsClient } from './workspace-tabs-client'
 
 const messagesPath = '/inbox/messages'
 
@@ -31,7 +31,7 @@ function queryString(params: InboxQuery) {
 }
 
 /** 消息 ID 为当前账号的收件记录 ID，响应须与请求目标一致。 */
-export abstract class InboxClient extends ProfileClient {
+export abstract class InboxClient extends WorkspaceTabsClient {
   async listInboxMessages(params: InboxQuery, signal?: AbortSignal) {
     const { data } = await this.request(
       messagesPath + queryString(params),

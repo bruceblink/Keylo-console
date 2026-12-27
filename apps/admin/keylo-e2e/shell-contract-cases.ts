@@ -228,14 +228,26 @@ test('page tabs support keyboard navigation, closing and permission refresh', as
   const tabs = page.getByRole('navigation', { name: '已打开的页面' })
   await sidebar.getByRole('link', { name: '角色与权限', exact: true }).press('Enter')
   await expect(page.getByRole('heading', { name: '角色与权限' })).toBeVisible()
+  await expect
+    .poll(() => orgApi.workspaceTabs.map((tab) => tab.path))
+    .toContain('/organization/roles')
   await sidebar.getByRole('link', { name: '组织成员', exact: true }).press('Enter')
+  await expect
+    .poll(() => orgApi.workspaceTabs.map((tab) => tab.path))
+    .toContain('/organization/members')
   const roles = tabs.getByRole('link', { name: '切换到页面 角色与权限' })
   await roles.press('Enter')
   await expect(roles).toHaveAttribute('aria-current', 'page')
   await tabs.getByRole('button', { name: '关闭页面 角色与权限' }).press('Enter')
   await expect(roles).toHaveCount(0)
+  await expect
+    .poll(() => orgApi.workspaceTabs.map((tab) => tab.path))
+    .not.toContain('/organization/roles')
   await sidebar.getByRole('link', { name: '角色与权限', exact: true }).press('Enter')
   await expect(roles).toBeVisible()
+  await expect
+    .poll(() => orgApi.workspaceTabs.map((tab) => tab.path))
+    .toContain('/organization/roles')
   await sidebar.getByRole('link', { name: '组织成员', exact: true }).press('Enter')
   orgApi.permissions = ['organization.members.read']
   await page.getByRole('button', { name: '刷新页面' }).press('Enter')

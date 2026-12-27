@@ -11,10 +11,11 @@ type OperationScope = {
   end: () => void
 }
 
-/** 离开页面或会话范围变化时停止结果查询，丢弃旧响应。 */
-export function useOperationScope() {
+/** 会话范围变化时停止查询。工作区导航保存可以跨页面继续。 */
+export function useOperationScope(allowNavigation = false) {
   const version = useKeylo((state) => state.scopeVersion)
   const location = useLocation()
+  const routeScope = allowNavigation ? '' : location
   const controllers = useRef(new Set<AbortController>())
   useEffect(() => {
     const active = controllers.current
@@ -24,7 +25,7 @@ export function useOperationScope() {
       }
       active.clear()
     }
-  }, [version, location])
+  }, [version, routeScope])
   return () => {
     const controller = new AbortController()
     const active = controllers.current
@@ -33,7 +34,10 @@ export function useOperationScope() {
     return {
       signal: controller.signal,
       check: () => {
-        if (useKeylo.getState().scopeVersion !== version || window.location.pathname !== path) {
+        if (
+          useKeylo.getState().scopeVersion !== version ||
+          (!allowNavigation && window.location.pathname !== path)
+        ) {
           controller.abort()
         }
         controller.signal.throwIfAborted()

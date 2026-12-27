@@ -21,6 +21,8 @@ describe.skipIf(!specification)('配对 Keylo 会话 OpenAPI', () => {
       'getSession',
       'getMyProfile',
       'replaceMyProfile',
+      'getMyWorkspaceTabs',
+      'replaceMyWorkspaceTabs',
       'listInboxMessages',
       'getInboxMessage',
       'replaceInboxMessageState',

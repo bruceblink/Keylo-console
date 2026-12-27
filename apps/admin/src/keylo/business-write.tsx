@@ -39,6 +39,7 @@ export type BusinessResource =
   | 'departments'
   | 'profile'
   | 'inbox'
+  | 'workspace'
 
 export function businessKey(scope: BusinessScope, resource: BusinessResource) {
   return [
@@ -203,6 +204,7 @@ function receiptNotice(receipt: PendingReceipt): Notice {
 }
 
 function useReceiptQuery(
+  resource: BusinessResource,
   notice: Notice | undefined,
   receiptId: string | undefined,
   successAction: WriteOptions['onSuccess'] | undefined,
@@ -212,7 +214,7 @@ function useReceiptQuery(
   setNotice: (notice?: Notice) => void,
   feedback: ReturnType<typeof useFeedback>,
 ) {
-  const begin = useOperationScope()
+  const begin = useOperationScope(resource === 'workspace')
   const { handleError } = useOrgAccess()
   function query() {
     if (!notice || !receiptId) {
@@ -255,7 +257,7 @@ export function useBusinessWrite(
 ) {
   const feedback = useFeedback()
   const { handleError } = useOrgAccess()
-  const begin = useOperationScope()
+  const begin = useOperationScope(resource === 'workspace')
   const session = useKeylo((state) => state.session)
   const receiptId = receiptKey(session, scope, resource)
   const pending = useBusinessReceipts((state) =>
@@ -294,7 +296,7 @@ export function useBusinessWrite(
         const result = await executeOperation(
           id,
           async () => {
-            if (scope.type === 'inbox') {
+            if (scope.type === 'inbox' || (scope.type === 'personal' && resource === 'workspace')) {
               scopeTask.check()
               const result = await write(id)
               scopeTask.check()
@@ -339,6 +341,7 @@ export function useBusinessWrite(
   }
 
   const query = useReceiptQuery(
+    resource,
     notice,
     receiptId,
     successAction,
