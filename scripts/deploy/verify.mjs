@@ -29,7 +29,7 @@ const { values } = parseArgs({
     state: { type: 'string' },
     storage: { type: 'string' },
     'api-image': { type: 'string', default: 'likanug-console-api:ci' },
-    'admin-image': { type: 'string', default: 'likanug-console-admin:ci' },
+    'admin-image': { type: 'string', default: 'likanug-console-admin-reference:ci' },
     offline: { type: 'boolean' },
     split: { type: 'boolean' },
     plan: { type: 'boolean' },
@@ -498,6 +498,20 @@ function failRestore() {
 try {
   if (values.faults && (!values.recovery || values.offline || values.plan)) {
     throw new Error('端口冲突演练需使用 --recovery，并关闭 --offline 和 --plan')
+  }
+  if (values.browser && !values.plan) {
+    // 旧 API 只提供 Better Auth/oRPC；禁止把 Keylo 产品入口误配给参考服务。
+    assert.equal(
+      docker([
+        'image',
+        'inspect',
+        '--format',
+        '{{index .Config.Labels "io.keylo.console.reference-ci"}}',
+        values['admin-image'],
+      ]),
+      'true',
+      '旧 API 浏览器验收必须使用 reference-ci 镜像',
+    )
   }
   if (!values.plan && !local) {
     // 外部服务只作为测试环境预置，不混入交付包。

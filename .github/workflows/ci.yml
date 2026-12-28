@@ -190,6 +190,9 @@ jobs:
           node scripts/docker/smoke-api.ts likanug-console-api:ci
           docker build -f apps/admin/Dockerfile -t likanug-console-admin:ci .
           docker run --rm --network none likanug-console-admin:ci sh -ec 'nginx -t && test -s /usr/share/nginx/html/images/login-glass.webp && test -s /usr/share/nginx/html/third-party-notices.txt'
+          # 默认产品镜像与遗留参考 API 的浏览器验收镜像分开构建。
+          docker build -f apps/admin/Dockerfile --target reference-ci -t likanug-console-admin-reference:ci .
+          docker run --rm --network none likanug-console-admin-reference:ci sh -ec 'nginx -t && test -s /usr/share/nginx/html/index.html'
       - name: 从空卷安装并验证状态、对象存储、离线包和冷恢复
         if: matrix.shard == 1 && (github.event_name == 'workflow_dispatch' || github.ref_type == 'tag')
         run: |
