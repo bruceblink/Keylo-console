@@ -126,6 +126,8 @@ node scripts/deploy/verify.mjs --state postgres --storage external --split --bro
 node scripts/deploy/verify.mjs --state postgres --storage versitygw --browser --offline --recovery
 ```
 
+涉及镜像入口、依赖清单、部署脚本或真实恢复探针的 PR 自动运行完整隔离验收；普通业务界面或业务服务变更仍执行其既有适用检查，不增加无关冷恢复任务。手动验收和版本标签继续运行完整验证。
+
 长稳试验请先在目标 Linux 确认空间预算，另开独立测试窗口。在上面任一条命令前添加 `LIKANUG_CONSOLE_DEPLOYMENT_SOAK_MINUTES=1440` 或 `4320`，会在同一隔离部署中每分钟最多运行一轮浏览器业务，逐轮记录整条链路的 P50/P95/P99 和最大耗时，出现首个错误即失败退出。每轮使用两个浏览器上下文，会创建测试账号、附件、审批与任务。将状态测试的 `--seconds` 设为 86400 或 259200，存储测试可用 `--hours 24` 或 `--hours 72`，按需要配合 `--prefill 1000000`。单项并发和回环网络的结果无法代替整机业务混合负载。还需在实际网络按业务比例播放登录、审批、文件与定时任务，观察时延分位数、错误率、资源余量、积压、恢复耗时、越权和重复结算。单独记录预期故障和人工复核。
 
 ## CI 分片与耗时控制
