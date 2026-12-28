@@ -47,6 +47,7 @@ const actionModules = {
   'invitation.create': 'invitations',
   'job.create': 'jobs',
   'job.cancel': 'jobs',
+  'job.result.delete': 'jobs',
   'member.roles.replace': 'members',
   'department.create': 'members',
   'department.replace': 'members',

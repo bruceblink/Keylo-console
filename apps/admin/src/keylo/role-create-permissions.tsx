@@ -80,6 +80,8 @@ function permissionGroup(permission: OrganizationPermission) {
       return m.keylo_perm_login_statistics()
     case 'dictionary_job_statistics':
       return m.keylo_perm_dictionary_job_statistics()
+    case 'dictionary_job_results':
+      return m.keylo_insights_jobs()
     default:
       return m.keylo_role_create_permissions()
   }

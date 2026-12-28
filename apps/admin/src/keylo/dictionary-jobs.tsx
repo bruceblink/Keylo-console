@@ -15,6 +15,7 @@ import {
 } from './business-ui'
 import { BusinessWriteNotice, useBusinessWrite } from './business-write'
 import { keyloClient } from './client'
+import { JobResultDeleteAction, useJobResultDeletion } from './dictionary-job-deletion'
 import { ErrorNotice } from './feedback'
 import { ListStatus } from './list-panel'
 import {
@@ -51,7 +52,7 @@ export function DictionaryJobsPage({ scope }: { scope: BusinessScope }) {
   )
 }
 
-type Job = Awaited<ReturnType<typeof keyloClient.getOrganizationJob>>
+type Job = Awaited<ReturnType<typeof keyloClient.getOrganizationJob>>['data']
 type JobFilters = Pick<OrganizationJobQuery, 'kind' | 'status' | 'q'>
 
 const selectClass =
@@ -297,13 +298,17 @@ function OrganizationJobs({ scope, org }: { scope: BusinessScope; org: string })
   const detail = useBusinessDetail(scope, 'jobs', id, (jobId, signal) =>
     keyloClient.getOrganizationJob(org, jobId, signal),
   )
+  const canDeleteResult =
+    access.exportAllowed && access.can('organization.dictionary_job_results.delete')
+  const deletion = useJobResultDeletion(scope, org, detail, canDeleteResult)
   const activeList = list.query.data?.items.some(
     (job) => job.status === 'queued' || job.status === 'running',
   )
-  const activeDetail = detail.data?.status === 'queued' || detail.data?.status === 'running'
+  const activeDetail =
+    detail.data?.data.status === 'queued' || detail.data?.data.status === 'running'
   useJobPolling(activeList, activeDetail, list.query.refetch, detail.refetch)
 
-  const job = detail.data
+  const job = detail.data?.data
   const canManage =
     job &&
     access.can(
@@ -312,13 +317,17 @@ function OrganizationJobs({ scope, org }: { scope: BusinessScope; org: string })
         : 'organization.dictionaries.import',
     )
   const canDownload =
-    job?.kind === 'dictionary_csv_export' && job.status === 'succeeded' && access.exportAllowed
+    job?.kind === 'dictionary_csv_export' &&
+    job.status === 'succeeded' &&
+    !job.result_deleted_at &&
+    access.exportAllowed
   function close() {
-    if (writer.feedback.busy) {
+    if (writer.feedback.busy || deletion.writer.feedback.busy) {
       return
     }
     setId(undefined)
     setConfirm(false)
+    deletion.reset()
     download.feedback.clear()
   }
   function cancel() {
@@ -352,6 +361,7 @@ function OrganizationJobs({ scope, org }: { scope: BusinessScope; org: string })
       }
     >
       {!id && <BusinessWriteNotice writer={writer} />}
+      {!id && <BusinessWriteNotice writer={deletion.writer} />}
       <DictionaryJobFilters
         filters={filters}
         importAllowed={access.importAllowed}
@@ -369,12 +379,18 @@ function OrganizationJobs({ scope, org }: { scope: BusinessScope; org: string })
             onClick={() => {
               setId(item.id)
               setConfirm(false)
+              deletion.reset()
             }}
           />
         )}
       />
-      <BusinessDialog open={Boolean(id)} onClose={close} title={m.keylo_transfer_jobs()}>
+      <BusinessDialog
+        open={Boolean(id) && !deletion.writer.verifying}
+        onClose={close}
+        title={m.keylo_transfer_jobs()}
+      >
         <BusinessWriteNotice writer={writer} />
+        <BusinessWriteNotice writer={deletion.writer} />
         {detail.isPending && <p role="status">{m.keylo_loading()}</p>}
         <ErrorNotice error={detail.error} />
         {job && (
@@ -393,6 +409,11 @@ function OrganizationJobs({ scope, org }: { scope: BusinessScope; org: string })
                 {m.keylo_transfer_result()}
               </Button>
             )}
+            <JobResultDeleteAction
+              deletion={deletion}
+              allowed={canDeleteResult}
+              deletedAt={job.result_deleted_at}
+            />
             {canManage && job.status === 'queued' && (
               <JobCancelAction
                 confirm={confirm}

@@ -122,15 +122,22 @@ export const organizationJobSchema = z
       .optional(),
     file_id: uuid.optional(),
     applied_version: positive.optional(),
+    result_deleted_at: timestamp.optional(),
   })
   .refine(
     (job) =>
       (job.status === 'failed') === (job.error_code !== undefined) &&
+      (job.result_deleted_at === undefined ||
+        (job.kind === 'dictionary_csv_export' && job.status === 'succeeded')) &&
       (job.kind === 'dictionary_csv_import'
         ? job.file_id !== undefined &&
           (job.status === 'succeeded') === (job.applied_version !== undefined)
         : job.file_id === undefined && job.applied_version === undefined),
   )
+export const organizationJobResultDeletionSchema = z.strictObject({
+  id: uuid,
+  result_deleted_at: timestamp,
+})
 export const organizationJobPageSchema = z.strictObject({
   items: z.array(organizationJobSchema),
   pagination: paginationSchema,

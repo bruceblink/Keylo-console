@@ -34,6 +34,7 @@ export type BusinessResource =
   | 'files'
   | 'file-delete'
   | 'jobs'
+  | 'job-result-delete'
   | 'approvals'
   | 'approval-workflow'
   | 'roles'
@@ -104,6 +105,7 @@ function refreshBusiness(scope: BusinessWriteScope, resource: BusinessResource) 
           (resource === 'dictionary-delete' &&
             ['dictionaries', 'dictionary-preview'].includes(String(queryKey[4]))) ||
           (resource === 'file-delete' && queryKey[4] === 'files') ||
+          (resource === 'job-result-delete' && queryKey[4] === 'jobs') ||
           (resource === 'approvals' && queryKey[4] === 'announcements') ||
           (resource === 'announcements' && queryKey[4] === 'approvals') ||
           (resource === 'jobs' && queryKey[4] === 'dictionaries')
@@ -120,7 +122,9 @@ function refreshBusiness(scope: BusinessWriteScope, resource: BusinessResource) 
         )
       }
       if (
-        (resource === 'file-delete' || resource === 'dictionary-delete') &&
+        (resource === 'file-delete' ||
+          resource === 'dictionary-delete' ||
+          resource === 'job-result-delete') &&
         scope.type === 'organization' &&
         queryKey[1] === 'organization' &&
         queryKey[2] === scope.organizationId &&

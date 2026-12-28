@@ -100,6 +100,12 @@ export function receiptKey(
           return has('organization.dictionaries.read') && has('organization.dictionaries.delete')
         case 'jobs':
           return has('organization.dictionaries.export') || has('organization.dictionaries.import')
+        case 'job-result-delete':
+          return (
+            has('organization.dictionaries.read') &&
+            has('organization.dictionaries.export') &&
+            has('organization.dictionary_job_results.delete')
+          )
         case 'approvals':
           return has('organization.announcements.read')
         case 'approval-workflow':
@@ -117,7 +123,14 @@ export function receiptKey(
       ? JSON.stringify([scope.type, '', resource])
       : undefined
   } else if (
-    ['files', 'file-delete', 'jobs', 'approvals', 'approval-workflow'].includes(resource)
+    [
+      'files',
+      'file-delete',
+      'jobs',
+      'job-result-delete',
+      'approvals',
+      'approval-workflow',
+    ].includes(resource)
   ) {
     return undefined
   }

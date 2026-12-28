@@ -1,7 +1,7 @@
 import { type Request } from '@playwright/test'
 
 import { failure, type Reply } from './contract-server'
-import { OrgContractServer, orgPath } from './org-contract-server'
+import { etag, OrgContractServer, orgPath } from './org-contract-server'
 
 type JobKind = 'dictionary_csv_export' | 'dictionary_csv_import'
 type JobStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled'
@@ -16,6 +16,7 @@ type Job = {
   error_code?: 'source_changed'
   file_id?: string
   applied_version?: number
+  result_deleted_at?: string
 }
 
 const jobId = (index: number) => `00000000-0000-4000-8000-${index.toString().padStart(12, '0')}`
@@ -74,8 +75,29 @@ export class JobsContractServer extends OrgContractServer {
       'organization.dictionaries.import',
       'organization.files.read',
       'organization.files.download',
+      'organization.dictionary_job_results.delete',
     ]
     this.override('GET', `${orgPath}/jobs`, (request) => this.listJobs(request))
+    for (const job of this.jobs) {
+      this.override('GET', `${orgPath}/jobs/${job.id}`, () => ({
+        status: 200,
+        json: job,
+        headers: { ETag: etag },
+      }))
+      this.override('DELETE', `${orgPath}/jobs/${job.id}/result`, (request) => {
+        if (!this.permissions.includes('organization.dictionary_job_results.delete')) {
+          return failure(403, 'permission_denied')
+        }
+        if (job.kind !== 'dictionary_csv_export' || job.status !== 'succeeded') {
+          return failure(404, 'not_found')
+        }
+        if (request.headers()['if-match'] !== etag) {
+          return failure(412, 'version_conflict')
+        }
+        job.result_deleted_at = '2026-12-27T12:00:00Z'
+        return { status: 200, json: { id: job.id, result_deleted_at: job.result_deleted_at } }
+      })
+    }
   }
 
   private listJobs(request: Request): Reply {

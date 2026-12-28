@@ -124,6 +124,8 @@ function errorMessage(error: unknown) {
     case 'operation_unknown':
     case 'operation_expired':
       return m.keylo_error_unknown()
+    case 'job_result_removed':
+      return m.keylo_job_result_removed()
     case 'not_found':
       return m.keylo_error_not_found()
     case 'unauthenticated':

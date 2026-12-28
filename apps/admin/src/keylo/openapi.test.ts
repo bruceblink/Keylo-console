@@ -106,6 +106,7 @@ describe.skipIf(!specification)('配对 Keylo 会话 OpenAPI', () => {
       'getOrganizationJob',
       'cancelOrganizationJob',
       'downloadOrganizationJobResult',
+      'deleteOrganizationJobResult',
       'getOrganizationDashboardMetrics',
       'getPlatformDashboardMetrics',
       'getOrganizationDashboardInsights',

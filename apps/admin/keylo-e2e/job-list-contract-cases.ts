@@ -12,6 +12,20 @@ const test = base.extend<{ jobsApi: JobsContractServer }>({
   },
 })
 
+test('delete export content while retaining the job record', async ({ page, jobsApi }) => {
+  await orgLogin(page)
+  await page.goto('/organization/dictionary-jobs')
+  const row = page.getByRole('row').filter({ hasText: 'ticket_type' }).filter({ hasText: '已成功' })
+  await row.getByRole('button', { name: '查看详情' }).click()
+  await page.getByRole('button', { name: '删除导出结果' }).click()
+  await page.getByRole('button', { name: '确认删除' }).click()
+  await expect(page.getByRole('status').filter({ hasText: '导出结果已删除' })).toBeVisible()
+  expect(
+    jobsApi.jobs.find((job) => job.id.endsWith('000000000003'))?.result_deleted_at,
+  ).toBeTruthy()
+  await expect(page.getByRole('button', { name: '下载结果' })).toHaveCount(0)
+})
+
 test('dictionary job filters combine with pagination and reset to the first page', async ({
   page,
   jobsApi,

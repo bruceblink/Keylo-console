@@ -10,6 +10,15 @@ const nextEtag = '"' + 'b'.repeat(64) + '"'
 const operation = '0195b4e2-0000-7000-8000-000000000001'
 const proof = 'test-proof'
 const page = { page: 2, page_size: 37 }
+const jobExample = {
+  id,
+  kind: 'dictionary_csv_export',
+  dictionary_code: 'ticket_type',
+  status: 'succeeded',
+  attempt_count: 1,
+  created_at: '2026-12-27T12:00:00Z',
+  updated_at: '2026-12-27T12:00:00Z',
+}
 
 async function expectAttachment(
   result: unknown,
@@ -82,6 +91,8 @@ const calls: Record<string, (client: KeyloClient) => Promise<unknown>> = {
       etag,
     ),
   getOrganizationJob: (c) => c.getOrganizationJob(org, id),
+  deleteOrganizationJobResult: (c) =>
+    c.deleteOrganizationJobResult(org, id, etag, operation, proof),
   cancelOrganizationJob: (c) => c.cancelOrganizationJob(org, id, operation),
   downloadOrganizationJobResult: (c) => c.downloadOrganizationJobResult(org, id),
 }
@@ -139,6 +150,7 @@ describe.skipIf(!specification)('阶段 05 接口与配对规格', () => {
         headers,
         attachment,
         responseHeaders: hasEtag ? { ETag: nextEtag } : undefined,
+        json: name === 'getOrganizationJob' ? jobExample : undefined,
       },
     ])
     await client.bootstrap()
@@ -146,7 +158,7 @@ describe.skipIf(!specification)('阶段 05 接口与配对规格', () => {
     if (attachment) {
       await expectAttachment(result, attachment)
     } else {
-      expectJson(result, example(response), hasEtag)
+      expectJson(result, name === 'getOrganizationJob' ? jobExample : example(response), hasEtag)
     }
     verifyCalls()
   })
@@ -170,6 +182,7 @@ describe.skipIf(!specification)('阶段 05 接口与配对规格', () => {
       downloadOrganizationFile: 'organization.files.download',
       previewOrganizationDictionaryImport: 'organization.dictionaries.import',
       downloadOrganizationJobResult: 'organization.dictionaries.export',
+      deleteOrganizationJobResult: 'organization.dictionary_job_results.delete',
     }
     for (const [name, permission] of Object.entries(permissions)) {
       const { operation } = located(name)

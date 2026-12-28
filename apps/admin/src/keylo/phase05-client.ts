@@ -26,6 +26,7 @@ import {
   organizationJobCreateSchema,
   organizationJobQuerySchema,
   organizationJobPageSchema,
+  organizationJobResultDeletionSchema,
   organizationJobSchema,
   organizationResourceIdSchema,
   type ApprovalWorkflowUpdate,
@@ -222,16 +223,6 @@ export abstract class Phase05Client {
     )
   }
 
-  async getOrganizationJob(org: string, id: string, signal?: AbortSignal) {
-    const data = await this.phaseRead(
-      organizationPath(org) + '/jobs/' + resourcePath(id),
-      organizationJobSchema,
-      signal,
-    )
-    match(data.id === id)
-    return data
-  }
-
   async downloadOrganizationJobResult(org: string, id: string, signal?: AbortSignal) {
     const result = await this.download(
       organizationPath(org) + '/jobs/' + resourcePath(id) + '/result',
@@ -239,6 +230,37 @@ export abstract class Phase05Client {
     )
     match(/^dictionary-[a-z][a-z0-9_]{0,47}\.csv$/.test(result.filename))
     return result
+  }
+
+  async getOrganizationJob(org: string, id: string, signal?: AbortSignal) {
+    const result = await this.phaseVersioned(
+      organizationPath(org) + '/jobs/' + resourcePath(id),
+      organizationJobSchema,
+      signal,
+    )
+    match(result.data.id === id)
+    return result
+  }
+
+  async deleteOrganizationJobResult(
+    org: string,
+    id: string,
+    etag: string,
+    operationId: string,
+    proof?: string,
+  ) {
+    versionHeader(etag)
+    const { data } = await this.request(
+      organizationPath(org) + '/jobs/' + resourcePath(id) + '/result',
+      organizationJobResultDeletionSchema,
+      'DELETE',
+      undefined,
+      45000,
+      [200],
+      { headers: writeHeaders(operationId, proof, etag) },
+    )
+    match(data.id === id)
+    return data
   }
 
   async previewOrganizationDictionaryImport(
