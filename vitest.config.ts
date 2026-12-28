@@ -16,11 +16,8 @@ export default defineConfig(({ mode }) => ({
     globalSetup: './apps/admin/vitest.setup.ts',
     exclude: [...configDefaults.exclude, 'apps/admin/src/**/*.browser.test.{ts,tsx}'],
     include: [
-      'scripts/ai-eval.test.mjs',
       'scripts/oxlint-verluma-plugin.test.mjs',
-      'libs/*/src/**/*.test.ts',
-      'apps/api/dev/**/*.test.ts',
-      'apps/api/src/**/*.test.ts',
+      'libs/contract/src/**/*.test.ts',
       'apps/admin/src/**/*.test.{ts,tsx}',
     ],
   },

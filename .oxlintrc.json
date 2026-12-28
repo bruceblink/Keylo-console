@@ -8,38 +8,10 @@
       "workspaceScope": "@likanug-console/",
       "elements": [
         { "type": "contract", "pattern": "libs/contract/**" },
-        { "type": "runtime", "pattern": "libs/runtime/**" },
-        { "type": "excelize", "pattern": "libs/excelize/**" },
-        { "type": "csv", "pattern": "libs/csv/**" },
-        { "type": "authz", "pattern": "libs/authz/**" },
-        { "type": "db", "pattern": "libs/db/**" },
-        { "type": "db-comments", "pattern": "libs/db-comments/**" },
-        { "type": "registry-plugin", "pattern": "libs/registry-plugin/**" },
-        { "type": "api", "pattern": "apps/api/**" },
         { "type": "admin", "pattern": "apps/admin/**" }
       ],
       "rules": [
         { "from": "contract", "allow": ["contract"] },
-        { "from": "runtime", "allow": ["runtime"] },
-        { "from": "excelize", "allow": ["excelize"] },
-        { "from": "csv", "allow": ["csv"] },
-        { "from": "authz", "allow": ["authz", "contract"] },
-        { "from": "db", "allow": ["db", "contract", "db-comments"] },
-        { "from": "db-comments", "allow": ["db-comments"] },
-        { "from": "registry-plugin", "allow": ["registry-plugin"] },
-        {
-          "from": "api",
-          "allow": [
-            "api",
-            "contract",
-            "runtime",
-            "authz",
-            "db",
-            "registry-plugin",
-            "excelize",
-            "csv"
-          ]
-        },
         { "from": "admin", "allow": ["admin", "contract"] }
       ],
       "default": "disallow",
@@ -51,10 +23,7 @@
     "**/node_modules/**",
     "**/.logs/**",
     "**/coverage/**",
-    "libs/db/migrations/**",
     "libs/contract/src/domains.gen.ts",
-    "apps/api/src/composition/routers.gen.ts",
-    "apps/api/src/composition/tasks.gen.ts",
     "apps/admin/src/routeTree.gen.ts",
     "apps/docs/**",
     ".agents/skills/**"
@@ -95,101 +64,30 @@
     "vitest/no-disabled-tests": "error",
     "vitest/no-focused-tests": "error",
     "boundaries/element-types": "error",
-    "likanug-console/module-manifest-file-glob": "error",
     "likanug-console/require-ignore-reason": "error",
-    "likanug-console/no-fabricated-record": "error",
-    "likanug-console/no-transaction-io": "error",
-    "likanug-console/require-job-transition": "error",
-    "likanug-console/require-drizzle-write-where": "error",
     "likanug-console/no-unbounded-concurrency": "error",
     "likanug-console/no-bare-date": "error",
     "likanug-console/no-temporal-now": "error",
     "likanug-console/no-hardcoded-timestamp": "error",
     "likanug-console/no-sync-io": "error",
-    "likanug-console/no-cross-feature-repo": "error",
-    "likanug-console/no-io-in-logic": "error",
-    "likanug-console/no-sql-in-service": "error",
-    "likanug-console/no-side-effects-in-repo": "error",
     "likanug-console/no-double-assertion": "error",
     "likanug-console/no-promise-ignore": "error",
     "likanug-console/no-empty-catch": "error",
-    "likanug-console/no-try-in-effect-gen": "error",
     "likanug-console/no-string-cause": "error",
-    "likanug-console/no-nested-run-promise": "error",
-    "likanug-console/no-require-auth-in-feature": "error",
-    "likanug-console/require-auth-middleware-on-router": "error",
     "likanug-console/no-default-focus": "error",
-    "likanug-console/no-broad-error-status-assert": "error",
-    "likanug-console/require-s3-checksum-policy": "error",
-    "likanug-console/require-spreadsheet-limits": "error",
-    "likanug-console/spreadsheet-boundaries": "error",
-    "likanug-console/no-raw-cors-origin": "error",
     "no-restricted-imports": [
       "error",
       {
         "paths": [
           {
             "name": "fastify",
-            "message": "Only server.ts, http/**, libs/runtime, and *.test.ts may import fastify."
+            "message": "Keylo Console is a frontend and must not import the Fastify server runtime."
           }
         ]
       }
     ]
   },
   "overrides": [
-    {
-      "files": [
-        "apps/api/src/server.ts",
-        "apps/api/src/http/**/*.ts",
-        "libs/runtime/**/*.ts",
-        "**/*.test.ts"
-      ],
-      "rules": {
-        "no-restricted-imports": "off"
-      }
-    },
-    {
-      "files": ["apps/api/src/features/**/*.ts", "apps/api/src/shared/**/*.ts"],
-      "rules": { "typescript/switch-exhaustiveness-check": "error" }
-    },
-    {
-      "files": ["apps/api/src/**/*.ts"],
-      "rules": {
-        "no-restricted-imports": [
-          "error",
-          {
-            "paths": [
-              {
-                "name": "fastify",
-                "message": "Only server.ts, http/**, libs/runtime, and *.test.ts may import fastify."
-              }
-            ],
-            "patterns": [
-              {
-                "group": ["#features/*/index", "#features/*/*/index", "**/features/*/index.ts"],
-                "message": "业务切片禁止胶水 index.ts，请直接导入 service / logic / router / tasks。"
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["apps/api/src/server.ts", "apps/api/src/http/**/*.ts", "apps/api/src/**/*.test.ts"],
-      "rules": {
-        "no-restricted-imports": [
-          "error",
-          {
-            "patterns": [
-              {
-                "group": ["#features/*/index", "#features/*/*/index", "**/features/*/index.ts"],
-                "message": "业务切片禁止胶水 index.ts，请直接导入 service / logic / router / tasks。"
-              }
-            ]
-          }
-        ]
-      }
-    },
     {
       "files": ["libs/contract/src/**/*.ts"],
       "rules": {

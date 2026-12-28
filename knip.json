@@ -6,9 +6,6 @@
       "vitest": {
         "config": ["vitest.browser.config.ts"]
       }
-    },
-    "apps/api": {
-      "entry": ["src/testing/module-availability.ts"]
     }
   }
 }

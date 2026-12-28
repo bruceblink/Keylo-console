@@ -91,7 +91,7 @@ export interface DevQuickAccount {
   readonly password: string
 }
 
-/** 仅在非生产环境展示的快速填入测试账号（对应 `libs/db/src/seed.ts` 演示账号） */
+/** 仅在非生产环境展示的快速填入测试账号。 */
 export const DEV_QUICK_ACCOUNTS: readonly DevQuickAccount[] = [
   {
     roleDesc: m.login_admin_access,

@@ -9,7 +9,7 @@ const hasOptionalTests = Object.values(loadEnv('test', import.meta.dirname, test
 )
 
 // TypeScript 7 原生进程读取的源码可能漏出自动跟踪范围。两种工作目录都以仓库根为基准。
-function typecheckCache(app: 'api' | 'admin') {
+function typecheckCache(app: 'admin') {
   const inputs = [
     'package.json',
     'pnpm-lock.yaml',
@@ -31,14 +31,7 @@ export default defineConfig({
     tasks: {
       'check:static:graph': {
         command: 'node --eval ""',
-        dependsOn: [
-          'check:registry',
-          'check:types',
-          'check:admin:types',
-          'check:lint',
-          'check:format',
-          'check:knip',
-        ],
+        dependsOn: ['check:types', 'check:admin:types', 'check:lint', 'check:format', 'check:knip'],
         cache: false,
       },
       'check:graph': {
@@ -50,10 +43,7 @@ export default defineConfig({
       },
       'check:types': {
         command: 'tsc --noEmit',
-        cache: typecheckCache('api'),
-      },
-      'check:registry': {
-        command: scripts['gen:check'],
+        cache: typecheckCache('admin'),
       },
       'check:lint': {
         command: scripts.lint,

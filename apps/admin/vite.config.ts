@@ -13,7 +13,7 @@ import { adminParaglidePlugin } from './project.inlang/paraglide.config.ts'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
-/** 产品和独立参考环境共用界面编译配置。 */
+/** Keylo Console 前端开发和构建配置。 */
 export function createAdminConfig(command: 'serve' | 'build', mode: string) {
   const { KEYLO_API_ORIGIN = 'http://127.0.0.1:2345' } = loadEnv(
     mode,

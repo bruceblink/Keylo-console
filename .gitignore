@@ -47,11 +47,3 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 !.vscode/settings.json
-
-libs/typst/offline/
-libs/typst/bin/
-output/pdf/
-
-libs/excelize/bin/
-libs/csv/dist/
-libs/csv/**/target/

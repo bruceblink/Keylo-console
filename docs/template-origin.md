@@ -5,12 +5,10 @@
 - Baseline tree: 8bc0f1c05c3ec2bb46c0981b4cec75de2302fec3
 - Clean source: yes (verluma.lock sourceDirty=false).
 - Official generator: pnpm template create --out ../keylo-console --preset full
-- Official rename: pnpm rename keylo-console and lock refresh, followed by frozen-lockfile install.
-- Full initial module set preserved: AI, approvals, departments, exports, external, imports, ops, printing.
-- Upstream Node engine >=26; initialization used Node 26.15.1 and pnpm 12.30.1.
+- The upstream rename generator is not included; this repository keeps its own package name and frontend workspace.
+- The generated TypeScript API and its database, worker, Redis, and deployment runtime are not part of the Console product. Current delivery is the static admin frontend that calls Keylo directly.
+- Upstream Node engine was >=26; this workspace standardizes on Node.js 24 LTS (>=24.11.0) and pnpm 12.30.1. Initialization used Node 26.15.1.
 - Upstream MIT and third-party notices unchanged. No production credentials, private repository code or internal research material copied.
-
-The initial template deployment preset is redis + external object storage, not an approved final production topology. The generated initial SQL is appropriate to new installations; it is not an upgrade plan for existing databases. No actual external product integration has been verified in this initialization.
 
 ## 维护派生工程
 
@@ -31,7 +29,7 @@ pnpm verluma patch "$FIX_ID" --json
 ```bash
 export VERLUMA_UPSTREAM=../verluma
 git -C "$VERLUMA_UPSTREAM" fetch --tags origin
-pnpm verluma diff apps/api/src/shared/scope-sql.ts
+pnpm verluma diff apps/admin/src/keylo/client.ts
 ```
 
 比较起点来自 `verluma.lock`。可用 `--base` 和 `--to` 指定比较版本。工具保留工作树和暂存区内容。

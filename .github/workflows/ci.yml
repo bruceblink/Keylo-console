@@ -23,65 +23,26 @@ permissions:
   contents: read
 
 jobs:
-  core:
-    name: core (unit shard ${{ matrix.shard }}/2)
+  frontend:
+    name: frontend checks
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2]
-    services:
-      postgres:
-        image: postgres:18-alpine
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: likanug-console_test
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U postgres -d likanug-console_test"
-          --health-interval 5s --health-timeout 3s --health-retries 10
-      redis:
-        image: valkey/valkey:8.1-alpine
-        ports: ['6379:6379']
-        options: >-
-          --health-cmd "valkey-cli ping"
-          --health-interval 5s --health-timeout 3s --health-retries 10
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: 扫描新增提交，规则变化、定期和发布验收扫描全部历史
-        if: matrix.shard == 1
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: 扫描仓库历史
         run: |
-          range=--all
-          if [[ "$GITHUB_REF_TYPE" != tag && "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] &&
-             git merge-base "$BASE_SHA" "$HEAD_SHA" >/dev/null &&
-             git diff --quiet "$BASE_SHA...$HEAD_SHA" -- .gitleaksignore .gitleaks.toml .github/workflows/ci.yml; then
-            range="$BASE_SHA..$HEAD_SHA"
-          fi
           docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo:ro" \
-            ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --log-opts="$range" --redact \
+            ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --log-opts=--all --redact \
             --gitleaks-ignore-path /repo/.gitleaksignore
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          node-version: '26'
+          node-version: '24'
           package-manager-cache: false
       - run: npm install --global pnpm@12.30.1
       - run: pnpm install --frozen-lockfile
-      - name: 按 PR 差异规划验证
-        id: plan
-        if: github.event_name == 'pull_request'
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: node scripts/dev/ci.mjs "$RUNNER_TEMP/changes" >> "$GITHUB_OUTPUT"
       - name: 获取并校验固定配对的 Keylo OpenAPI
-        if: steps.plan.outputs.units != 'false'
         env:
           PAIRED_BACKEND_COMMIT: 6d8340c548262d3d410bcf4c5c83223524758c96
           PAIRED_SPEC_SHA256: 9ffa5d723d2b3147a178f891334f3d20d87b296891c50611c780f0c4141eff50
@@ -97,155 +58,58 @@ jobs:
             exit 1
           fi
           echo "KEYLO_OPENAPI_FILE=$file" >> "$GITHUB_ENV"
-      - name: 检查数据库结构变更是否已生成迁移
-        if: matrix.shard == 1
-        run: pnpm --filter @likanug-console/db db:check-migrations
-      - name: 准备固定版本的打印资源
-        if: steps.plan.outputs.pdf != 'false'
-        run: pnpm build:printing
-      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
-        if: steps.plan.outputs.buildNative != 'false'
-        with:
-          go-version: '1.27.5'
-          cache-dependency-path: libs/excelize/go/go.sum
-      - name: 准备文件引擎，源码变更时运行 Go 和 Rust 单测
-        if: steps.plan.outputs.buildNative != 'false'
-        env:
-          NATIVE_TESTS: ${{ steps.plan.outputs.native }}
-          UNIT_SHARD: ${{ matrix.shard }}
-        run: |
-          rustup toolchain install 1.92.0 --profile minimal --target wasm32-unknown-unknown
-          export RUSTUP_TOOLCHAIN=1.92.0
-          echo "RUSTUP_TOOLCHAIN=$RUSTUP_TOOLCHAIN" >> "$GITHUB_ENV"
-          if [[ "$NATIVE_TESTS" == false || "$UNIT_SHARD" == 2 ]]; then
-            pnpm build:transfers
-          else
-            pnpm --filter @likanug-console/excelize test
-            cargo test --locked --manifest-path libs/csv/rust/Cargo.toml
-            pnpm --filter @likanug-console/csv build
-          fi
-      - name: 离线生成样例，逐页校验中文、金额、书签与条码
-        if: matrix.shard == 1 && steps.plan.outputs.pdf != 'false'
-        run: |
-          python3 -m venv "$RUNNER_TEMP/pdf-tests"
-          "$RUNNER_TEMP/pdf-tests/bin/pip" install pymupdf==1.28.2 pillow==13.0.0 zxing-cpp==3.2.2
-          pnpm --filter @likanug-console/api printing:examples --all
-          "$RUNNER_TEMP/pdf-tests/bin/python" apps/api/src/features/printing/examples/check.py
-      - name: 初始化并发测试数据库
-        if: steps.plan.outputs.units != 'false'
-        env:
-          DATABASE_MIGRATE_URL: postgres://postgres:postgres@127.0.0.1:5432/likanug-console_test
-        run: pnpm --filter @likanug-console/db db:migrate
       - run: pnpm check:static
-        if: matrix.shard == 1
-      - run: node --test scripts/dev/ci.test.mjs
-        if: matrix.shard == 1
-      - run: pnpm agent:check
-        if: matrix.shard == 1 && steps.plan.outputs.tools != 'false'
-      - run: node scripts/dev/agent-check.ts --guides-only
-        if: matrix.shard == 1 && steps.plan.outputs.tools == 'false'
-      - name: 核对四种生产预设与拆分角色的有效配置
-        if: matrix.shard == 1 && steps.plan.outputs.full != 'false'
-        run: |
-          for state in redis postgres; do
-            for storage in external versitygw; do
-              node scripts/deploy/verify.mjs --plan --state "$state" --storage "$storage"
-              node scripts/deploy/verify.mjs --plan --state "$state" --storage "$storage" --split --offline
-            done
-          done
-      - name: 运行单测
-        if: steps.plan.outputs.units != 'false'
-        env:
-          VITEST_MAX_WORKERS: '2'
-          UNIT_SHARD: ${{ matrix.shard }}
-          LIKANUG_CONSOLE_TEST_POSTGRES_URL: postgres://postgres:postgres@127.0.0.1:5432/likanug-console_test
-          LIKANUG_CONSOLE_AUTH_TEST_POSTGRES_URL: postgres://postgres:postgres@127.0.0.1:5432/likanug-console_test
-          LIKANUG_CONSOLE_TEST_REDIS_URL: redis://127.0.0.1:6379/0
-          LIKANUG_CONSOLE_AUTH_TEST_REDIS_URL: redis://127.0.0.1:6379/0
-          LIKANUG_CONSOLE_AI_TEST_REDIS_URL: redis://127.0.0.1:6379/0
-        run: |
-          if [[ "$GITHUB_EVENT_NAME" == pull_request && -f scripts/template/test-scopes.mjs ]]; then
-            # 上游模板的作用域执行器仍只运行一次；派生产品使用跨 Runner 分片。
-            if [[ "$UNIT_SHARD" == 1 ]]; then
-              pnpm test:scope --name-status0 "$RUNNER_TEMP/changes"
-            fi
-          else
-            pnpm test --shard="$UNIT_SHARD/2"
-          fi
-      - run: pnpm --filter @likanug-console/db db:check-ddl
-        if: matrix.shard == 1
-      - run: pnpm --filter @likanug-console/authz authz:validate
-        if: matrix.shard == 1
-      - name: 验证生产镜像入口与静态资源
-        if: matrix.shard == 1 && (github.event_name == 'workflow_dispatch' || github.ref_type == 'tag' || steps.plan.outputs.legacyDeployment == 'true')
-        run: |
-          docker build -t likanug-console-api:ci .
-          docker run --rm --network none likanug-console-api:ci node --input-type=module -e "await import('./apps/api/dist/migrate.js'); await import('./apps/api/dist/server.js'); await import('./apps/api/dist/worker.js')"
-          docker run --rm --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,size=64m --workdir /tmp likanug-console-api:ci sh -ec '
-            test "$(id -u)" != 0 && test -w /tmp && test -x "$EXCELIZE_BIN_PATH"
-            test -s "$LIKANUG_CONSOLE_CSV_ASSET_DIR/csv-worker.mjs" && test -s "$LIKANUG_CONSOLE_CSV_ASSET_DIR/csv.wasm"
-            node --input-type=module -e "await import(\"/app/apps/api/dist/server.js\"); await import(\"/app/apps/api/dist/worker.js\")"
-          '
-          docker run --rm --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,size=64m --workdir /tmp likanug-console-api:ci node /app/apps/api/dist/printing-check.js
-          node scripts/docker/smoke-api.ts likanug-console-api:ci
-          docker build -f apps/admin/Dockerfile -t likanug-console-admin:ci .
-          docker run --rm --network none likanug-console-admin:ci sh -ec 'nginx -t && test -s /usr/share/nginx/html/images/login-glass.webp && test -s /usr/share/nginx/html/third-party-notices.txt'
-          # 默认产品镜像与遗留参考 API 的浏览器验收镜像分开构建。
-          docker build -f apps/admin/Dockerfile --target reference-ci -t likanug-console-admin-reference:ci .
-          docker run --rm --network none likanug-console-admin-reference:ci sh -ec 'nginx -t && test -s /usr/share/nginx/html/index.html'
-      - name: 从空卷安装并验证状态、对象存储、离线包和冷恢复
-        if: matrix.shard == 1 && (github.event_name == 'workflow_dispatch' || github.ref_type == 'tag' || steps.plan.outputs.legacyDeployment == 'true')
-        run: |
-          browser=()
-          if [ -d apps/api/src/features/ops ] && [ -d apps/api/src/features/exports ] && [ -d apps/api/src/features/imports ] && [ -d apps/api/src/features/departments ] && [ -d apps/api/src/features/approvals ]; then
-            pnpm --filter @likanug-console/admin exec playwright install --with-deps --no-shell chromium
-            browser=(--browser)
-          fi
-          node scripts/deploy/verify.mjs --state redis --storage external --offline --recovery "${browser[@]}"
-          node scripts/deploy/verify.mjs --state redis --storage versitygw --split --offline --recovery "${browser[@]}"
-          node scripts/deploy/verify.mjs --state postgres --storage external --split --offline --recovery "${browser[@]}"
-          node scripts/deploy/verify.mjs --state postgres --storage versitygw --offline --recovery "${browser[@]}"
-          node scripts/deploy/verify.mjs --state postgres --storage external --recovery --faults
+      - run: pnpm test
+      - run: pnpm test:dev-config
+      - run: pnpm build
 
   ui:
-    name: browser and end-to-end
+    name: browser and mock end-to-end
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          node-version: '26'
+          node-version: '24'
           package-manager-cache: false
       - run: npm install --global pnpm@12.30.1
       - run: pnpm install --frozen-lockfile
-      - name: 按 PR 差异规划验证
+      - name: 获取并校验固定配对的 Keylo OpenAPI
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: node scripts/dev/ci.mjs "$RUNNER_TEMP/changes"
-      - name: 运行本地 verify 选中的管理台浏览器和端到端测试
-        env:
-          PLAYWRIGHT_CHANNEL: chromium
-        run: node scripts/dev/ci.mjs "$RUNNER_TEMP/changes" --ui
+          PAIRED_BACKEND_COMMIT: 6d8340c548262d3d410bcf4c5c83223524758c96
+          PAIRED_SPEC_SHA256: 9ffa5d723d2b3147a178f891334f3d20d87b296891c50611c780f0c4141eff50
+        run: |
+          set -euo pipefail
+          file="$RUNNER_TEMP/keylo.openapi.json"
+          curl --fail --silent --show-error --location --proto '=https' --retry 2 --max-time 60 \
+            "https://raw.githubusercontent.com/bruceblink/Keylo/$PAIRED_BACKEND_COMMIT/docs/design/keylo.openapi.json" \
+            --output "$file"
+          actual=$(sha256sum "$file")
+          if [[ "${actual%% *}" != "$PAIRED_SPEC_SHA256" ]]; then
+            echo "Keylo OpenAPI SHA-256 mismatch" >&2
+            exit 1
+          fi
+          echo "KEYLO_OPENAPI_FILE=$file" >> "$GITHUB_ENV"
+      - run: pnpm --filter @likanug-console/admin exec playwright install --with-deps --no-shell chromium
+      - run: pnpm test:browser
+      - run: pnpm test:e2e
 
-  # 保持既有 check 名称与合并门禁；任何必要分片失败、取消或缺失均不能通过。
   check:
     if: always()
-    needs: [core, ui]
+    needs: [frontend, ui]
     runs-on: ubuntu-latest
     steps:
       - name: 汇总全部适用验收
         env:
-          CORE_RESULT: ${{ needs.core.result }}
+          FRONTEND_RESULT: ${{ needs.frontend.result }}
           UI_RESULT: ${{ needs.ui.result }}
           EVENT: ${{ github.event_name }}
         run: |
           set -euo pipefail
-          [[ "$CORE_RESULT" == success ]]
+          [[ "$FRONTEND_RESULT" == success ]]
           if [[ "$EVENT" == pull_request ]]; then
             [[ "$UI_RESULT" == success ]]
           else

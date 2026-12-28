@@ -38,6 +38,14 @@ export default defineConfig({
       ? { browserName: 'chromium' as const, viewport: realViewport }
       : devices['Desktop Chrome']),
     ...(process.env.PLAYWRIGHT_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHANNEL } : {}),
+    ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE
+      ? {
+          launchOptions: {
+            executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,
+            args: ['--no-sandbox'],
+          },
+        }
+      : {}),
     baseURL,
     serviceWorkers: 'block',
     trace: 'off',
@@ -51,7 +59,7 @@ export default defineConfig({
     ? {}
     : {
         webServer: {
-          command: 'vp dev --port 5173 --strictPort',
+          command: 'vp dev --bypass-lock --port 5173 --strictPort',
           url: baseURL,
           reuseExistingServer: true,
           timeout: 60_000,

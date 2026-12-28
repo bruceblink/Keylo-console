@@ -14,7 +14,7 @@ Keylo Console 是 [Keylo](https://github.com/bruceblink/Keylo) 的现代化 Web 
 - 工作台、字典、参数、公告、文件、导入导出任务及审批。
 - 按当前组织及用户权限呈现界面和操作。
 
-具体开发范围见 [Keylo 开发计划](https://github.com/bruceblink/Keylo/blob/main/docs/plans/01-keylo-development-plan.md)。旧 TypeScript 服务与其余参考管理功能不属于当前产品交付范围。
+具体开发范围见 [Keylo 开发计划](https://github.com/bruceblink/Keylo/blob/main/docs/plans/01-keylo-development-plan.md)。Console 只包含浏览器前端，通过配对 OpenAPI 和同源代理直接访问 Keylo。
 
 ## 技术栈
 
@@ -24,7 +24,7 @@ Keylo Console 是 [Keylo](https://github.com/bruceblink/Keylo) 的现代化 Web 
 
 ## 部署方式
 
-使用 Node.js 26 和 pnpm 12.30.1。先按[本机开发指南](docs/local-development.md)启动独立 Keylo 服务：
+使用 Node.js 24 LTS（24.11.0 或更高版本）和 pnpm 12.30.1。先按[本机开发指南](docs/local-development.md)启动独立 Keylo 服务：
 
 ```bash
 pnpm install --frozen-lockfile

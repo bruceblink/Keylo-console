@@ -138,7 +138,15 @@ type Base64UrlDecodingConstructor = Uint8ArrayConstructor & {
 const BASE64URL_PATTERN = /^[A-Za-z0-9_-]+$/
 
 function bytesToBase64Url(bytes: Uint8Array): string {
-  return (bytes as Base64UrlUint8Array).toBase64({ alphabet: 'base64url', omitPadding: true })
+  const native = bytes as Base64UrlUint8Array
+  if (typeof native.toBase64 === 'function') {
+    return native.toBase64({ alphabet: 'base64url', omitPadding: true })
+  }
+  let binary = ''
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000))
+  }
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
 
 function base64UrlToBytes(input: string): Uint8Array | null {
@@ -146,7 +154,17 @@ function base64UrlToBytes(input: string): Uint8Array | null {
     return null
   }
   try {
-    return (Uint8Array as Base64UrlDecodingConstructor).fromBase64(input, { alphabet: 'base64url' })
+    const native = Uint8Array as Base64UrlDecodingConstructor
+    if (typeof native.fromBase64 === 'function') {
+      return native.fromBase64(input, { alphabet: 'base64url' })
+    }
+    const binary = atob(
+      input
+        .replace(/-/g, '+')
+        .replace(/_/g, '/')
+        .padEnd(Math.ceil(input.length / 4) * 4, '='),
+    )
+    return Uint8Array.from(binary, (character) => character.charCodeAt(0))
   } catch {
     return null
   }
@@ -156,7 +174,7 @@ const utf8Encoder = new TextEncoder()
 const utf8Decoder = new TextDecoder('utf-8', { fatal: true })
 
 /**
- * 将 `(sortByVal, id)` 游标载荷编码为 URL 安全的 Base64URL 字符串（无 Node 专属依赖，浏览器与 Node 26 通用）。
+ * 将 `(sortByVal, id)` 游标载荷编码为 URL 安全的 Base64URL 字符串（无 Node 专属依赖，浏览器与 Node 24 通用）。
  *
  * 编码后长度必须落在 `MAX_CURSOR_LENGTH` 以内，否则 `decodeCursor` 会将其判为畸形游标；
  * 因此这里对超长载荷显式抛错，确保任何成功返回的游标字符串都必然可被解码。

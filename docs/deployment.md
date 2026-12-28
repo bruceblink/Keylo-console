@@ -42,7 +42,6 @@ macOS 可用 `shasum -a 256 -c SHA256SUMS`。校验失败时停止部署，重�
 | `/setup`、`/sign-in`、管理台页面                                            | Console             |
 
 OIDC 发现、JWKS、令牌等标准接口也须按实际对外协议配置转发至 Keylo。
-如需旧管理客户端初始化接口，单独配置 `/setup/status`、`/setup/initialize`。
 产品安装使用 `/api/v1/bootstrap` 和 `/api/v1/installation`。
 
 以下 Nginx 片段展示路径分流。替换 upstream 和静态目录，并在现有 HTTPS 服务中配置证书。

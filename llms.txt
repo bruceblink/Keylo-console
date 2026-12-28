@@ -1,23 +1,21 @@
 # Keylo Console
 
-> React administration interface for Keylo. Keylo owns the Rust business service, authorization, persistence, background jobs, and the unified API. The Console owns the browser interface and client.
+> React frontend for Keylo. This repository contains no Console API server, database, worker, or Redis service.
 
-## Product and development
+## Product
 
-- Read the [Keylo development plan](https://github.com/bruceblink/Keylo/blob/main/docs/plans/01-keylo-development-plan.md), [brand guidelines](./docs/brand-spec.md), [repository conventions](./AGENTS.md), and [admin conventions](./apps/admin/AGENTS.md).
-- The [Keylo OpenAPI](https://github.com/bruceblink/Keylo/blob/main/docs/design/keylo.openapi.json) defines `/api/v1`. See the [API design](https://github.com/bruceblink/Keylo/blob/main/docs/design/01-keylo-console-api.md) and [product domains](https://github.com/bruceblink/Keylo/blob/main/docs/design/02-keylo-product-domains.md).
-- The product console uses the Keylo Rust service directly. The TypeScript service is retained for reference only. Production targets the Rust service and static assets.
-- Use Node.js 26 and pnpm 12.30.1. Run `pnpm install --frozen-lockfile` and `pnpm dev` from the repository root after starting Keylo. See the [local development guide](./docs/local-development.md) for prerequisites and reference commands.
-- See [version constraints](./docs/versions.md), [testing](./docs/testing.md), and [developer workflow](./docs/ai-workflow.md) for current tools and checks.
+- `apps/admin` is the static web app. Keylo owns the Rust API and authorization.
+- The client contract is the paired Keylo OpenAPI. Requests go through `apps/admin/src/keylo/client.ts` and the same-origin proxy.
+- Production publishes static assets. Local development does not require a database or Redis.
 
-## Code and verification
+## Development
 
-- `apps/admin` contains the React interface. Route API calls through the shared client and session handling. Do not write `fetch` calls in pages or components. Presigned uploads use direct storage requests.
-- Run `pnpm verify --changed --plan` to preview checks, then `pnpm verify --changed` to run them. Use `pnpm agent:check` for guidance and tool changes. Existing local service tools are described in the developer workflow.
-- For local diagnostics, run `pnpm run doctor`. Set `TRACE_ID` to the request trace identifier and run `pnpm logs --trace "$TRACE_ID" --verbose` when needed.
-- Record paired Keylo and Console commits, API and migration versions, and static asset digests for delivery. The combined package still requires acceptance.
+- Use Node.js 24 LTS (24.11.0 or later) and pnpm 12.30.1.
+- Run `pnpm install --frozen-lockfile`, then `pnpm dev`.
+- Use `pnpm check:static`, `pnpm test`, `pnpm test:browser`, `pnpm test:e2e`, and `pnpm build` as applicable.
+- See [repository conventions](./AGENTS.md), [admin conventions](./apps/admin/AGENTS.md), [testing](./docs/testing.md), and [deployment](./docs/deployment.md).
 
-## Source and licenses
+## Licensing
 
-- Preserve `verluma.lock` and upstream notices. Run `pnpm verluma updates --json` to inspect upstream fixes. Follow the [adoption steps](./docs/template-origin.md#选择性采纳上游修复).
-- See [third-party notices](./docs/third-party-notices.md) and [license](./LICENSE). Network deployments must provide corresponding source and license information.
+- The project is AGPL-3.0-only. Preserve upstream MIT and [third-party notices](./docs/third-party-notices.md).
+- See [Keylo API OpenAPI](https://github.com/bruceblink/Keylo/blob/main/docs/design/keylo.openapi.json) for the service contract.

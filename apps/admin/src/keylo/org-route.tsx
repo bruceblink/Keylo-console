@@ -27,10 +27,10 @@ export function AccessNotice({
       <PageHeader title={title} description={message} />
       <ErrorNotice error={feedback.error} seconds={feedback.seconds} />
       <div className="flex flex-wrap gap-2">
-        <Button variant="outline" render={<PageLink href="/setup/account" />}>
+        <Button nativeButton={false} variant="outline" render={<PageLink href="/setup/account" />}>
           {m.keylo_account()}
         </Button>
-        <Button variant="outline" render={<PageLink href="/setup/admin" />}>
+        <Button nativeButton={false} variant="outline" render={<PageLink href="/setup/admin" />}>
           {m.keylo_back_overview()}
         </Button>
         {canRefresh && (

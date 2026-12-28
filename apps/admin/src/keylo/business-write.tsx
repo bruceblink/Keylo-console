@@ -501,6 +501,7 @@ export function BusinessWriteNotice({ writer }: { writer: ReturnType<typeof useB
             <div className="flex flex-wrap gap-2">
               {auditAllowed && (
                 <Button
+                  nativeButton={false}
                   variant="outline"
                   render={
                     <PageLink

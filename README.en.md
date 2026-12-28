@@ -14,7 +14,7 @@ The first prerelease is [v0.1.0-rc.1](https://github.com/bruceblink/Keylo-consol
 - Workbench, dictionaries, settings, announcements, files, import/export jobs, and approvals.
 - Interfaces and actions based on the current organization and user permissions.
 
-See the [Keylo development plan](https://github.com/bruceblink/Keylo/blob/main/docs/plans/01-keylo-development-plan.md) for the current scope. The legacy TypeScript service and remaining reference features are outside the current product delivery scope.
+See the [Keylo development plan](https://github.com/bruceblink/Keylo/blob/main/docs/plans/01-keylo-development-plan.md) for the current scope. Console is a browser frontend that calls Keylo through its paired OpenAPI and same-origin proxy.
 
 ## Technology stack
 
@@ -24,7 +24,7 @@ See the [Keylo development plan](https://github.com/bruceblink/Keylo/blob/main/d
 
 ## Deployment
 
-Use Node.js 26 and pnpm 12.30.1. Start the separate Keylo service using the [local development guide](docs/local-development.md):
+Use Node.js 24 LTS (24.11.0 or later) and pnpm 12.30.1. Start the separate Keylo service using the [local development guide](docs/local-development.md):
 
 ```bash
 pnpm install --frozen-lockfile
