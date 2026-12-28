@@ -115,6 +115,42 @@ test('筛选有名称，打开不改变状态，已读和星标分别显式保�
   ])
 })
 
+test('关键词搜索保留筛选条件并重置分页，拒绝无效输入', async () => {
+  const { list } = mount()
+  list.mockImplementation(async (params) => ({
+    items: [message],
+    pagination: { page: params.page, page_size: 20, total: 21, total_pages: 2 },
+    unread_count: 21,
+  }))
+
+  await expect.element(page.getByRole('button', { name: '下一页' })).toBeEnabled()
+  await page.getByRole('button', { name: '下一页' }).click()
+  await expect.poll(() => list.mock.calls.at(-1)?.[0].page).toBe(2)
+
+  await page.getByRole('combobox', { name: '阅读状态' }).selectOptions('unread')
+  await expect.poll(() => list.mock.calls.at(-1)?.[0].page).toBe(1)
+  await page.getByRole('combobox', { name: '消息范围' }).selectOptions('organization')
+  await page.getByRole('combobox', { name: '星标状态' }).selectOptions('false')
+
+  await page.getByRole('textbox', { name: '搜索消息' }).fill('  维护通知  ')
+  await page.getByRole('button', { name: '搜索消息' }).click()
+  await expect
+    .poll(() => list.mock.calls.at(-1)?.[0])
+    .toMatchObject({
+      q: '维护通知',
+      status: 'unread',
+      scope: 'organization',
+      starred: false,
+      page: 1,
+    })
+
+  const callCount = list.mock.calls.length
+  await page.getByRole('textbox', { name: '搜索消息' }).fill('x'.repeat(101))
+  await page.getByRole('button', { name: '搜索消息' }).click()
+  await expect.element(page.getByRole('alert')).toBeVisible()
+  expect(list).toHaveBeenCalledTimes(callCount)
+})
+
 test('末页记录从筛选中消失后自动回到有效页', async () => {
   const { list } = mount()
   let removed = false

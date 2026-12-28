@@ -77,6 +77,42 @@ describe('阶段 05 文件和审批接口边界', () => {
     ).toBe(false)
   })
 
+  it('查询任务时发送类型、状态和字典编码筛选并拒绝无效关键词', async () => {
+    const jobPage = {
+      items: [],
+      pagination: { page: 2, page_size: 10, total: 0, total_pages: 0 },
+    }
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(json(bootstrap))
+      .mockResolvedValueOnce(json(jobPage))
+    const client = new KeyloClient(fetcher)
+    await client.bootstrap()
+    await expect(
+      client.listOrganizationJobs('org', {
+        page: 2,
+        page_size: 10,
+        q: 'ticket_type',
+        status: 'failed',
+        kind: 'dictionary_csv_export',
+      }),
+    ).resolves.toEqual(jobPage)
+    const request = fetcher.mock.calls[1]![0]
+    const url = new URL(typeof request === 'string' ? request : '', 'http://localhost')
+    expect(url.pathname).toBe('/api/v1/organizations/org/jobs')
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      page: '2',
+      page_size: '10',
+      q: 'ticket_type',
+      status: 'failed',
+      kind: 'dictionary_csv_export',
+    })
+    await expect(client.listOrganizationJobs('org', { q: 'ticket type' })).rejects.toMatchObject({
+      code: 'invalid_input',
+    })
+    expect(fetcher).toHaveBeenCalledTimes(2)
+  })
+
   it('下载原始字节并校验附件头，拒绝不安全文件名', async () => {
     const fetcher = vi
       .fn<typeof fetch>()

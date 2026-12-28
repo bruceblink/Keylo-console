@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { formatDateTime } from '@/lib/format-date'
 import { m } from '@/paraglide/messages.js'
 import { useEffect, useState, type ReactNode } from 'react'
@@ -16,6 +17,12 @@ import { BusinessWriteNotice, useBusinessWrite } from './business-write'
 import { keyloClient } from './client'
 import { ErrorNotice } from './feedback'
 import { ListStatus } from './list-panel'
+import {
+  organizationJobKindSchema,
+  organizationJobQuerySchema,
+  organizationJobStatusSchema,
+  type OrganizationJobQuery,
+} from './phase05-contracts'
 import { useKeylo } from './store'
 import {
   jobErrorLabels,
@@ -45,6 +52,10 @@ export function DictionaryJobsPage({ scope }: { scope: BusinessScope }) {
 }
 
 type Job = Awaited<ReturnType<typeof keyloClient.getOrganizationJob>>
+type JobFilters = Pick<OrganizationJobQuery, 'kind' | 'status' | 'q'>
+
+const selectClass =
+  'border-input bg-background focus-visible:ring-ring h-9 rounded-md border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none'
 
 function jobColumns(): { title: string; render: (item: Job) => ReactNode }[] {
   return [
@@ -140,6 +151,108 @@ function useJobPolling(
   }, [activeList, activeDetail, refetchList, refetchDetail])
 }
 
+function DictionaryJobFilters({
+  filters,
+  importAllowed,
+  exportAllowed,
+  onChange,
+}: {
+  filters: JobFilters
+  importAllowed: boolean
+  exportAllowed: boolean
+  onChange: (filters: JobFilters) => void
+}) {
+  const [search, setSearch] = useState(filters.q ?? '')
+  const [invalid, setInvalid] = useState(false)
+  return (
+    <form
+      aria-label={m.keylo_transfer_search()}
+      onSubmit={(event) => {
+        event.preventDefault()
+        const q = search.trim()
+        if (q && !organizationJobQuerySchema.shape.q.safeParse(q).success) {
+          setInvalid(true)
+          return
+        }
+        setInvalid(false)
+        onChange({ ...filters, q: q || undefined })
+      }}
+      className="border-border flex flex-wrap items-end gap-3 border-b px-4 py-3"
+    >
+      <div className="grid min-w-0 flex-1 basis-48 gap-1.5">
+        <label htmlFor="dictionary-job-search" className="text-sm font-medium">
+          {m.keylo_transfer_search()}
+        </label>
+        <Input
+          id="dictionary-job-search"
+          value={search}
+          aria-invalid={invalid}
+          aria-describedby={invalid ? 'dictionary-job-search-error' : undefined}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+        {invalid && (
+          <p id="dictionary-job-search-error" role="alert" className="text-destructive text-xs">
+            {m.keylo_transfer_search_hint()}
+          </p>
+        )}
+      </div>
+      <Button type="submit" variant="outline">
+        {m.keylo_transfer_search()}
+      </Button>
+      <label className="grid gap-1.5 text-sm font-medium">
+        {m.keylo_transfer_status()}
+        <select
+          className={selectClass}
+          value={filters.status ?? ''}
+          onChange={(event) => {
+            const value = organizationJobStatusSchema.safeParse(event.target.value)
+            onChange({ ...filters, status: value.success ? value.data : undefined })
+          }}
+        >
+          <option value="">{m.keylo_transfer_all()}</option>
+          <option value="queued">{m.keylo_transfer_queued()}</option>
+          <option value="running">{m.keylo_transfer_running()}</option>
+          <option value="succeeded">{m.keylo_transfer_succeeded()}</option>
+          <option value="failed">{m.keylo_transfer_failed()}</option>
+          <option value="cancelled">{m.keylo_transfer_cancelled()}</option>
+        </select>
+      </label>
+      <label className="grid gap-1.5 text-sm font-medium">
+        {m.keylo_transfer_kind()}
+        <select
+          className={selectClass}
+          value={filters.kind ?? ''}
+          onChange={(event) => {
+            const value = organizationJobKindSchema.safeParse(event.target.value)
+            onChange({ ...filters, kind: value.success ? value.data : undefined })
+          }}
+        >
+          <option value="">{m.keylo_transfer_all()}</option>
+          {exportAllowed && (
+            <option value="dictionary_csv_export">{m.keylo_transfer_export()}</option>
+          )}
+          {importAllowed && (
+            <option value="dictionary_csv_import">{m.keylo_transfer_import()}</option>
+          )}
+        </select>
+      </label>
+      {(filters.q !== undefined || filters.status !== undefined || filters.kind !== undefined) && (
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={() => {
+            setSearch('')
+            setInvalid(false)
+            onChange({})
+          }}
+        >
+          {m.keylo_transfer_filter_reset()}
+        </Button>
+      )}
+    </form>
+  )
+}
+
 function JobCancelAction({
   confirm,
   blocked,
@@ -173,8 +286,13 @@ function OrganizationJobs({ scope, org }: { scope: BusinessScope; org: string })
   const download = useTransferDownload()
   const [id, setId] = useState<string>()
   const [confirm, setConfirm] = useState(false)
-  const list = useBusinessList(scope, 'jobs', (page, signal) =>
-    keyloClient.listOrganizationJobs(org, { page, page_size: 20 }, signal),
+  const [filters, setFilters] = useState<JobFilters>({})
+  const list = useBusinessList(
+    scope,
+    'jobs',
+    (page, signal) =>
+      keyloClient.listOrganizationJobs(org, { ...filters, page, page_size: 20 }, signal),
+    [filters],
   )
   const detail = useBusinessDetail(scope, 'jobs', id, (jobId, signal) =>
     keyloClient.getOrganizationJob(org, jobId, signal),
@@ -234,6 +352,15 @@ function OrganizationJobs({ scope, org }: { scope: BusinessScope; org: string })
       }
     >
       {!id && <BusinessWriteNotice writer={writer} />}
+      <DictionaryJobFilters
+        filters={filters}
+        importAllowed={access.importAllowed}
+        exportAllowed={access.exportAllowed}
+        onChange={(next) => {
+          setFilters(next)
+          list.setPage(1)
+        }}
+      />
       <BusinessTable
         list={list}
         columns={jobColumns()}

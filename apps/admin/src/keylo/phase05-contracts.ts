@@ -66,6 +66,32 @@ export const organizationFilePageSchema = z.strictObject({
   items: z.array(organizationFileSchema),
   pagination: paginationSchema,
 })
+export const organizationJobKindSchema = z.enum(['dictionary_csv_export', 'dictionary_csv_import'])
+export const organizationJobStatusSchema = z.enum([
+  'queued',
+  'running',
+  'succeeded',
+  'failed',
+  'cancelled',
+])
+export const organizationJobQuerySchema = z
+  .strictObject({
+    page: positive.max(1_000_000).optional(),
+    page_size: positive.max(100).optional(),
+    kind: organizationJobKindSchema.optional(),
+    status: organizationJobStatusSchema.optional(),
+    q: z
+      .string()
+      .refine(
+        (value) =>
+          value.trim() === value &&
+          Array.from(value).length >= 1 &&
+          Array.from(value).length <= 48 &&
+          /^[A-Za-z0-9_]+$/.test(value) &&
+          !/\p{Cc}/u.test(value),
+      ),
+  })
+  .partial()
 export const organizationJobCreateSchema = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('dictionary_csv_export'),
@@ -81,9 +107,9 @@ export const organizationJobCreateSchema = z.discriminatedUnion('kind', [
 export const organizationJobSchema = z
   .strictObject({
     id: uuid,
-    kind: z.enum(['dictionary_csv_export', 'dictionary_csv_import']),
+    kind: organizationJobKindSchema,
     dictionary_code: dictionaryCodeSchema,
-    status: z.enum(['queued', 'running', 'succeeded', 'failed', 'cancelled']),
+    status: organizationJobStatusSchema,
     attempt_count: z.number().int().min(0).max(3),
     created_at: timestamp,
     updated_at: timestamp,
@@ -180,6 +206,7 @@ export type OrganizationApprovalCreate = z.infer<typeof organizationApprovalCrea
 export type OrganizationApprovalDecision = z.infer<typeof organizationApprovalDecisionSchema>
 export type OrganizationApprovalParams = PageParams & { view?: 'requested' | 'assigned' }
 export type OrganizationFileUpload = z.infer<typeof organizationFileUploadSchema>
+export type OrganizationJobQuery = z.infer<typeof organizationJobQuerySchema>
 export type OrganizationJobCreate = z.infer<typeof organizationJobCreateSchema>
 export type OrganizationDictionaryImportPreviewRequest = z.infer<
   typeof organizationDictionaryImportPreviewRequestSchema

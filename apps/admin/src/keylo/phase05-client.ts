@@ -23,6 +23,7 @@ import {
   organizationFileSchema,
   organizationFileUploadSchema,
   organizationJobCreateSchema,
+  organizationJobQuerySchema,
   organizationJobPageSchema,
   organizationJobSchema,
   organizationResourceIdSchema,
@@ -32,6 +33,7 @@ import {
   type OrganizationApprovalParams,
   type OrganizationDictionaryImportPreviewRequest,
   type OrganizationFileUpload,
+  type OrganizationJobQuery,
   type OrganizationJobCreate,
 } from './phase05-contracts'
 
@@ -67,6 +69,18 @@ function approvalQuery(params: OrganizationApprovalParams) {
   }
   const query = queryString(page)
   return view ? query + (query ? '&' : '?') + 'view=' + view : query
+}
+
+function jobQuery(params: OrganizationJobQuery) {
+  const values = inputValue(organizationJobQuerySchema, params)
+  const query = new URLSearchParams()
+  for (const key of ['page', 'page_size', 'q', 'status', 'kind'] as const) {
+    const value = values[key]
+    if (value !== undefined) {
+      query.set(key, String(value))
+    }
+  }
+  return query.size ? `?${query}` : ''
 }
 
 /** 阶段 05 的文件、任务和审批请求共用会话传输与版本检查。 */
@@ -178,9 +192,9 @@ export abstract class Phase05Client {
     return data
   }
 
-  async listOrganizationJobs(org: string, params: PageParams, signal?: AbortSignal) {
+  async listOrganizationJobs(org: string, params: OrganizationJobQuery, signal?: AbortSignal) {
     return this.phaseRead(
-      organizationPath(org) + '/jobs' + queryString(params),
+      organizationPath(org) + '/jobs' + jobQuery(params),
       organizationJobPageSchema,
       signal,
     )

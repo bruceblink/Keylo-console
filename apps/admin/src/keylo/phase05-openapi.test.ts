@@ -65,7 +65,13 @@ const calls: Record<string, (client: KeyloClient) => Promise<unknown>> = {
     c.createOrganizationFile(org, request('createOrganizationFile'), operation, proof),
   getOrganizationFile: (c) => c.getOrganizationFile(org, id),
   downloadOrganizationFile: (c) => c.downloadOrganizationFile(org, id),
-  listOrganizationJobs: (c) => c.listOrganizationJobs(org, page),
+  listOrganizationJobs: (c) =>
+    c.listOrganizationJobs(org, {
+      ...page,
+      q: 'ticket_type',
+      status: 'failed',
+      kind: 'dictionary_csv_export',
+    }),
   createOrganizationJob: (c) =>
     c.createOrganizationJob(org, request('createOrganizationJob'), etag, operation, proof),
   previewOrganizationDictionaryImport: (c) =>
@@ -104,9 +110,17 @@ describe.skipIf(!specification)('阶段 05 接口与配对规格', () => {
     const query: Record<string, string> | undefined =
       name === 'listOrganizationApprovals'
         ? { page: '2', page_size: '37', view: 'assigned' }
-        : ['listOrganizationFiles', 'listOrganizationJobs'].includes(name)
-          ? { page: '2', page_size: '37' }
-          : undefined
+        : name === 'listOrganizationJobs'
+          ? {
+              page: '2',
+              page_size: '37',
+              q: 'ticket_type',
+              status: 'failed',
+              kind: 'dictionary_csv_export',
+            }
+          : name === 'listOrganizationFiles'
+            ? { page: '2', page_size: '37' }
+            : undefined
     const attachment =
       name === 'downloadOrganizationFile'
         ? { filename: '示例.csv', content: 'a,b\n' }

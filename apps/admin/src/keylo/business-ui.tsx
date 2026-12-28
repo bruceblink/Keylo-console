@@ -69,12 +69,13 @@ export function useBusinessList<T>(
   scope: BusinessScope,
   resource: BusinessResource,
   read: (page: number, signal: AbortSignal) => Promise<PageData<T>>,
+  queryKey: readonly unknown[] = [],
 ) {
   const [page, setPage] = useState(1)
   const version = useKeylo((state) => state.scopeVersion)
   const { handleError } = useOrgAccess()
   const query = useQuery({
-    queryKey: [...businessKey(scope, resource), version, 'list', page],
+    queryKey: [...businessKey(scope, resource), version, 'list', ...queryKey, page],
     queryFn: async ({ signal }) => {
       try {
         return await read(page, signal)
