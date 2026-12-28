@@ -46,6 +46,22 @@ export const dictionaryPageSchema = z.strictObject({
   items: z.array(dictionarySchema),
   pagination: paginationSchema,
 })
+export const dictionaryQuerySchema = z.strictObject({
+  page: z.number().int().min(1).max(1_000_000).optional(),
+  page_size: z.number().int().min(1).max(100).optional(),
+  q: z
+    .string()
+    .refine(
+      (value) =>
+        value.trim() === value &&
+        Array.from(value).length >= 1 &&
+        Array.from(value).length <= 80 &&
+        !/\p{Cc}/u.test(value),
+    )
+    .optional(),
+  enabled: z.boolean().optional(),
+  is_public: z.boolean().optional(),
+})
 
 const parameterText = z
   .string()
@@ -248,6 +264,7 @@ export const platformAuditPageSchema = z.strictObject({
 })
 
 export type Dictionary = z.infer<typeof dictionarySchema>
+export type DictionaryQuery = z.infer<typeof dictionaryQuerySchema>
 export type PublishedDictionary = z.infer<typeof publishedDictionarySchema>
 export type Parameter = z.infer<typeof parameterSchema>
 export type PlatformParameterUpdate = z.infer<typeof platformParameterUpdateSchema>

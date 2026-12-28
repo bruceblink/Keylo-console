@@ -14,7 +14,6 @@ const proof = 'test-proof'
 const page = { page: 2, page_size: 37 }
 
 const calls: Record<string, (client: KeyloClient) => Promise<unknown>> = {
-  listOrganizationDictionaries: (c) => c.listOrganizationDictionaries(org, page),
   createOrganizationDictionary: (c) =>
     c.createOrganizationDictionary(
       org,
@@ -103,6 +102,7 @@ const calls: Record<string, (client: KeyloClient) => Promise<unknown>> = {
     ),
   listPlatformAuditEvents: (c) => c.listPlatformAuditEvents(page),
   listPlatformDictionaries: (c) => c.listPlatformDictionaries(page),
+  listOrganizationDictionaries: (c) => c.listOrganizationDictionaries(org, page),
   createPlatformDictionary: (c) =>
     c.createPlatformDictionary(request('createPlatformDictionary'), operationId, proof),
   getPlatformDictionary: (c) => c.getPlatformDictionary(code),

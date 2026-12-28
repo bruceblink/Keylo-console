@@ -19,6 +19,7 @@ import {
   announcementStatusUpdateSchema,
   announcementWriteSchema,
   dictionaryPageSchema,
+  dictionaryQuerySchema,
   dictionarySchema,
   organizationParameterUpdateSchema,
   parameterPageSchema,
@@ -32,6 +33,7 @@ import {
   type AnnouncementStatusUpdate,
   type AnnouncementWrite,
   type Dictionary,
+  type DictionaryQuery,
   type OrganizationParameterUpdate,
   type PlatformParameterUpdate,
 } from './business-contracts'
@@ -53,6 +55,18 @@ import {
   platformDashboardLoginStatisticsSchema,
 } from './dashboard-login-contracts'
 import { Phase05Client } from './phase05-client'
+
+function dictionaryQueryString(params: DictionaryQuery) {
+  const values = inputValue(dictionaryQuerySchema, params)
+  const query = new URLSearchParams()
+  for (const key of ['page', 'page_size', 'q', 'enabled', 'is_public'] as const) {
+    const value = values[key]
+    if (value !== undefined) {
+      query.set(key, String(value))
+    }
+  }
+  return query.size ? `?${query}` : ''
+}
 
 /** 产品业务接口共享会话传输，资源路径和响应范围按各操作核验。 */
 export abstract class BusinessClient extends Phase05Client {
@@ -198,13 +212,17 @@ export abstract class BusinessClient extends Phase05Client {
     return data
   }
 
-  async listPlatformDictionaries(params: PageParams, signal?: AbortSignal) {
-    return this.read(`/platform/dictionaries${queryString(params)}`, dictionaryPageSchema, signal)
+  async listPlatformDictionaries(params: DictionaryQuery, signal?: AbortSignal) {
+    return this.read(
+      `/platform/dictionaries${dictionaryQueryString(params)}`,
+      dictionaryPageSchema,
+      signal,
+    )
   }
 
-  async listOrganizationDictionaries(org: string, params: PageParams, signal?: AbortSignal) {
+  async listOrganizationDictionaries(org: string, params: DictionaryQuery, signal?: AbortSignal) {
     return this.read(
-      `${organizationPath(org)}/dictionaries${queryString(params)}`,
+      `${organizationPath(org)}/dictionaries${dictionaryQueryString(params)}`,
       dictionaryPageSchema,
       signal,
     )

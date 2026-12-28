@@ -5,7 +5,13 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { type BusinessScope } from './business-access'
-import { dictionarySchema, type Dictionary, type PublishedDictionary } from './business-contracts'
+import {
+  dictionaryQuerySchema,
+  dictionarySchema,
+  type Dictionary,
+  type DictionaryQuery,
+  type PublishedDictionary,
+} from './business-contracts'
 import {
   BusinessDetailButton,
   BusinessDialog,
@@ -202,6 +208,108 @@ function DictionaryContents({ value }: { value: Dictionary | PublishedDictionary
   )
 }
 
+type DictionaryFilters = Pick<DictionaryQuery, 'q' | 'enabled' | 'is_public'>
+
+const dictionarySelectClass =
+  'border-input bg-background focus-visible:ring-ring h-9 rounded-md border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none'
+
+function DictionaryListFilters({
+  filters,
+  onChange,
+}: {
+  filters: DictionaryFilters
+  onChange: (filters: DictionaryFilters) => void
+}) {
+  const [search, setSearch] = useState(filters.q ?? '')
+  const [invalid, setInvalid] = useState(false)
+  return (
+    <form
+      aria-label={m.business_dictionary_search()}
+      onSubmit={(event) => {
+        event.preventDefault()
+        const q = search.trim()
+        if (q && !dictionaryQuerySchema.shape.q.safeParse(q).success) {
+          setInvalid(true)
+          return
+        }
+        setInvalid(false)
+        onChange({ ...filters, q: q || undefined })
+      }}
+      className="border-border flex flex-wrap items-end gap-3 border-b px-4 py-3"
+    >
+      <div className="grid min-w-0 flex-1 basis-48 gap-1.5">
+        <label htmlFor="dictionary-list-search" className="text-sm font-medium">
+          {m.business_dictionary_search()}
+        </label>
+        <Input
+          id="dictionary-list-search"
+          value={search}
+          aria-invalid={invalid}
+          aria-describedby={invalid ? 'dictionary-list-search-error' : undefined}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+        {invalid && (
+          <p id="dictionary-list-search-error" role="alert" className="text-destructive text-xs">
+            {m.business_dictionary_search_hint()}
+          </p>
+        )}
+      </div>
+      <Button type="submit" variant="outline">
+        {m.business_dictionary_search()}
+      </Button>
+      <label className="grid gap-1.5 text-sm font-medium">
+        {m.business_dictionary_enabled_filter()}
+        <select
+          className={dictionarySelectClass}
+          value={filters.enabled === undefined ? '' : String(filters.enabled)}
+          onChange={(event) =>
+            onChange({
+              ...filters,
+              enabled: event.target.value === '' ? undefined : event.target.value === 'true',
+            })
+          }
+        >
+          <option value="">{m.business_filter_all()}</option>
+          <option value="true">{m.business_filter_enabled()}</option>
+          <option value="false">{m.business_filter_disabled()}</option>
+        </select>
+      </label>
+      <label className="grid gap-1.5 text-sm font-medium">
+        {m.business_dictionary_public_filter()}
+        <select
+          className={dictionarySelectClass}
+          value={filters.is_public === undefined ? '' : String(filters.is_public)}
+          onChange={(event) =>
+            onChange({
+              ...filters,
+              is_public: event.target.value === '' ? undefined : event.target.value === 'true',
+            })
+          }
+        >
+          <option value="">{m.business_filter_all()}</option>
+          <option value="true">{m.business_filter_public()}</option>
+          <option value="false">{m.business_filter_private()}</option>
+        </select>
+      </label>
+      {(filters.q !== undefined ||
+        filters.enabled !== undefined ||
+        filters.is_public !== undefined) && (
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={() => {
+            setSearch('')
+            setInvalid(false)
+            onChange({})
+          }}
+        >
+          {m.business_filter_reset()}
+        </Button>
+      )}
+    </form>
+  )
+}
+
 function DictionaryLatest({
   latest,
   accept,
@@ -260,14 +368,17 @@ function useDictionariesPage(scope: BusinessScope) {
   const [latest, setLatest] = useState<{ data: Dictionary; etag: string }>()
   const [invalid, setInvalid] = useState(false)
   const [confirm, setConfirm] = useState(false)
-  const list = useBusinessList(scope, 'dictionaries', (page, signal) =>
-    scope.type === 'platform'
-      ? keyloClient.listPlatformDictionaries({ page, page_size: 20 }, signal)
-      : keyloClient.listOrganizationDictionaries(
-          scope.organizationId,
-          { page, page_size: 20 },
-          signal,
-        ),
+  const [filters, setFilters] = useState<DictionaryFilters>({})
+  const list = useBusinessList(
+    scope,
+    'dictionaries',
+    (page, signal) => {
+      const params = { ...filters, page, page_size: 20 }
+      return scope.type === 'platform'
+        ? keyloClient.listPlatformDictionaries(params, signal)
+        : keyloClient.listOrganizationDictionaries(scope.organizationId, params, signal)
+    },
+    [filters],
   )
   const detail = useBusinessDetail(scope, 'dictionaries', code, (id, signal) =>
     scope.type === 'platform'
@@ -353,6 +464,8 @@ function useDictionariesPage(scope: BusinessScope) {
     confirm,
     setConfirm,
     list,
+    filters,
+    setFilters,
     detail,
     preview,
     close,
@@ -370,7 +483,19 @@ export function DictionariesPage({ scope }: { scope: BusinessScope }) {
 function ScopedDictionariesPage({ scope }: { scope: BusinessScope }) {
   const model = useDictionariesPage(scope)
   const [transfer, setTransfer] = useState<{ code: string; kind: 'import' | 'export' }>()
-  const { access, writer, setCode, setMode, setDraft, setInvalid, setLatest, mode, list } = model
+  const {
+    access,
+    writer,
+    setCode,
+    setMode,
+    setDraft,
+    setInvalid,
+    setLatest,
+    mode,
+    list,
+    filters,
+    setFilters,
+  } = model
   return (
     <BusinessPage
       title={m.business_dictionaries()}
@@ -392,6 +517,13 @@ function ScopedDictionariesPage({ scope }: { scope: BusinessScope }) {
       }
     >
       {!mode && <BusinessWriteNotice writer={writer} />}
+      <DictionaryListFilters
+        filters={filters}
+        onChange={(next) => {
+          setFilters(next)
+          list.setPage(1)
+        }}
+      />
       <BusinessTable
         list={list}
         columns={[
