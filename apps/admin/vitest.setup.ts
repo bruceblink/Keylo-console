@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process'
+import { access } from 'node:fs/promises'
 import process from 'node:process'
 import { promisify } from 'node:util'
 
@@ -13,6 +14,11 @@ declare module 'vitest' {
 // Node 单测不启动 Vite 的监听服务。仅专用试验入口在首次解析消息模块时生成。
 export async function setup(project: TestProject) {
   if (project.getProvidedContext().lazyAdminMessagesTrial) {
+    return
+  }
+  if (process.env.KEYLO_CI_MESSAGES_READY === '1') {
+    // CI 已在类型检查前编译消息，缺少生成物时立即失败。
+    await access(new URL('./src/paraglide/messages/_index.d.ts', import.meta.url))
     return
   }
   await prepareAdminMessages()

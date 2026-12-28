@@ -1,0 +1,38 @@
+name: Frontend setup
+description: Install the pinned toolchain and dependencies and verify the paired Keylo OpenAPI
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      with:
+        node-version: '24'
+        package-manager-cache: false
+    - id: pnpm-store
+      shell: bash
+      run: |
+        npm install --global pnpm@12.30.1
+        echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.pnpm-store.outputs.path }}
+        key: pnpm-12.30.1-node24-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
+    - shell: bash
+      run: pnpm install --frozen-lockfile
+    - name: 获取并校验固定配对的 Keylo OpenAPI
+      shell: bash
+      env:
+        PAIRED_BACKEND_COMMIT: 6d8340c548262d3d410bcf4c5c83223524758c96
+        PAIRED_SPEC_SHA256: 9ffa5d723d2b3147a178f891334f3d20d87b296891c50611c780f0c4141eff50
+      run: |
+        set -euo pipefail
+        file="$RUNNER_TEMP/keylo.openapi.json"
+        curl --fail --silent --show-error --location --proto '=https' --retry 2 --max-time 60 \
+          "https://raw.githubusercontent.com/bruceblink/Keylo/$PAIRED_BACKEND_COMMIT/docs/design/keylo.openapi.json" \
+          --output "$file"
+        actual=$(sha256sum "$file")
+        if [[ "${actual%% *}" != "$PAIRED_SPEC_SHA256" ]]; then
+          echo "Keylo OpenAPI SHA-256 mismatch" >&2
+          exit 1
+        fi
+        echo "KEYLO_OPENAPI_FILE=$file" >> "$GITHUB_ENV"
