@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { m } from '@/paraglide/messages.js'
 import { Fragment, type ReactNode } from 'react'
 
@@ -27,12 +27,12 @@ export function AccessNotice({
       <PageHeader title={title} description={message} />
       <ErrorNotice error={feedback.error} seconds={feedback.seconds} />
       <div className="flex flex-wrap gap-2">
-        <Button nativeButton={false} variant="outline" render={<PageLink href="/setup/account" />}>
+        <PageLink className={buttonVariants({ variant: 'outline' })} href="/setup/account">
           {m.keylo_account()}
-        </Button>
-        <Button nativeButton={false} variant="outline" render={<PageLink href="/setup/admin" />}>
+        </PageLink>
+        <PageLink className={buttonVariants({ variant: 'outline' })} href="/setup/admin">
           {m.keylo_back_overview()}
-        </Button>
+        </PageLink>
         {canRefresh && (
           <Button
             disabled={feedback.busy || Boolean(feedback.seconds)}
