@@ -54,6 +54,19 @@ export function ciChecks(changes, matrix) {
   const paths = changes?.map(({ path }) => path) ?? []
   const has = (pattern) => paths.some((path) => pattern.test(path))
   const scopes = matrix?.testScopes
+  // 只对部署入口、镜像构建、依赖清单和恢复探针的实际变更运行完整隔离验收。
+  const deploymentPaths = [
+    /^(?:Dockerfile|\.dockerignore|\.github\/workflows\/ci\.yml|package\.json|pnpm-(?:lock|workspace)\.yaml)$/,
+    /^apps\/(?:admin|api)\/(?:Dockerfile|package\.json)$/,
+    /^apps\/api\/dev\/deployment-check\.mjs$/,
+    /^scripts\/(?:deploy|docker)\//,
+    /^scripts\/dev\/(?:api-endpoint\.ts|keylo-proxy\.ts|reference-ci-entry\.mjs|ci\.mjs)$/,
+  ]
+  const legacyDeployment =
+    !changes?.length ||
+    paths.some(
+      (path) => !/\.mdx?$/.test(path) && deploymentPaths.some((pattern) => pattern.test(path)),
+    )
   // 派生工程默认完整验证；只对明确不在根单测收集范围的测试源码触发快路径。
   if (!matrix && browserTestOnly(changes)) {
     return {
@@ -64,6 +77,7 @@ export function ciChecks(changes, matrix) {
       native: false,
       pdf: false,
       matrixNative: false,
+      legacyDeployment,
     }
   }
   const units = !scopes || scopes.core || scopes.modules.length > 0 || !!scopes.extra?.length
@@ -83,6 +97,7 @@ export function ciChecks(changes, matrix) {
     native: !scopes || has(/^libs\/(?:excelize|csv)\//),
     pdf: !scopes || scopes.modules.includes('printing') || has(/^libs\/contract\/src\/core\//),
     matrixNative,
+    legacyDeployment,
   }
 }
 

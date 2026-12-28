@@ -22,6 +22,7 @@ await test('only browser or E2E test edits can omit backend work', () => {
       native: false,
       pdf: false,
       matrixNative: false,
+      legacyDeployment: false,
     })
   }
 })
@@ -149,6 +150,12 @@ await test('legacy cold recovery uses an explicitly isolated reference UI image'
   assert.match(verify, /default: 'likanug-console-admin-reference:ci'/)
   assert.match(verify, /io\.keylo\.console\.reference-ci/)
   assert.match(workflow, /docker build -f apps\/admin\/Dockerfile -t likanug-console-admin:ci/)
+  assert.equal(
+    workflow.match(
+      /github\.event_name == 'workflow_dispatch' \|\| github\.ref_type == 'tag' \|\| steps\.plan\.outputs\.legacyDeployment == 'true'/g,
+    )?.length,
+    2,
+  )
 })
 
 await test('reference entry replaces only the actual product module and rejects ambiguous input', async () => {
@@ -161,4 +168,39 @@ await test('reference entry replaces only the actual product module and rejects 
   assert.throws(() => referenceCiEntry(selected), /唯一产品入口/)
   assert.throws(() => referenceCiEntry(index + product), /唯一产品入口/)
   assert.throws(() => referenceCiEntry(index + reference), /不得已包含参考入口/)
+})
+
+await test('deployment-sensitive PRs require full legacy smoke and recovery; unrelated edits stay fast', () => {
+  const required = [
+    undefined,
+    [],
+    [change('.github/workflows/ci.yml')],
+    [change('Dockerfile')],
+    [change('apps/admin/Dockerfile')],
+    [change('scripts/dev/reference-ci-entry.mjs', 'A')],
+    [change('scripts/deploy/compose/compose.yml')],
+    [change('scripts/deploy/verify.mjs')],
+    [change('scripts/docker/smoke-api.ts', 'D')],
+    [change('apps/api/dev/deployment-check.mjs')],
+    [change('pnpm-lock.yaml')],
+  ]
+  for (const changes of required) {
+    assert.equal(
+      ciChecks(changes).legacyDeployment,
+      true,
+      JSON.stringify(changes) ?? 'missing diff',
+    )
+  }
+  for (const changes of [
+    [change('docs/testing.md')],
+    [change('scripts/deploy/README.md'), change('apps/admin/src/keylo/client.ts')],
+    [browser],
+    [change('apps/admin/src/keylo/client.ts')],
+    [change('apps/api/src/features/users/service.ts')],
+  ]) {
+    assert.equal(ciChecks(changes).legacyDeployment, false, JSON.stringify(changes))
+  }
+  const workflow = ciChecks([change('.github/workflows/ci.yml')])
+  assert.equal(workflow.units, true)
+  assert.equal(workflow.buildNative, true)
 })
