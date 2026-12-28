@@ -25,6 +25,7 @@ const permissionLabels: Record<OrganizationPermission, () => string> = {
   'organization.announcements.write': m.keylo_perm_announcements_write,
   'organization.announcements.publish': m.keylo_perm_announcements_publish,
   'organization.dictionaries.read': m.keylo_perm_dictionaries_read,
+  'organization.dictionaries.delete': m.keylo_perm_dictionaries_delete,
   'organization.dictionaries.write': m.keylo_perm_dictionaries_write,
   'organization.dictionaries.export': m.keylo_perm_dictionaries_export,
   'organization.dictionaries.import': m.keylo_perm_dictionaries_import,

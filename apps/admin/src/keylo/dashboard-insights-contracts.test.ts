@@ -91,6 +91,27 @@ describe('组织审计详情', () => {
     ).toBe(false)
   })
 
+  it('字典删除动作可出现在平台和组织的字典模块', () => {
+    const data = insights()
+    const recent = [{ ...data.recent[0], action: 'dictionary.delete' }]
+    expect(dashboardInsightsSchema.safeParse({ ...data, recent }).success).toBe(true)
+    const { organization_id: _organization, ...shared } = data
+    expect(
+      platformDashboardInsightsSchema.safeParse({
+        ...shared,
+        scope: 'platform',
+        recent,
+        modules: { total: 2, top: [{ module: 'dictionaries', count: 2 }] },
+      }).success,
+    ).toBe(true)
+    expect(
+      dashboardInsightsSchema.safeParse({
+        ...data,
+        recent: [{ ...recent[0], module: 'files' }],
+      }).success,
+    ).toBe(false)
+  })
+
   it('拒绝范围、时间、分母、排名和事件不一致', () => {
     const data = insights()
     const invalid = [

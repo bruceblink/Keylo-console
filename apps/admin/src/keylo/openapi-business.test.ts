@@ -22,6 +22,8 @@ const calls: Record<string, (client: KeyloClient) => Promise<unknown>> = {
       proof,
     ),
   getOrganizationDictionary: (c) => c.getOrganizationDictionary(org, code),
+  deleteOrganizationDictionary: (c) =>
+    c.deleteOrganizationDictionary(org, code, etag, operationId, proof),
   replaceOrganizationDictionary: (c) =>
     c.replaceOrganizationDictionary(
       org,
@@ -106,6 +108,7 @@ const calls: Record<string, (client: KeyloClient) => Promise<unknown>> = {
   createPlatformDictionary: (c) =>
     c.createPlatformDictionary(request('createPlatformDictionary'), operationId, proof),
   getPlatformDictionary: (c) => c.getPlatformDictionary(code),
+  deletePlatformDictionary: (c) => c.deletePlatformDictionary(code, etag, operationId, proof),
   replacePlatformDictionary: (c) =>
     c.replacePlatformDictionary(
       code,
@@ -140,7 +143,7 @@ describe.skipIf(!specification)('业务接口配对规格', () => {
         ? {
             'Idempotency-Key': operationId,
             'X-Step-Up-Proof': proof,
-            ...(method === 'put' ? { 'If-Match': etag } : {}),
+            ...(method === 'put' || method === 'delete' ? { 'If-Match': etag } : {}),
           }
         : undefined
     const { client, verifyCalls } = scenario([

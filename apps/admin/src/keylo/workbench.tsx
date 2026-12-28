@@ -25,6 +25,8 @@ function activityLabel(action: Workbench['recent_activity'][number]['action']) {
       return m.keylo_workbench_action_dictionary_create()
     case 'dictionary.replace':
       return m.keylo_workbench_action_dictionary_replace()
+    case 'dictionary.delete':
+      return m.keylo_workbench_action_dictionary_delete()
     case 'parameter.replace':
       return m.keylo_workbench_action_parameter_replace()
     case 'parameter.reset':

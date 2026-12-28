@@ -19,6 +19,10 @@ const cleanText = (max: number, multiline = false) =>
     )
 
 export const dictionaryCodeSchema = z.string().regex(/^[a-z][a-z0-9_]{0,47}$/)
+export const dictionaryDeletionSchema = z.strictObject({
+  code: dictionaryCodeSchema,
+  deleted: z.literal(true),
+})
 const dictionaryItemSchema = z.strictObject({
   value: cleanText(64),
   label: cleanText(80),
@@ -176,6 +180,7 @@ const activity = z.strictObject({
     'account.profile.replace',
     'dictionary.create',
     'dictionary.replace',
+    'dictionary.delete',
     'parameter.replace',
     'parameter.reset',
     'announcement.create',

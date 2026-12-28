@@ -21,6 +21,7 @@ function platformPermissionLabel(permission: PlatformPermission) {
     'platform.audit.read': m.keylo_perm_platform_audit_read,
     'platform.login_statistics.read': m.keylo_perm_login_statistics,
     'platform.dictionaries.read': m.keylo_perm_dictionaries_read,
+    'platform.dictionaries.delete': m.keylo_perm_dictionaries_delete,
     'platform.dictionaries.write': m.keylo_perm_dictionaries_write,
     'platform.parameters.read': m.keylo_perm_parameters_read,
     'platform.parameters.write': m.keylo_perm_parameters_write,

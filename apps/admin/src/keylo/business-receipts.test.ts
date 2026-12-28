@@ -52,6 +52,33 @@ it('账号状态回执仅对同时具有平台读写权限的会话开放', () =
   expect(receiptKey(allowed, scope, 'accounts')).toBeUndefined()
 })
 
+it('字典删除回执独立检查当前范围的读取和删除权限', () => {
+  const platform = { type: 'platform' } as const
+  const allowed: Session = {
+    ...session,
+    permissions: ['organization.dictionaries.read', 'organization.dictionaries.delete'],
+    platform_permissions: ['platform.dictionaries.read', 'platform.dictionaries.delete'],
+  }
+  expect(receiptKey(allowed, scope, 'dictionary-delete')).toBeDefined()
+  expect(receiptKey(allowed, platform, 'dictionary-delete')).toBeDefined()
+  expect(receiptKey(allowed, scope, 'dictionary-delete')).not.toBe(
+    receiptKey(allowed, scope, 'dictionaries'),
+  )
+  expect(
+    receiptKey(allowed, { type: 'organization', organizationId: 'org-b' }, 'dictionary-delete'),
+  ).toBeUndefined()
+  expect(
+    receiptKey({ ...allowed, permissions: session.permissions }, scope, 'dictionary-delete'),
+  ).toBeUndefined()
+  expect(
+    receiptKey(
+      { ...allowed, platform_permissions: ['platform.dictionaries.read'] },
+      platform,
+      'dictionary-delete',
+    ),
+  ).toBeUndefined()
+})
+
 describe('业务回执的页面范围', () => {
   it('阶段 05 回执按当前组织和各项写入权限分开保存', () => {
     const allowed: Session = {

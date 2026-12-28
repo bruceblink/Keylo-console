@@ -31,7 +31,7 @@ import { PageHeader, Pagination } from './org-ui'
 import { useKeylo } from './store'
 import { usePageTitle } from './title'
 
-type Action = 'read' | 'write' | 'publish'
+type Action = 'read' | 'write' | 'publish' | 'delete'
 type PageData<T> = {
   items: T[]
   pagination: { page: number; page_size: number; total: number; total_pages: number }

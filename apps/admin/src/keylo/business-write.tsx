@@ -28,6 +28,7 @@ import { keyloQueries, useKeylo } from './store'
 export type BusinessResource =
   | 'accounts'
   | 'dictionaries'
+  | 'dictionary-delete'
   | 'parameters'
   | 'announcements'
   | 'files'
@@ -100,6 +101,8 @@ function refreshBusiness(scope: BusinessWriteScope, resource: BusinessResource) 
       if (queryKey[1] === 'business') {
         const related =
           queryKey[4] === resource ||
+          (resource === 'dictionary-delete' &&
+            ['dictionaries', 'dictionary-preview'].includes(String(queryKey[4]))) ||
           (resource === 'file-delete' && queryKey[4] === 'files') ||
           (resource === 'approvals' && queryKey[4] === 'announcements') ||
           (resource === 'announcements' && queryKey[4] === 'approvals') ||
@@ -117,11 +120,19 @@ function refreshBusiness(scope: BusinessWriteScope, resource: BusinessResource) 
         )
       }
       if (
-        resource === 'file-delete' &&
+        (resource === 'file-delete' || resource === 'dictionary-delete') &&
         scope.type === 'organization' &&
         queryKey[1] === 'organization' &&
         queryKey[2] === scope.organizationId &&
         queryKey[3] === 'audit-events'
+      ) {
+        return true
+      }
+      if (
+        resource === 'dictionary-delete' &&
+        scope.type === 'platform' &&
+        queryKey[1] === 'platform' &&
+        queryKey[2] === 'audit-events'
       ) {
         return true
       }
@@ -242,7 +253,9 @@ function useReceiptQuery(
           // 删除回执可能在用户打开另一条记录后恢复。使用当前页面的恢复处理。
           completed(
             notice.id,
-            resource === 'file-delete' ? undefined : successAction,
+            resource === 'file-delete' || resource === 'dictionary-delete'
+              ? undefined
+              : successAction,
             result.operation.resource_id,
           )
         } else if (result.status === 'failed') {
@@ -388,12 +401,19 @@ export function useBusinessWrite(
 }
 
 function businessErrorHint(error: unknown) {
-  if (!(error instanceof KeyloError)) {
-    return undefined
-  }
-  switch (error.code) {
+  return error instanceof KeyloError ? businessCodeHint(error.code) : undefined
+}
+
+function businessCodeHint(code: string) {
+  switch (code) {
     case 'dictionary_exists':
       return m.business_dictionary_exists()
+    case 'duplicate_code':
+      return m.keylo_dictionary_duplicate_code()
+    case 'dictionary_enabled':
+      return m.keylo_dictionary_delete_disabled()
+    case 'dictionary_in_use':
+      return m.keylo_dictionary_in_use()
     case 'file_in_use':
       return m.keylo_transfer_file_in_use()
     case 'override_disabled':
@@ -468,6 +488,10 @@ export function BusinessWriteNotice({ writer }: { writer: ReturnType<typeof useB
     writer.resource === 'departments' && notice?.result.status === 'failed'
       ? departmentErrorMessage(notice.result.operation.error.code)
       : undefined
+  const dictionaryReceiptMessage =
+    writer.resource === 'dictionary-delete' && notice?.result.status === 'failed'
+      ? businessCodeHint(notice.result.operation.error.code)
+      : undefined
   const hint =
     accountError === 'invalid_transition' || departmentMessage
       ? undefined
@@ -498,6 +522,7 @@ export function BusinessWriteNotice({ writer }: { writer: ReturnType<typeof useB
         >
           <p role={notice.result.status === 'written' ? 'status' : 'alert'}>
             {departmentReceiptMessage ??
+              dictionaryReceiptMessage ??
               (notice.result.status === 'written'
                 ? m.business_saved()
                 : notice.result.status === 'unavailable' && notice.result.reason === 'expired'
