@@ -115,9 +115,11 @@ DATABASE_MIGRATE_URL="${LIKANUG_CONSOLE_TEST_POSTGRES_URL:?请先指定独立测
 - [会话和 SSE 压测](../apps/api/src/http/plugins/session-load.test.ts)仅手动执行。在 `127.0.0.1` 准备启用 `pg_stat_statements`、已迁移且未运行种子的独立空库 `vl_session_bench`，用 `LIKANUG_CONSOLE_TEST_POSTGRES_URL` 指定该库。执行 `LIKANUG_CONSOLE_SESSION_BENCH=postgres pnpm test apps/api/src/http/plugins/session-load.test.ts`。改测 `redis` 时还需用 `LIKANUG_CONSOLE_AUTH_TEST_REDIS_URL` 指定本机独立的非零空逻辑库。用例创建 400 个合成账号，验证 500 和 2,000 条本地长连接的首轮复核。目标不满足条件时跳过，须核对实际执行结果。
 - 执行 `pnpm state:check --seconds 60 --concurrency 16 --users 200` 注入数据库停机并核对恢复。用 `pnpm state:transfer:check` 验证冻结后的双向切换。运维工具的授权边界见[部署手册](../scripts/deploy/README.md)。
 - [对象存储验证](../scripts/deploy/storage/README.md)涵盖断线、进程中止、低容量、版本、备份恢复、摘要和引用迁移。执行 `pnpm storage:check --full --migration --browser` 和 `pnpm storage:check --disk-only`。
-- 按[开发引擎说明](../scripts/deploy/workflow/README.md)预取对应平台的 Embedded 资源。生产组合需先按部署手册构建镜像，传入 `--api-image`、`--admin-image`，或使用验收默认的 `:ci` 标签。完整模块项目运行下列四组命令。先加 `--plan` 可只校验配置。
+- 按[开发引擎说明](../scripts/deploy/workflow/README.md)预取对应平台的 Embedded 资源。参考组合需先构建旧 API 镜像和独立的参考管理台镜像。默认产品管理台入口只访问 Keylo Rust API，不能用于旧 API 浏览器验收。验收默认使用下列镜像标签；亦可通过 `--api-image`、`--admin-image` 指定对应镜像（浏览器验收要求参考镜像标记）。完整模块项目运行下列四组命令。先加 `--plan` 可只校验配置。
 
 ```bash
+docker build -t likanug-console-api:ci .
+docker build -f apps/admin/Dockerfile --target reference-ci -t likanug-console-admin-reference:ci .
 node scripts/deploy/verify.mjs --state redis --storage external --browser --offline
 node scripts/deploy/verify.mjs --state redis --storage versitygw --split --browser --offline --recovery
 node scripts/deploy/verify.mjs --state postgres --storage external --split --browser --offline

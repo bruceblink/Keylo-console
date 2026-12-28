@@ -5,7 +5,7 @@
 #   --build-arg VITE_API_BASE_URL=https://api.example.com（若通过同域 Nginx 反代 /api/* 则留空）
 # ==============================================================================
 
-FROM node:26-slim AS builder
+FROM node:26-slim AS build-base
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 RUN npm install --global pnpm@12.30.1
@@ -31,21 +31,36 @@ COPY apps/admin apps/admin
 COPY scripts/dev/api-endpoint.ts scripts/dev/api-endpoint.ts
 COPY scripts/dev/keylo-proxy.ts scripts/dev/keylo-proxy.ts
 
+FROM build-base AS builder
 ARG VITE_API_BASE_URL=""
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
 
 RUN pnpm --filter @likanug-console/admin build
 
-FROM nginx:1.27-alpine AS runner
+# 独立的旧 TypeScript API 真实浏览器验收镜像，不用于产品交付。
+FROM build-base AS reference-ci-builder
+COPY scripts/dev/reference-ci-entry.mjs scripts/dev/reference-ci-entry.mjs
+ENV VITE_API_BASE_URL=""
+RUN node scripts/dev/reference-ci-entry.mjs apps/admin/index.html
+RUN pnpm --filter @likanug-console/admin build
+
+FROM nginx:1.27-alpine AS runtime
 COPY LICENSE /usr/share/nginx/html/LICENSE.txt
 COPY --chmod=a=rX libs/excelize/LICENSES.md /usr/share/nginx/html/libs/excelize/LICENSES.md
 COPY --chmod=a=rX libs/csv/LICENSES.md /usr/share/nginx/html/libs/csv/LICENSES.md
 COPY --chmod=a=rX libs/typst/LICENSES.md /usr/share/nginx/html/libs/typst/LICENSES.md
 COPY --chmod=a=rX docs/third-party-notices.md /usr/share/nginx/html/third-party-notices.txt
 COPY scripts/docker/nginx/admin.conf /etc/nginx/conf.d/default.conf
-COPY --from=builder /app/apps/admin/dist /usr/share/nginx/html
 
 EXPOSE 8080
 
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
   CMD wget -q -O /dev/null http://127.0.0.1:8080/ || exit 1
+
+FROM runtime AS reference-ci
+LABEL io.keylo.console.reference-ci="true"
+COPY --from=reference-ci-builder /app/apps/admin/dist /usr/share/nginx/html
+
+# 默认构建始终使用 Keylo 产品入口。
+FROM runtime AS runner
+COPY --from=builder /app/apps/admin/dist /usr/share/nginx/html

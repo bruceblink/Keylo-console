@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { browserTestOnly, ciChecks, readMatrixChanges, uiChecks } from './ci.mjs'
+import { referenceCiEntry } from './reference-ci-entry.mjs'
 
 const change = (path, status = 'M') => ({ path, status })
 const browser = change('apps/admin/src/components/admin-components.browser.test.tsx')
@@ -121,4 +122,43 @@ await test('admin image includes the product Vite proxy configuration dependency
     dockerfile.slice(0, build),
     /^COPY scripts\/dev\/keylo-proxy\.ts scripts\/dev\/keylo-proxy\.ts$/m,
   )
+})
+
+await test('legacy cold recovery uses an explicitly isolated reference UI image', async () => {
+  const read = (path) => readFile(new URL(path, import.meta.url), 'utf8')
+  const [dockerfile, workflow, verify, index] = await Promise.all([
+    read('../../apps/admin/Dockerfile'),
+    read('../../.github/workflows/ci.yml'),
+    read('../deploy/verify.mjs'),
+    read('../../apps/admin/index.html'),
+  ])
+  assert.match(index, /src="\/src\/keylo-main\.tsx"/)
+  assert.doesNotMatch(index, /src="\/src\/main\.tsx"/)
+  assert.match(dockerfile, /^FROM .* AS reference-ci-builder$/m)
+  assert.match(dockerfile, /^FROM .* AS reference-ci$/m)
+  assert.match(dockerfile, /LABEL io\.keylo\.console\.reference-ci="true"/)
+  assert.match(dockerfile, /COPY --from=reference-ci-builder .*\/dist /)
+  const product = dockerfile.slice(dockerfile.lastIndexOf('FROM '))
+  assert.match(product, /AS runner\n/)
+  assert.match(product, /COPY --from=builder .*\/dist /)
+  assert.doesNotMatch(product, /reference-ci/)
+  assert.match(
+    workflow,
+    /docker build -f apps\/admin\/Dockerfile --target reference-ci -t likanug-console-admin-reference:ci/,
+  )
+  assert.match(verify, /default: 'likanug-console-admin-reference:ci'/)
+  assert.match(verify, /io\.keylo\.console\.reference-ci/)
+  assert.match(workflow, /docker build -f apps\/admin\/Dockerfile -t likanug-console-admin:ci/)
+})
+
+await test('reference entry replaces only the actual product module and rejects ambiguous input', async () => {
+  const index = await readFile(new URL('../../apps/admin/index.html', import.meta.url), 'utf8')
+  const product = '<script type="module" src="/src/keylo-main.tsx"></script>'
+  const reference = '<script type="module" src="/src/main.tsx"></script>'
+  const selected = referenceCiEntry(index)
+  assert.equal(selected, index.replace(product, reference))
+  assert.equal(selected.replace(reference, product), index)
+  assert.throws(() => referenceCiEntry(selected), /唯一产品入口/)
+  assert.throws(() => referenceCiEntry(index + product), /唯一产品入口/)
+  assert.throws(() => referenceCiEntry(index + reference), /不得已包含参考入口/)
 })
