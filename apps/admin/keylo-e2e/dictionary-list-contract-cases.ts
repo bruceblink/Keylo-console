@@ -60,3 +60,19 @@ test('dictionary search rejects invalid text without requesting the API', async 
   await expect(page.getByRole('alert')).toBeVisible()
   expect(dictionariesApi.queries).toHaveLength(calls)
 })
+
+test('dictionary filters recover from a failed request without losing the selection', async ({
+  page,
+  dictionariesApi,
+}) => {
+  await orgLogin(page)
+  await page.goto('/organization/dictionaries')
+  await expect(page.getByRole('row').filter({ hasText: 'ticket_type' })).toHaveCount(1)
+  dictionariesApi.failNextList = true
+  await page.getByRole('combobox', { name: '启用状态' }).selectOption('true')
+  await expect(page.getByRole('alert')).toBeVisible()
+  await expect(page.getByRole('row').filter({ hasText: 'ticket_type' })).toHaveCount(0)
+  await page.getByRole('button', { name: '重试' }).click()
+  await expect(page.getByRole('row').filter({ hasText: 'ticket_type' })).toHaveCount(1)
+  await expect.poll(() => dictionariesApi.queries.at(-1)?.get('enabled')).toBe('true')
+})

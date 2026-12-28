@@ -22,6 +22,7 @@ function makeDictionary(
 
 /** 固定的字典目录响应，用于验收筛选参数和筛选后的分页。 */
 export class DictionariesContractServer extends OrgContractServer {
+  failNextList = false
   queries: URLSearchParams[] = []
   responses: { items: Dictionary[]; total: number }[] = []
   dictionaries: Dictionary[] = [
@@ -52,6 +53,13 @@ export class DictionariesContractServer extends OrgContractServer {
     }
     const query = new URL(request.url()).searchParams
     this.queries.push(new URLSearchParams(query))
+    if (this.failNextList) {
+      this.failNextList = false
+      return {
+        status: 503,
+        json: { code: 'unavailable', message: '服务暂不可用', request_id: 'test' },
+      }
+    }
     const page = Number(query.get('page') ?? 1)
     const pageSize = Number(query.get('page_size') ?? 20)
     const keyword = query.get('q')?.trim().toLowerCase()

@@ -74,11 +74,30 @@ test('job type filter only offers kinds permitted by the current session', async
   await expect(kind.getByRole('option', { name: '导出 CSV' })).toHaveCount(0)
   await expect(page.getByRole('row').filter({ hasText: 'ticket_type' })).toHaveCount(1)
   const allowed = jobsApi.responses.at(-1)?.body
-  expect(allowed?.items).toHaveLength(allowed?.pagination.total)
+  if (!allowed) {
+    throw new Error('缺少任务列表响应')
+  }
+  expect(allowed.items).toHaveLength(allowed.pagination.total)
 
   const denied = await page.evaluate(async () => {
     const response = await fetch('/api/v1/organizations/org-first/jobs?kind=dictionary_csv_export')
     return response.status
   })
   expect(denied).toBe(403)
+})
+
+test('dictionary job filters recover from a failed request without losing the selection', async ({
+  page,
+  jobsApi,
+}) => {
+  await orgLogin(page)
+  await page.goto('/organization/dictionary-jobs')
+  await expect(page.getByRole('row').filter({ hasText: 'ticket_type' }).first()).toBeVisible()
+  jobsApi.failNextList = true
+  await page.getByRole('combobox', { name: '任务状态' }).selectOption('failed')
+  await expect(page.getByRole('alert')).toBeVisible()
+  await expect(page.getByRole('row').filter({ hasText: 'ticket_type' })).toHaveCount(0)
+  await page.getByRole('button', { name: '重试' }).click()
+  await expect(page.getByRole('row').filter({ hasText: 'ticket_type' }).first()).toBeVisible()
+  await expect.poll(() => jobsApi.queries.at(-1)?.get('status')).toBe('failed')
 })

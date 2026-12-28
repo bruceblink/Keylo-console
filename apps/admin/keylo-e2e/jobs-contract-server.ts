@@ -41,6 +41,7 @@ function makeJob(index: number, kind: JobKind, status: JobStatus, dictionaryCode
 
 /** Fixed mock responses for the job list's filter and pagination contract. */
 export class JobsContractServer extends OrgContractServer {
+  failNextList = false
   queries: URLSearchParams[] = []
   responses: {
     query: URLSearchParams
@@ -84,6 +85,10 @@ export class JobsContractServer extends OrgContractServer {
     const url = new URL(request.url())
     const query = url.searchParams
     this.queries.push(new URLSearchParams(query))
+    if (this.failNextList) {
+      this.failNextList = false
+      return failure(503, 'unavailable')
+    }
     const page = Number(query.get('page') ?? 1)
     const pageSize = Number(query.get('page_size') ?? 20)
     const kind = query.get('kind')
