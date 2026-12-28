@@ -31,6 +31,7 @@ const permissionLabels: Record<OrganizationPermission, () => string> = {
   'organization.files.read': m.keylo_perm_files_read,
   'organization.files.write': m.keylo_perm_files_write,
   'organization.files.download': m.keylo_perm_files_download,
+  'organization.files.delete': m.keylo_perm_files_delete,
   'organization.parameters.read': m.keylo_perm_parameters_read,
   'organization.parameters.write': m.keylo_perm_parameters_write,
 }

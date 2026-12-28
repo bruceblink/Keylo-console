@@ -20,6 +20,7 @@ import {
   organizationDictionaryImportPreviewRequestSchema,
   organizationDictionaryImportPreviewSchema,
   organizationFilePageSchema,
+  organizationFileDeletionSchema,
   organizationFileSchema,
   organizationFileUploadSchema,
   organizationJobCreateSchema,
@@ -158,10 +159,31 @@ export abstract class Phase05Client {
   }
 
   async getOrganizationFile(org: string, id: string, signal?: AbortSignal) {
-    const data = await this.phaseRead(
+    const result = await this.phaseVersioned(
       organizationPath(org) + '/files/' + resourcePath(id),
       organizationFileSchema,
       signal,
+    )
+    match(result.data.id === id)
+    return result
+  }
+
+  async deleteOrganizationFile(
+    org: string,
+    id: string,
+    etag: string,
+    operationId: string,
+    proof?: string,
+  ) {
+    versionHeader(etag)
+    const { data } = await this.request(
+      organizationPath(org) + '/files/' + resourcePath(id),
+      organizationFileDeletionSchema,
+      'DELETE',
+      undefined,
+      45000,
+      [200],
+      { headers: writeHeaders(operationId, proof, etag) },
     )
     match(data.id === id)
     return data

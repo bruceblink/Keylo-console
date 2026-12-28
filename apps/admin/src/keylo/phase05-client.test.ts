@@ -31,6 +31,36 @@ const json = (value: unknown, status = 200, headers?: HeadersInit) =>
   Response.json(value, { status, headers })
 
 describe('阶段 05 文件和审批接口边界', () => {
+  it('文件详情和删除校验强版本、目标及操作头', async () => {
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(json(bootstrap))
+      .mockResolvedValueOnce(json(file, 200, { ETag: etag }))
+      .mockResolvedValueOnce(json({ id: fileId, deleted: true }))
+      .mockResolvedValueOnce(json({ id: '00000000-0000-4000-8000-000000000002', deleted: true }))
+    const client = new KeyloClient(fetcher)
+    await client.bootstrap()
+    await expect(client.getOrganizationFile('org', fileId)).resolves.toEqual({ data: file, etag })
+    await expect(
+      client.deleteOrganizationFile('org', fileId, 'W/"bad"', operation),
+    ).rejects.toMatchObject({ code: 'invalid_etag' })
+    await expect(
+      client.deleteOrganizationFile('org', fileId, etag, operation, 'proof'),
+    ).resolves.toEqual({ id: fileId, deleted: true })
+    const [url, init] = fetcher.mock.calls[2]!
+    expect(url).toBe('/api/v1/organizations/org/files/' + fileId)
+    expect(init?.method).toBe('DELETE')
+    expect(init?.body).toBeUndefined()
+    const headers = new Headers(init?.headers)
+    expect(headers.get('If-Match')).toBe(etag)
+    expect(headers.get('Idempotency-Key')).toBe(operation)
+    expect(headers.get('X-Step-Up-Proof')).toBe('proof')
+    expect(headers.get('X-CSRF-Token')).toBe('csrf')
+    await expect(
+      client.deleteOrganizationFile('org', fileId, etag, operation),
+    ).rejects.toMatchObject({ code: 'invalid_response' })
+  })
+
   it('校验上传内容、文件类型和审批意见', () => {
     const upload = { name: '示例.csv', media_type: 'text/csv', content_base64: 'YSxiCg==' }
     expect(organizationFileUploadSchema.safeParse(upload).success).toBe(true)

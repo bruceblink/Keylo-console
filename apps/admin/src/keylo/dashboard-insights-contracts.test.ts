@@ -63,6 +63,34 @@ describe('组织审计详情', () => {
     ).toBe(true)
   })
 
+  it('文件删除动作仅属于组织文件模块', () => {
+    const data = insights()
+    const recent = [{ ...data.recent[0], action: 'file.delete', module: 'files' }]
+    const modules = { total: 1, top: [{ module: 'files', count: 1 }] }
+    const management_users = { current: 1, previous: 0 }
+    expect(
+      dashboardInsightsSchema.safeParse({ ...data, recent, modules, management_users }).success,
+    ).toBe(true)
+    const { organization_id: _organization, ...shared } = data
+    expect(
+      platformDashboardInsightsSchema.safeParse({
+        ...shared,
+        scope: 'platform',
+        recent,
+        modules,
+        management_users,
+      }).success,
+    ).toBe(false)
+    expect(
+      dashboardInsightsSchema.safeParse({
+        ...data,
+        recent: [{ ...recent[0], module: 'dictionaries' }],
+        modules,
+        management_users,
+      }).success,
+    ).toBe(false)
+  })
+
   it('拒绝范围、时间、分母、排名和事件不一致', () => {
     const data = insights()
     const invalid = [

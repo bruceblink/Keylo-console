@@ -66,6 +66,10 @@ export const organizationFilePageSchema = z.strictObject({
   items: z.array(organizationFileSchema),
   pagination: paginationSchema,
 })
+export const organizationFileDeletionSchema = z.strictObject({
+  id: uuid,
+  deleted: z.literal(true),
+})
 export const organizationJobKindSchema = z.enum(['dictionary_csv_export', 'dictionary_csv_import'])
 export const organizationJobStatusSchema = z.enum([
   'queued',

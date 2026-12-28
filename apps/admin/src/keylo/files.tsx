@@ -17,6 +17,7 @@ import {
 import { BusinessWriteNotice, useBusinessWrite } from './business-write'
 import { keyloClient } from './client'
 import { ErrorNotice, useFeedback } from './feedback'
+import { useFileDeletion, type FileDetail } from './file-deletion'
 import { useOperationScope } from './member-write'
 import { useKeylo } from './store'
 import { fileUploadInput } from './transfer-logic'
@@ -81,51 +82,128 @@ function FileUploadDialog({
   )
 }
 
-type FileRecord = Awaited<ReturnType<typeof keyloClient.getOrganizationFile>>
-
 function FileDetailsDialog({
   open,
   close,
   detail,
   canDownload,
+  canDelete,
+  deleting,
+  confirmation,
+  needsRefresh,
+  requestDelete,
+  cancelDelete,
+  confirmDelete,
+  refresh,
   download,
   org,
 }: {
   open: boolean
   close: () => void
-  detail: ReturnType<typeof useBusinessDetail<FileRecord>>
+  detail: ReturnType<typeof useBusinessDetail<FileDetail>>
   canDownload: boolean
+  canDelete: boolean
+  deleting: ReturnType<typeof useBusinessWrite>
+  confirmation?: FileDetail
+  needsRefresh: boolean
+  requestDelete: () => void
+  cancelDelete: () => void
+  confirmDelete: () => void
+  refresh: () => void
   download: ReturnType<typeof useTransferDownload>
   org: string
 }) {
   return (
-    <BusinessDialog open={open} onClose={close} title={m.keylo_transfer_file()}>
+    <BusinessDialog
+      open={open && !deleting.verifying}
+      onClose={close}
+      title={confirmation ? m.keylo_transfer_delete_file() : m.keylo_transfer_file()}
+    >
+      <BusinessWriteNotice writer={deleting} />
       {detail.isPending && <p role="status">{m.keylo_loading()}</p>}
       <ErrorNotice error={detail.error} />
       {detail.data && (
         <>
-          <p className="wrap-anywhere">{detail.data.name}</p>
+          <p className="wrap-anywhere">{(confirmation ?? detail.data).data.name}</p>
           <p className="tabular-nums">
-            {detail.data.media_type} · {detail.data.size_bytes} B ·{' '}
-            {formatDateTime(detail.data.created_at)}
+            {(confirmation ?? detail.data).data.media_type} ·{' '}
+            {(confirmation ?? detail.data).data.size_bytes} B ·{' '}
+            {formatDateTime((confirmation ?? detail.data).data.created_at)}
           </p>
-          {canDownload && (
+          {!confirmation && canDownload && (
             <Button
               variant="outline"
               disabled={download.feedback.busy}
               onClick={() =>
                 download.download((signal) =>
-                  keyloClient.downloadOrganizationFile(org, detail.data!.id, signal),
+                  keyloClient.downloadOrganizationFile(org, detail.data!.data.id, signal),
                 )
               }
             >
               {m.keylo_transfer_download()}
             </Button>
           )}
+          {!confirmation && canDelete && (
+            <Button
+              variant="destructive"
+              disabled={needsRefresh || detail.isFetching || !detail.isSuccess || deleting.blocked}
+              onClick={requestDelete}
+            >
+              {m.keylo_transfer_delete_file()}
+            </Button>
+          )}
+          {confirmation && (
+            <>
+              <p>{m.keylo_transfer_delete_confirm()}</p>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="destructive"
+                  disabled={!canDelete || deleting.feedback.busy || deleting.blocked}
+                  onClick={confirmDelete}
+                >
+                  {m.keylo_transfer_confirm_delete()}
+                </Button>
+                <Button variant="outline" disabled={deleting.feedback.busy} onClick={cancelDelete}>
+                  {m.keylo_cancel()}
+                </Button>
+              </div>
+            </>
+          )}
         </>
+      )}
+      {needsRefresh && (
+        <Button variant="outline" disabled={detail.isFetching} onClick={refresh}>
+          {m.keylo_transfer_refresh()}
+        </Button>
       )}
       <ErrorNotice error={download.feedback.error} seconds={download.feedback.seconds} />
     </BusinessDialog>
+  )
+}
+
+function FileList({
+  list,
+  select,
+}: {
+  list: ReturnType<typeof useBusinessList<FileDetail['data']>>
+  select: (id: string) => void
+}) {
+  return (
+    <BusinessTable
+      list={list}
+      columns={[
+        { title: m.business_name(), render: (item) => item.name },
+        {
+          title: m.keylo_transfer_size(),
+          render: (item) => <span className="tabular-nums">{item.size_bytes}</span>,
+        },
+        {
+          title: m.keylo_transfer_created(),
+          render: (item) => <span className="tabular-nums">{formatDateTime(item.created_at)}</span>,
+        },
+      ]}
+      actions={(item) => <BusinessDetailButton onClick={() => select(item.id)} />}
+    />
   )
 }
 
@@ -145,14 +223,17 @@ function OrganizationFiles({ scope, org }: { scope: BusinessScope; org: string }
   const detail = useBusinessDetail(scope, 'files', id, (fileId, signal) =>
     keyloClient.getOrganizationFile(org, fileId, signal),
   )
+  const deletion = useFileDeletion({ scope, org, id, setId, list, detail })
+
   function close() {
-    if (writer.feedback.busy || preparation.busy) {
+    if (writer.feedback.busy || deletion.writer.feedback.busy || preparation.busy) {
       return
     }
     setId(undefined)
     setUpload(false)
     setFile(undefined)
     setInvalid(false)
+    deletion.reset()
     preparation.clear()
     download.feedback.clear()
   }
@@ -204,28 +285,21 @@ function OrganizationFiles({ scope, org }: { scope: BusinessScope; org: string }
       }
     >
       {!upload && <BusinessWriteNotice writer={writer} />}
-      <BusinessTable
-        list={list}
-        columns={[
-          { title: m.business_name(), render: (item) => item.name },
-          {
-            title: m.keylo_transfer_size(),
-            render: (item) => <span className="tabular-nums">{item.size_bytes}</span>,
-          },
-          {
-            title: m.keylo_transfer_created(),
-            render: (item) => (
-              <span className="tabular-nums">{formatDateTime(item.created_at)}</span>
-            ),
-          },
-        ]}
-        actions={(item) => <BusinessDetailButton onClick={() => setId(item.id)} />}
-      />
+      {!id && <BusinessWriteNotice writer={deletion.writer} />}
+      <FileList list={list} select={setId} />
       <FileDetailsDialog
         open={Boolean(id)}
         close={close}
         detail={detail}
         canDownload={access.can('organization.files.download')}
+        canDelete={access.can('organization.files.delete')}
+        deleting={deletion.writer}
+        confirmation={deletion.confirmation}
+        needsRefresh={deletion.needsRefresh}
+        requestDelete={deletion.request}
+        cancelDelete={deletion.cancel}
+        confirmDelete={deletion.confirm}
+        refresh={() => void deletion.refresh()}
         download={download}
         org={org}
       />

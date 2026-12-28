@@ -30,6 +30,7 @@ export const organizationPermissionSchema = z.enum([
   'organization.dictionaries.import',
   'organization.dictionaries.read',
   'organization.dictionaries.write',
+  'organization.files.delete',
   'organization.files.download',
   'organization.files.read',
   'organization.files.write',

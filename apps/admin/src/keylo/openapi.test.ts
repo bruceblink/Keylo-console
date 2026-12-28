@@ -96,6 +96,7 @@ describe.skipIf(!specification)('配对 Keylo 会话 OpenAPI', () => {
       'listOrganizationFiles',
       'createOrganizationFile',
       'getOrganizationFile',
+      'deleteOrganizationFile',
       'downloadOrganizationFile',
       'listOrganizationJobs',
       'createOrganizationJob',

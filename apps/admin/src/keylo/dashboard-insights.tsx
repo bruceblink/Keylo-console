@@ -58,6 +58,7 @@ const actionLabels: Record<DashboardAction, () => string> = {
   'dictionary.replace': m.keylo_workbench_action_dictionary_replace,
   'dictionary.import': m.keylo_insights_dictionary_import,
   'file.create': m.keylo_insights_file_create,
+  'file.delete': m.keylo_insights_file_delete,
   'invitation.create': m.keylo_audit_action_invite,
   'job.create': m.keylo_insights_job_create,
   'job.cancel': m.keylo_insights_job_cancel,

@@ -31,6 +31,7 @@ export type BusinessResource =
   | 'parameters'
   | 'announcements'
   | 'files'
+  | 'file-delete'
   | 'jobs'
   | 'approvals'
   | 'approval-workflow'
@@ -99,6 +100,7 @@ function refreshBusiness(scope: BusinessWriteScope, resource: BusinessResource) 
       if (queryKey[1] === 'business') {
         const related =
           queryKey[4] === resource ||
+          (resource === 'file-delete' && queryKey[4] === 'files') ||
           (resource === 'approvals' && queryKey[4] === 'announcements') ||
           (resource === 'announcements' && queryKey[4] === 'approvals') ||
           (resource === 'jobs' && queryKey[4] === 'dictionaries')
@@ -113,6 +115,15 @@ function refreshBusiness(scope: BusinessWriteScope, resource: BusinessResource) 
           scope.type === 'platform' ||
           (queryKey[2] === 'organization' && queryKey[3] === scope.organizationId)
         )
+      }
+      if (
+        resource === 'file-delete' &&
+        scope.type === 'organization' &&
+        queryKey[1] === 'organization' &&
+        queryKey[2] === scope.organizationId &&
+        queryKey[3] === 'audit-events'
+      ) {
+        return true
       }
       return false
     },
@@ -228,7 +239,12 @@ function useReceiptQuery(
         })
         scopeTask.check()
         if (result.status === 'completed') {
-          completed(notice.id, successAction, result.operation.resource_id)
+          // 删除回执可能在用户打开另一条记录后恢复。使用当前页面的恢复处理。
+          completed(
+            notice.id,
+            resource === 'file-delete' ? undefined : successAction,
+            result.operation.resource_id,
+          )
         } else if (result.status === 'failed') {
           useBusinessReceipts.getState().remove(receiptId)
           setNotice({ id: notice.id, result })
@@ -378,6 +394,8 @@ function businessErrorHint(error: unknown) {
   switch (error.code) {
     case 'dictionary_exists':
       return m.business_dictionary_exists()
+    case 'file_in_use':
+      return m.keylo_transfer_file_in_use()
     case 'override_disabled':
       return m.business_override_disabled()
     case 'invalid_transition':

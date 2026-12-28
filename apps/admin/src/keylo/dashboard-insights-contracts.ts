@@ -42,6 +42,7 @@ const actionModules = {
   'dictionary.replace': 'dictionaries',
   'dictionary.import': 'dictionaries',
   'file.create': 'files',
+  'file.delete': 'files',
   'invitation.create': 'invitations',
   'job.create': 'jobs',
   'job.cancel': 'jobs',

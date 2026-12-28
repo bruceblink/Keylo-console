@@ -64,6 +64,7 @@ const calls: Record<string, (client: KeyloClient) => Promise<unknown>> = {
   createOrganizationFile: (c) =>
     c.createOrganizationFile(org, request('createOrganizationFile'), operation, proof),
   getOrganizationFile: (c) => c.getOrganizationFile(org, id),
+  deleteOrganizationFile: (c) => c.deleteOrganizationFile(org, id, etag, operation, proof),
   downloadOrganizationFile: (c) => c.downloadOrganizationFile(org, id),
   listOrganizationJobs: (c) =>
     c.listOrganizationJobs(org, {
@@ -165,6 +166,7 @@ describe.skipIf(!specification)('阶段 05 接口与配对规格', () => {
       listOrganizationFiles: 'organization.files.read',
       createOrganizationFile: 'organization.files.write',
       getOrganizationFile: 'organization.files.read',
+      deleteOrganizationFile: 'organization.files.delete',
       downloadOrganizationFile: 'organization.files.download',
       previewOrganizationDictionaryImport: 'organization.dictionaries.import',
       downloadOrganizationJobResult: 'organization.dictionaries.export',
