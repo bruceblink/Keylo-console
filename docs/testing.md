@@ -31,6 +31,10 @@ pnpm test:browser
 pnpm test:e2e
 ```
 
+常规端到端测试（包括 mock 与真实服务联调）统一使用后台无头 Chromium。
+不需要打开可见浏览器窗口；真实服务测试仍需独立的 Keylo 环境和合成测试数据。
+无头测试不代替需要人工审阅的视觉验收。
+
 Playwright contract 项目从 `KEYLO_OPENAPI_FILE` 指定的文件读取配对规格。未设置时，测试可使用相邻的 Keylo checkout；CI 固定下载配对 commit 的 OpenAPI，并核对 SHA-256。
 
 ## 联调边界

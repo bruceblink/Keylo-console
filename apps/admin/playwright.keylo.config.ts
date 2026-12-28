@@ -34,6 +34,7 @@ export default defineConfig({
   reporter: 'list',
   preserveOutput: real ? 'never' : 'failures-only',
   use: {
+    headless: true,
     ...(real
       ? { browserName: 'chromium' as const, viewport: realViewport }
       : devices['Desktop Chrome']),
