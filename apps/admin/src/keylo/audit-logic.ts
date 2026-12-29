@@ -37,6 +37,7 @@ export function initialAuditOperation(search: string) {
 /** 将本地时间转换为带时区的查询值。起点包含，终点不包含。 */
 export function buildAuditFilters(
   draft: AuditDraft,
+  scope?: 'platform' | 'organization',
 ): { params: AuditParams; invalid?: never } | { invalid: keyof AuditDraft; params?: never } {
   const params: AuditParams = {}
   const ids = [
@@ -58,7 +59,12 @@ export function buildAuditFilters(
     }
   }
   const action = draft.action.trim()
-  if (hasControl(draft.action) || (action && !auditActionFilterSchema.safeParse(action).success)) {
+  if (
+    hasControl(draft.action) ||
+    (action && !auditActionFilterSchema.safeParse(action).success) ||
+    (scope === 'organization' &&
+      ['identity_source.enable', 'identity_source.disable'].includes(action))
+  ) {
     return { invalid: 'action' }
   }
   if (action) {

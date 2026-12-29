@@ -74,6 +74,19 @@ KEYLO_E2E_REAL=1 pnpm --filter @likanug-console/admin exec playwright \
   test -c playwright.keylo.config.ts --project=real --grep 'real platform identity sources list and filter'
 ```
 
+### 平台身份源启停真实验收
+
+在隔离空库安装 Keylo 和 Console。合成平台账号须持有身份源读写和平台审计权限，
+并完成本人 TOTP 注册。`KEYLO_E2E_TOTP_SEED` 仅在测试进程内提供。测试先登录，再使用新的
+验证码窗口确认每次变更。`KEYLO_E2E_IDENTITY_SOURCE_TARGET` 指定已启用的合成上游 OIDC 身份源名称。
+测试停用后重新启用该源，核对强 ETag、操作 ID、审计和回执。已撤销的会话和授权不会恢复。
+切勿对生产身份源运行此测试。
+
+```bash
+KEYLO_E2E_REAL=1 KEYLO_E2E_PLATFORM_IDENTITY_SOURCE_STATUS=1 pnpm --filter @likanug-console/admin exec playwright \
+  test -c playwright.keylo.config.ts --project=real --grep 'real platform identity source status requires TOTP and records audit'
+```
+
 ### 平台证书目录真实验收
 
 平台证书目录真实专项使用空库安装 Keylo 和 Console，再在隔离库准备合成的签发记录。

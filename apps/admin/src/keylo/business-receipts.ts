@@ -40,6 +40,23 @@ export function receiptOwner(session?: Session) {
   return session.user.id
 }
 
+function platformStatusReceipt(
+  session: Session,
+  scope: BusinessWriteScope,
+  resource: BusinessResource,
+) {
+  const permissions =
+    resource === 'accounts'
+      ? ['platform.accounts.read', 'platform.accounts.write']
+      : ['platform.identity_sources.read', 'platform.identity_sources.write']
+  return scope.type === 'platform' &&
+    permissions.every((permission) =>
+      session.platform_permissions.some((held) => held === permission),
+    )
+    ? JSON.stringify([scope.type, resource])
+    : undefined
+}
+
 export function receiptKey(
   session: Session | undefined,
   scope: BusinessWriteScope,
@@ -62,12 +79,8 @@ export function receiptKey(
   }
   const prefix = scope.type === 'platform' ? 'platform' : 'organization'
   const permissions = scope.type === 'platform' ? session.platform_permissions : session.permissions
-  if (resource === 'accounts') {
-    return scope.type === 'platform' &&
-      session.platform_permissions.includes('platform.accounts.read') &&
-      session.platform_permissions.includes('platform.accounts.write')
-      ? JSON.stringify([scope.type, resource])
-      : undefined
+  if (resource === 'accounts' || resource === 'identity-sources') {
+    return platformStatusReceipt(session, scope, resource)
   }
   if (scope.type === 'organization') {
     if (

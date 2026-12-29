@@ -141,7 +141,9 @@ describe('业务规格边界', () => {
     })
     expect(fetcher).toHaveBeenCalledOnce()
   })
+})
 
+describe('工作台规格边界', () => {
   it('工作台只在平台范围接受账号状态动作和目标', () => {
     const activity = {
       id: 'event-1',
@@ -181,6 +183,41 @@ describe('业务规格边界', () => {
         recent_activity: [{ ...activity, action: 'member.roles.replace' }],
       }).success,
     ).toBe(false)
+  })
+
+  it('工作台只在平台范围接受身份源动作和对应目标', () => {
+    const activity = {
+      id: 'event-1',
+      action: 'identity_source.enable',
+      result: 'success',
+      target_type: 'identity_source',
+      target_id: 'source-1',
+      occurred_at: '2026-01-01T00:00:00Z',
+      operation_id: 'operation-12345678',
+    }
+    const { organization_id: _organization, ...shared } = workbench
+    for (const action of ['identity_source.enable', 'identity_source.disable']) {
+      const recent_activity = [{ ...activity, action }]
+      expect(
+        workbenchSchema.safeParse({
+          ...shared,
+          scope: 'platform',
+          show_activity: true,
+          recent_activity,
+        }).success,
+      ).toBe(true)
+      expect(
+        workbenchSchema.safeParse({ ...workbench, show_activity: true, recent_activity }).success,
+      ).toBe(false)
+      expect(
+        workbenchSchema.safeParse({
+          ...shared,
+          scope: 'platform',
+          show_activity: true,
+          recent_activity: [{ ...activity, action, target_type: 'account' }],
+        }).success,
+      ).toBe(false)
+    }
   })
 
   it('拒绝其他组织的工作台及错误参数类型', async () => {

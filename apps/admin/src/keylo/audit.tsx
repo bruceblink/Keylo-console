@@ -66,6 +66,10 @@ function actionLabel(action: string) {
       return m.keylo_account_action_disable()
     case 'account.profile.replace':
       return m.keylo_profile_action()
+    case 'identity_source.enable':
+      return m.keylo_identity_sources_action_enable()
+    case 'identity_source.disable':
+      return m.keylo_identity_sources_action_disable()
     case 'member.roles.replace':
       return m.keylo_audit_action_roles()
     case 'role.create':
@@ -425,7 +429,7 @@ export function AuditPage({ organizationId }: { organizationId?: string }) {
     if (seconds) {
       return
     }
-    const result = buildAuditFilters(draft)
+    const result = buildAuditFilters(draft, organizationId ? 'organization' : 'platform')
     if (result.invalid) {
       setInvalid(result.invalid)
       document.getElementById(`audit-${result.invalid}`)?.focus()

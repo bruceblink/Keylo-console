@@ -121,6 +121,8 @@ const expectedOperations = [
   'getPlatformAccount',
   'replacePlatformAccountStatus',
   'listPlatformIdentitySources',
+  'getPlatformIdentitySource',
+  'replacePlatformIdentitySourceStatus',
   'listPlatformCertificates',
   'listPlatformTrustDomains',
   'listPlatformCertificateProfiles',

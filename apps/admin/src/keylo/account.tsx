@@ -24,6 +24,7 @@ function platformPermissionLabel(permission: PlatformPermission) {
     'platform.dictionaries.delete': m.keylo_perm_dictionaries_delete,
     'platform.dictionaries.write': m.keylo_perm_dictionaries_write,
     'platform.identity_sources.read': m.keylo_perm_platform_identity_sources_read,
+    'platform.identity_sources.write': m.keylo_perm_platform_identity_sources_write,
     'platform.private_ca.certificates.read': m.keylo_perm_platform_certificates_read,
     'platform.private_ca.trust_domains.read': m.keylo_perm_platform_trust_domains_read,
     'platform.private_ca.profiles.read': m.keylo_perm_platform_certificate_profiles_read,

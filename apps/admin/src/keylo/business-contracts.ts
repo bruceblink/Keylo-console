@@ -178,6 +178,8 @@ const activity = z.strictObject({
     'account.enable',
     'account.disable',
     'account.profile.replace',
+    'identity_source.enable',
+    'identity_source.disable',
     'dictionary.create',
     'dictionary.replace',
     'dictionary.delete',
@@ -203,6 +205,7 @@ const activity = z.strictObject({
   result: z.enum(['success', 'failed']),
   target_type: z.enum([
     'account',
+    'identity_source',
     'dictionary',
     'parameter',
     'announcement',
@@ -246,9 +249,13 @@ export const workbenchSchema = z
           'account.disable',
           'account.profile.replace',
         ].includes(item.action)
+        const sourceAction = ['identity_source.enable', 'identity_source.disable'].includes(
+          item.action,
+        )
         return (
           accountAction === (item.target_type === 'account') &&
-          (!accountAction || value.scope === 'platform')
+          sourceAction === (item.target_type === 'identity_source') &&
+          (!(accountAction || sourceAction) || value.scope === 'platform')
         )
       }),
   )

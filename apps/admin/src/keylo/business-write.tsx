@@ -12,6 +12,7 @@ import {
   useBusinessReceipts,
   type PendingReceipt,
 } from './business-receipts'
+import { handleBusinessWriteError } from './business-write-errors'
 import { KeyloError } from './client'
 import { ErrorNotice, useFeedback } from './feedback'
 import { readScopedOperation, useOperationScope, scopedProtectedWrite } from './member-write'
@@ -27,6 +28,7 @@ import { keyloQueries, useKeylo } from './store'
 
 export type BusinessResource =
   | 'accounts'
+  | 'identity-sources'
   | 'dictionaries'
   | 'dictionary-delete'
   | 'parameters'
@@ -97,6 +99,13 @@ function refreshBusiness(scope: BusinessWriteScope, resource: BusinessResource) 
         ].includes(String(queryKey[3]))
       }
       if (resource === 'accounts' && queryKey[1] === 'platform' && queryKey[2] === 'accounts') {
+        return true
+      }
+      if (
+        resource === 'identity-sources' &&
+        queryKey[1] === 'platform' &&
+        ['identity-sources', 'audit-events'].includes(String(queryKey[2]))
+      ) {
         return true
       }
       if (queryKey[1] === 'business') {
@@ -309,9 +318,9 @@ export function useBusinessWrite(
   const [verifying, setVerifying] = useState(false)
   const [successAction, setSuccessAction] = useState<WriteOptions['onSuccess']>()
   const [conflictAction, setConflictAction] = useState<WriteOptions['onConflict']>()
-
   const completed = businessCompletion(scope, resource, receiptId, setNotice, onRecovered)
-
+  const handleWriteError = (error: unknown) =>
+    handleBusinessWriteError(resource, error, handleError)
   function submit<T>(write: (id: string, proof?: string) => Promise<T>, options: WriteOptions) {
     if (!receiptId || pending) {
       return
@@ -365,14 +374,13 @@ export function useBusinessWrite(
         if (scopeTask.signal.aborted) {
           return
         }
-        await writeFailure(error, receiptId, options, handleError, setConflict)
+        await writeFailure(error, receiptId, options, handleWriteError, setConflict)
       } finally {
         setVerifying(false)
         scopeTask.end()
       }
     })
   }
-
   const query = useReceiptQuery(
     resource,
     notice,
@@ -384,7 +392,6 @@ export function useBusinessWrite(
     setNotice,
     feedback,
   )
-
   return {
     submit,
     query,

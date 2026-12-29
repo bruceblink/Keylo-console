@@ -27,7 +27,13 @@ import {
   platformCertificateProfileParamsSchema,
   type PlatformCertificateProfileParams,
 } from './platform-certificate-profile-contracts'
-import { platformIdentitySourcePageSchema } from './platform-identity-source-contracts'
+import {
+  platformIdentitySourceIdSchema,
+  platformIdentitySourcePageSchema,
+  platformIdentitySourceSchema,
+  platformIdentitySourceStatusSchema,
+  type PlatformIdentitySourceStatus,
+} from './platform-identity-source-contracts'
 import {
   platformTrustDomainPageSchema,
   platformTrustDomainParamsSchema,
@@ -115,6 +121,52 @@ export abstract class PlatformDirectoryClient extends InboxClient {
       { signal },
     )
     return data
+  }
+
+  async getPlatformIdentitySource(sourceId: string, signal?: AbortSignal) {
+    if (!platformIdentitySourceIdSchema.safeParse(sourceId).success) {
+      throw localError('invalid_path')
+    }
+    const { data, headers } = await this.request(
+      '/platform/identity-sources/' + segment(sourceId),
+      platformIdentitySourceSchema,
+      'GET',
+      undefined,
+      45000,
+      [200],
+      { signal },
+    )
+    if (data.id !== sourceId) {
+      throw localError('invalid_response')
+    }
+    return { data, etag: strongEtag(headers) }
+  }
+
+  async replacePlatformIdentitySourceStatus(
+    sourceId: string,
+    input: PlatformIdentitySourceStatus,
+    etag: string,
+    operationId: string,
+    proof?: string,
+  ) {
+    if (!platformIdentitySourceIdSchema.safeParse(sourceId).success) {
+      throw localError('invalid_path')
+    }
+    const body = inputValue(platformIdentitySourceStatusSchema, input)
+    const { data, headers } = await this.request(
+      '/platform/identity-sources/' + segment(sourceId) + '/status',
+      platformIdentitySourceSchema,
+      'PUT',
+      body,
+      45000,
+      [200],
+      { headers: writeHeaders(operationId, proof, etag) },
+    )
+    const updatedEtag = strongEtag(headers)
+    if (data.id !== sourceId || data.active !== body.active || updatedEtag === etag) {
+      throw localError('invalid_response')
+    }
+    return { data, etag: updatedEtag }
   }
 
   async listPlatformAccounts(

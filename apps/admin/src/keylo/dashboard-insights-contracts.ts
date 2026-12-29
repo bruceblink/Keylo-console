@@ -11,6 +11,7 @@ const modules = [
   'dictionaries',
   'files',
   'invitations',
+  'identity_sources',
   'jobs',
   'members',
   'parameters',
@@ -23,6 +24,8 @@ const actionModules = {
   'account.enable': 'accounts',
   'account.disable': 'accounts',
   'account.profile.replace': 'accounts',
+  'identity_source.enable': 'identity_sources',
+  'identity_source.disable': 'identity_sources',
   'approval.workflow.draft': 'approval_workflows',
   'approval.workflow.publish': 'approval_workflows',
   'approval.workflow.deactivate': 'approval_workflows',
@@ -66,6 +69,8 @@ const platformActions = new Set<DashboardAction>([
   'account.enable',
   'account.disable',
   'account.profile.replace',
+  'identity_source.enable',
+  'identity_source.disable',
   'dictionary.create',
   'dictionary.replace',
   'dictionary.delete',
@@ -79,6 +84,7 @@ const platformActions = new Set<DashboardAction>([
 ])
 const platformModules = new Set<DashboardModule>([
   'accounts',
+  'identity_sources',
   'dictionaries',
   'parameters',
   'announcements',
@@ -130,7 +136,7 @@ function validInsights(value: Insights) {
     new Set(top.map((item) => item.module)).size !== top.length ||
     (value.scope === 'platform'
       ? top.some((item) => !platformModules.has(item.module))
-      : top.some((item) => item.module === 'accounts')) ||
+      : top.some((item) => ['accounts', 'identity_sources'].includes(item.module))) ||
     topCount > total ||
     (top.length < 5 && topCount !== total) ||
     !top.every((item, index) => {
@@ -155,7 +161,7 @@ function validInsights(value: Insights) {
       time >= bounds.start &&
       time < end &&
       actionModules[item.action] === item.module &&
-      (value.scope === 'platform' || item.module !== 'accounts') &&
+      (value.scope === 'platform' || !['accounts', 'identity_sources'].includes(item.module)) &&
       (value.scope !== 'platform' ||
         (platformActions.has(item.action) && item.result !== 'denied')) &&
       (previousTime === undefined ||

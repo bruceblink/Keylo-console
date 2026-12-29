@@ -21,6 +21,10 @@ function activityLabel(action: Workbench['recent_activity'][number]['action']) {
       return m.keylo_account_action_disable()
     case 'account.profile.replace':
       return m.keylo_profile_action()
+    case 'identity_source.enable':
+      return m.keylo_identity_sources_action_enable()
+    case 'identity_source.disable':
+      return m.keylo_identity_sources_action_disable()
     case 'dictionary.create':
       return m.keylo_workbench_action_dictionary_create()
     case 'dictionary.replace':

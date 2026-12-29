@@ -478,7 +478,13 @@ export class KeyloClient extends PlatformDirectoryClient {
       [200],
       { signal },
     )
-    if (data.items.some((event) => event.organization_id !== org)) {
+    if (
+      data.items.some(
+        (event) =>
+          event.organization_id !== org ||
+          ['identity_source.enable', 'identity_source.disable'].includes(event.action),
+      )
+    ) {
       throw localError('invalid_response')
     }
     return data

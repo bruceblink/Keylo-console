@@ -111,7 +111,9 @@ describe('组织审计详情', () => {
       }).success,
     ).toBe(false)
   })
+})
 
+describe('看板详情范围与一致性', () => {
   it('拒绝范围、时间、分母、排名和事件不一致', () => {
     const data = insights()
     const invalid = [
@@ -176,6 +178,37 @@ describe('组织审计详情', () => {
         platformDashboardInsightsSchema.safeParse({
           ...platform,
           recent: [{ ...recent[0], module: 'dictionaries' }],
+        }).success,
+      ).toBe(false)
+    }
+  })
+
+  it('身份源模块和动作仅出现在平台看板', () => {
+    const data = insights()
+    const { organization_id: _organization, ...shared } = data
+    for (const action of ['identity_source.enable', 'identity_source.disable']) {
+      const recent = [{ ...data.recent[0], action, module: 'identity_sources' }]
+      const modules = { total: 1, top: [{ module: 'identity_sources', count: 1 }] }
+      expect(
+        platformDashboardInsightsSchema.safeParse({
+          ...shared,
+          scope: 'platform',
+          recent,
+          modules,
+          management_users: { current: 1, previous: 0 },
+        }).success,
+      ).toBe(true)
+      expect(dashboardInsightsSchema.safeParse({ ...data, recent, modules }).success).toBe(false)
+      expect(dashboardInsightsSchema.safeParse({ ...data, recent: [], modules }).success).toBe(
+        false,
+      )
+      expect(
+        platformDashboardInsightsSchema.safeParse({
+          ...shared,
+          scope: 'platform',
+          modules,
+          recent: [{ ...recent[0], module: 'accounts' }],
+          management_users: { current: 1, previous: 0 },
         }).success,
       ).toBe(false)
     }

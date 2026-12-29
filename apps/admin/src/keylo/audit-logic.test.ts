@@ -17,6 +17,13 @@ it('按审计动作代码和结果筛选并拒绝无效值', () => {
   expect(buildAuditFilters({ ...empty, result: 'missing' })).toEqual({ invalid: 'result' })
 })
 
+it('身份源启停审计只允许平台筛选', () => {
+  for (const action of ['identity_source.enable', 'identity_source.disable']) {
+    expect(buildAuditFilters({ ...empty, action }, 'platform')).toEqual({ params: { action } })
+    expect(buildAuditFilters({ ...empty, action }, 'organization')).toEqual({ invalid: 'action' })
+  }
+})
+
 it('筛选值按接口字段发送，空值不发送', () => {
   expect(
     buildAuditFilters({ ...empty, operation: 'operation-1234567890123', actor: ' actor-1 ' }),

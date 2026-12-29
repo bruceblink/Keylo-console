@@ -8,7 +8,21 @@ describe.skipIf(!specification)('平台身份源目录配对规格', () => {
     const { path, method, operation } = located('listPlatformIdentitySources')
     expect(path).toBe('/platform/identity-sources')
     expect(method).toBe('get')
-    expect(Object.keys(spec().paths).filter((key) => key.startsWith(path))).toEqual([path])
+    const detail = located('getPlatformIdentitySource')
+    const write = located('replacePlatformIdentitySourceStatus')
+    expect(
+      Object.keys(spec().paths)
+        .filter((key) => key.startsWith(path))
+        .sort(),
+    ).toEqual([path, path + '/{source_id}', path + '/{source_id}/status'])
+    expect(detail).toMatchObject({ path: path + '/{source_id}', method: 'get' })
+    expect(write).toMatchObject({ path: path + '/{source_id}/status', method: 'put' })
+    expect(Object.keys(spec().paths[detail.path]!).filter((key) => key !== 'parameters')).toEqual([
+      'get',
+    ])
+    expect(Object.keys(spec().paths[write.path]!).filter((key) => key !== 'parameters')).toEqual([
+      'put',
+    ])
     expect(Object.keys(spec().paths[path]!)).toEqual(['get'])
     expect(operation).toMatchObject({
       'x-access-scope': 'platform',
