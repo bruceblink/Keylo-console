@@ -12,6 +12,7 @@ const platformPermissionSchema = z.enum([
   'platform.dictionaries.delete',
   'platform.dictionaries.read',
   'platform.dictionaries.write',
+  'platform.identity_sources.read',
   'platform.login_statistics.read',
   'platform.parameters.read',
   'platform.parameters.write',
@@ -101,6 +102,25 @@ export const paginationSchema = z.strictObject({
   total: z.number().int().min(0),
   total_pages: z.number().int().min(0),
 })
+
+// 与平台目录的 Rust 查询一致，先拒绝控制字符，再按 Unicode 字符数检查去空白后的搜索词。
+const platformDirectorySearch = z.string().transform((value, context) => {
+  const trimmed = value.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, '')
+  const length = Array.from(trimmed).length
+  if (/\p{Cc}/u.test(value) || length < 1 || length > 128) {
+    context.addIssue({ code: 'custom', message: '搜索词无效' })
+    return z.NEVER
+  }
+  return trimmed
+})
+
+export const platformDirectoryParamsSchema = z.strictObject({
+  page: z.number().int().min(1).max(1_000_000),
+  page_size: z.number().int().min(1).max(100),
+  q: platformDirectorySearch.optional(),
+  status: z.enum(['active', 'disabled']).optional(),
+})
+export type PlatformDirectoryParams = z.infer<typeof platformDirectoryParamsSchema>
 export const memberSchema = z.strictObject({
   id: text,
   user_id: text,

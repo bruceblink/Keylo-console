@@ -57,3 +57,19 @@ Playwright contract 项目从 `KEYLO_OPENAPI_FILE` 指定的文件读取配对�
 KEYLO_E2E_REAL=1 KEYLO_E2E_INBOX_HEALTH=1 pnpm --filter @likanug-console/admin exec playwright \
   test -c playwright.keylo.config.ts --project=real --grep 'real inbox health metrics obey scope and permission changes'
 ```
+
+### 平台身份源目录真实验收
+
+使用隔离 Keylo 和 Console 的本机同源代理。为 `KEYLO_E2E_PLATFORM_USERNAME` 和
+`KEYLO_E2E_PLATFORM_PASSWORD` 配置拥有 `platform.identity_sources.read` 的合成平台账号，
+为 `KEYLO_E2E_USERNAME` 和 `KEYLO_E2E_PASSWORD` 配置仅有组织权限的合成管理员。
+
+- `KEYLO_E2E_IDENTITY_SOURCE_QUERY` 指定测试搜索词。准备一个启用的 OAuth 2.0 平台源、一个停用的上游 OIDC 平台源，以及一个绑定组织的测试身份源。三者的名称或显示名称均应匹配该搜索词。
+- `KEYLO_E2E_IDENTITY_SOURCE_ACTIVE` 和 `KEYLO_E2E_IDENTITY_SOURCE_DISABLED` 分别填写两个平台源的准确名称。
+
+将 `KEYLO_E2E_BASE_URL` 设为本机 Console 代理地址，在仓库根目录执行以下命令。用例核对搜索只显示两个平台源，组合筛选分别返回对应行，组织管理员直接读取时收到 403。
+
+```bash
+KEYLO_E2E_REAL=1 pnpm --filter @likanug-console/admin exec playwright \
+  test -c playwright.keylo.config.ts --project=real --grep 'real platform identity sources list and filter'
+```

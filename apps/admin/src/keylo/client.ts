@@ -29,6 +29,7 @@ import {
   pageParamsSchema,
   pendingSchema,
   proofSchema,
+  platformDirectoryParamsSchema,
   rolePageSchema,
   roleSchema,
   selectedSessionSchema,
@@ -39,6 +40,7 @@ import {
   type InvitationRequest,
   type LoginRequest,
   type PageParams,
+  type PlatformDirectoryParams,
   type ReplaceRolesRequest,
   type Role,
 } from './contracts'
@@ -53,6 +55,7 @@ import {
   type PlatformAccountParams,
   type PlatformAccountStatusUpdate,
 } from './platform-account-contracts'
+import { platformIdentitySourcePageSchema } from './platform-identity-source-contracts'
 
 function organizationRolePath(org: string, role: string) {
   if (/[\p{Cc}]/u.test(org) || /[\p{Cc}]/u.test(role)) {
@@ -301,6 +304,27 @@ export class KeyloClient extends InboxClient {
   async logout() {
     await this.request('/session', z.undefined(), 'DELETE', undefined, 45000, [204])
     this.clear()
+  }
+
+  async listPlatformIdentitySources(params: PlatformDirectoryParams, signal?: AbortSignal) {
+    const { page, page_size, q, status } = inputValue(platformDirectoryParamsSchema, params)
+    const query = new URLSearchParams({ page: String(page), page_size: String(page_size) })
+    if (q) {
+      query.set('q', q)
+    }
+    if (status) {
+      query.set('status', status)
+    }
+    const { data } = await this.request(
+      '/platform/identity-sources?' + query,
+      platformIdentitySourcePageSchema,
+      'GET',
+      undefined,
+      45000,
+      [200],
+      { signal },
+    )
+    return data
   }
 
   async listPlatformAccounts(

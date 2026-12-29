@@ -5,6 +5,7 @@ import {
   ClipboardList,
   ClipboardCheck,
   FileText,
+  IdCard,
   ListTodo,
   Megaphone,
   Settings2,
@@ -123,6 +124,14 @@ export const consoleRoutes = {
     permission: 'platform.accounts.read',
     title: m.keylo_platform_accounts_page,
     icon: UserRound,
+    resources: true,
+  },
+  '/platform/identity-sources': {
+    group: 'platform',
+    scope: 'platform',
+    permission: 'platform.identity_sources.read',
+    title: m.keylo_identity_sources_page,
+    icon: IdCard,
     resources: true,
   },
   '/platform/dictionaries': {

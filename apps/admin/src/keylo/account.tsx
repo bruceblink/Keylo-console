@@ -23,6 +23,7 @@ function platformPermissionLabel(permission: PlatformPermission) {
     'platform.dictionaries.read': m.keylo_perm_dictionaries_read,
     'platform.dictionaries.delete': m.keylo_perm_dictionaries_delete,
     'platform.dictionaries.write': m.keylo_perm_dictionaries_write,
+    'platform.identity_sources.read': m.keylo_perm_platform_identity_sources_read,
     'platform.parameters.read': m.keylo_perm_parameters_read,
     'platform.parameters.write': m.keylo_perm_parameters_write,
   }

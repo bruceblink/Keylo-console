@@ -24,6 +24,7 @@ import './real-dictionary-job-result-delete'
 import './real-workspace-tabs'
 import './real-platform-accounts'
 import './real-platform-account-status'
+import './real-platform-identity-sources'
 import './real-dashboard-permission-revocation'
 import './real-dashboard-platform-permission-revocation'
 
