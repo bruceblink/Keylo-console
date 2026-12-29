@@ -1,4 +1,7 @@
+import { m } from '@/paraglide/messages.js'
+
 import { announcementExpired, utcMicros } from './announcement-logic'
+import type { AnnouncementApprovalKind } from './phase05-contracts'
 
 type ApprovalState = {
   requester_id: string
@@ -9,6 +12,12 @@ type ApprovalState = {
 
 export type ApprovalAction = 'approve' | 'reject' | 'withdraw' | 'execute'
 export type ApprovalView = 'requested' | 'assigned'
+
+export function announcementApprovalLabel(kind: AnnouncementApprovalKind) {
+  return kind === 'announcement_archive'
+    ? m.keylo_approval_archive()
+    : m.keylo_approval_publication()
+}
 
 export function reviewerEligible(status: 'active' | 'disabled', permissions: readonly string[]) {
   return (
@@ -72,11 +81,13 @@ export function canSubmitAnnouncementApproval(
   current: { etag: string; data: { status: string; ends_at: string | null } },
   expectedEtag: string,
   now: number,
+  kind: AnnouncementApprovalKind = 'announcement_publish',
 ) {
   return (
     /^"[0-9a-f]{64}"$/.test(expectedEtag) &&
     current.etag === expectedEtag &&
-    current.data.status === 'draft' &&
-    !announcementExpired(current.data.ends_at, now)
+    (kind === 'announcement_archive'
+      ? current.data.status === 'draft' || current.data.status === 'withdrawn'
+      : current.data.status === 'draft' && !announcementExpired(current.data.ends_at, now))
   )
 }

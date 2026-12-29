@@ -181,6 +181,17 @@ export const organizationDictionaryImportPreviewSchema = z.strictObject({
   order_changed: z.boolean(),
 })
 
+export const approvalWorkflowKindSchema = z.enum([
+  'announcement-publication',
+  'announcement-archival',
+])
+export const announcementApprovalKindSchema = z.enum([
+  'announcement_publish',
+  'announcement_archive',
+])
+export type ApprovalWorkflowKind = z.infer<typeof approvalWorkflowKindSchema>
+export type AnnouncementApprovalKind = z.infer<typeof announcementApprovalKindSchema>
+
 export const approvalWorkflowUpdateSchema = z.strictObject({ reviewer_member_id: text })
 export const approvalWorkflowSchema = z.strictObject({
   revision: z.number().int().min(0),
@@ -188,7 +199,7 @@ export const approvalWorkflowSchema = z.strictObject({
   active: approvalWorkflowUpdateSchema.extend({ version: positive }).optional(),
 })
 export const organizationApprovalCreateSchema = z.strictObject({
-  kind: z.literal('announcement_publish'),
+  kind: announcementApprovalKindSchema,
   announcement_id: text,
 })
 const approvalComment = z
@@ -208,7 +219,7 @@ export const organizationApprovalDecisionSchema = z
   .refine((value) => value.decision !== 'reject' || value.comment !== undefined)
 export const organizationApprovalSchema = z.strictObject({
   id: uuid,
-  kind: z.literal('announcement_publish'),
+  kind: announcementApprovalKindSchema,
   announcement_id: text,
   workflow_version: positive,
   requester_id: text,

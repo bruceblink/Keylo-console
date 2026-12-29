@@ -481,7 +481,7 @@ function AnnouncementDialog({ model }: { model: ReturnType<typeof useAnnouncemen
   const needsApproval =
     writer.scope.type === 'organization' &&
     mode === 'status' &&
-    target === 'published' &&
+    (target === 'published' || target === 'archived') &&
     writer.feedback.error instanceof KeyloError &&
     writer.feedback.error.code === 'approval_required'
   return (
@@ -505,7 +505,11 @@ function AnnouncementDialog({ model }: { model: ReturnType<typeof useAnnouncemen
       {mode === 'status' && target && <p>{actionLabel(target)}</p>}
       {needsApproval && access.can('read') && access.can('publish') && (
         <div className="grid gap-3">
-          <p>{m.keylo_approval_submit_hint()}</p>
+          <p>
+            {target === 'archived'
+              ? m.keylo_approval_archive_submit_hint()
+              : m.keylo_approval_submit_hint()}
+          </p>
           {approvalChanged && <p role="alert">{m.keylo_approval_changed()}</p>}
           <Button
             disabled={
@@ -515,7 +519,11 @@ function AnnouncementDialog({ model }: { model: ReturnType<typeof useAnnouncemen
               detail.isFetching ||
               approvalChanged
             }
-            onClick={() => void submitApproval()}
+            onClick={() =>
+              void submitApproval(
+                target === 'archived' ? 'announcement_archive' : 'announcement_publish',
+              )
+            }
           >
             {m.keylo_approval_submit()}
           </Button>

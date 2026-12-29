@@ -47,6 +47,21 @@ const calls: Record<string, (client: KeyloClient) => Promise<unknown>> = {
     c.publishAnnouncementApprovalWorkflow(org, etag, operation, proof),
   deactivateAnnouncementApprovalWorkflow: (c) =>
     c.deactivateAnnouncementApprovalWorkflow(org, etag, operation, proof),
+  getAnnouncementArchiveApprovalWorkflow: (c) =>
+    c.getAnnouncementApprovalWorkflow(org, undefined, 'announcement-archival'),
+  replaceAnnouncementArchiveApprovalDraft: (c) =>
+    c.replaceAnnouncementApprovalDraft(
+      org,
+      request('replaceAnnouncementArchiveApprovalDraft'),
+      etag,
+      operation,
+      proof,
+      'announcement-archival',
+    ),
+  publishAnnouncementArchiveApprovalWorkflow: (c) =>
+    c.publishAnnouncementApprovalWorkflow(org, etag, operation, proof, 'announcement-archival'),
+  deactivateAnnouncementArchiveApprovalWorkflow: (c) =>
+    c.deactivateAnnouncementApprovalWorkflow(org, etag, operation, proof, 'announcement-archival'),
   listOrganizationApprovals: (c) => c.listOrganizationApprovals(org, { ...page, view: 'assigned' }),
   submitOrganizationApproval: (c) =>
     c.submitOrganizationApproval(
@@ -170,6 +185,10 @@ describe.skipIf(!specification)('阶段 05 接口与配对规格', () => {
       replaceAnnouncementApprovalDraft: 'organization.approvals.manage',
       publishAnnouncementApprovalWorkflow: 'organization.approvals.manage',
       deactivateAnnouncementApprovalWorkflow: 'organization.approvals.manage',
+      getAnnouncementArchiveApprovalWorkflow: 'organization.approvals.manage',
+      replaceAnnouncementArchiveApprovalDraft: 'organization.approvals.manage',
+      publishAnnouncementArchiveApprovalWorkflow: 'organization.approvals.manage',
+      deactivateAnnouncementArchiveApprovalWorkflow: 'organization.approvals.manage',
       listOrganizationApprovals: 'organization.announcements.read',
       submitOrganizationApproval: 'organization.announcements.publish',
       getOrganizationApproval: 'organization.announcements.read',

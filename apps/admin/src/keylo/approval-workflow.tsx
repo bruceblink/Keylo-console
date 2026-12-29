@@ -4,7 +4,7 @@ import { m } from '@/paraglide/messages.js'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
-import { reviewerEligible } from './approval-logic'
+import { announcementApprovalLabel, reviewerEligible } from './approval-logic'
 import { type BusinessScope } from './business-access'
 import { BusinessField, BusinessPage } from './business-ui'
 import { businessKey, BusinessWriteNotice, useBusinessWrite } from './business-write'
@@ -13,6 +13,7 @@ import type { Member } from './contracts'
 import { ErrorNotice } from './feedback'
 import { readRoleCatalog } from './member-queries'
 import { useOrgAccess } from './org-access'
+import { approvalWorkflowKindSchema, type ApprovalWorkflowKind } from './phase05-contracts'
 import { useKeylo } from './store'
 
 async function eligibleReviewers(org: string, signal: AbortSignal) {
@@ -54,13 +55,24 @@ async function eligibleReviewers(org: string, signal: AbortSignal) {
 }
 
 export function ApprovalWorkflowPage({ scope }: { scope: BusinessScope }) {
+  const [kind, setKind] = useState<ApprovalWorkflowKind>('announcement-publication')
   if (scope.type !== 'organization') {
     return null
   }
-  return <OrganizationWorkflow key={scope.organizationId} scope={scope} />
+  return (
+    <OrganizationWorkflow
+      key={`${scope.organizationId}:${kind}`}
+      scope={scope}
+      kind={kind}
+      onKindChange={setKind}
+    />
+  )
 }
 
-function useWorkflowReads(scope: Extract<BusinessScope, { type: 'organization' }>) {
+function useWorkflowReads(
+  scope: Extract<BusinessScope, { type: 'organization' }>,
+  kind: ApprovalWorkflowKind,
+) {
   const { can, handleError } = useOrgAccess()
   const version = useKeylo((state) => state.scopeVersion)
   const canManage = can('organization.approvals.manage')
@@ -69,11 +81,11 @@ function useWorkflowReads(scope: Extract<BusinessScope, { type: 'organization' }
     can('organization.members.roles.read') &&
     can('organization.roles.read')
   const query = useQuery({
-    queryKey: [...businessKey(scope, 'approval-workflow'), version, 'workflow'],
+    queryKey: [...businessKey(scope, 'approval-workflow'), version, 'workflow', kind],
     enabled: canManage,
     queryFn: async ({ signal }) => {
       try {
-        return await keyloClient.getAnnouncementApprovalWorkflow(scope.organizationId, signal)
+        return await keyloClient.getAnnouncementApprovalWorkflow(scope.organizationId, signal, kind)
       } catch (error) {
         if (!signal.aborted) {
           await handleError(error)
@@ -99,12 +111,11 @@ function useWorkflowReads(scope: Extract<BusinessScope, { type: 'organization' }
   return { canReadMembers, canManage, query, members }
 }
 
-function useOrganizationWorkflow({
-  scope,
-}: {
-  scope: Extract<BusinessScope, { type: 'organization' }>
-}) {
-  const { canReadMembers, canManage, query, members } = useWorkflowReads(scope)
+function useOrganizationWorkflow(
+  scope: Extract<BusinessScope, { type: 'organization' }>,
+  kind: ApprovalWorkflowKind,
+) {
+  const { canReadMembers, canManage, query, members } = useWorkflowReads(scope, kind)
   const [selected, setSelected] = useState<string>()
   const [confirmation, setConfirmation] = useState<{
     action: 'publish' | 'deactivate'
@@ -131,6 +142,7 @@ function useOrganizationWorkflow({
           etag,
           operation,
           proof,
+          kind,
         ),
       {
         onSuccess: () => setSelected(undefined),
@@ -164,12 +176,14 @@ function useOrganizationWorkflow({
               etag,
               operation,
               proof,
+              kind,
             )
           : keyloClient.deactivateAnnouncementApprovalWorkflow(
               scope.organizationId,
               etag,
               operation,
               proof,
+              kind,
             ),
       {
         onSuccess: () => {
@@ -266,8 +280,12 @@ function ReviewerField({
 
 function OrganizationWorkflow({
   scope,
+  kind,
+  onKindChange,
 }: {
   scope: Extract<BusinessScope, { type: 'organization' }>
+  kind: ApprovalWorkflowKind
+  onKindChange: (kind: ApprovalWorkflowKind) => void
 }) {
   const {
     canReadMembers,
@@ -283,7 +301,7 @@ function OrganizationWorkflow({
     setConfirmation,
     save,
     confirm,
-  } = useOrganizationWorkflow({ scope })
+  } = useOrganizationWorkflow(scope, kind)
 
   return (
     <BusinessPage
@@ -291,6 +309,27 @@ function OrganizationWorkflow({
       title={m.keylo_approval_workflow_page()}
       description={m.keylo_approval_workflow_description()}
     >
+      <BusinessField id="approval-workflow-kind" label={m.keylo_approval_kind()}>
+        <select
+          id="approval-workflow-kind"
+          className="border-input bg-background h-10 rounded-md border px-3"
+          disabled={writer.feedback.busy || writer.verifying || writer.blocked}
+          value={kind}
+          onChange={(event) => {
+            const selected = approvalWorkflowKindSchema.safeParse(event.target.value)
+            if (selected.success) {
+              onKindChange(selected.data)
+            }
+          }}
+        >
+          <option value="announcement-publication">
+            {announcementApprovalLabel('announcement_publish')}
+          </option>
+          <option value="announcement-archival">
+            {announcementApprovalLabel('announcement_archive')}
+          </option>
+        </select>
+      </BusinessField>
       <BusinessWriteNotice writer={writer} />
       {query.isPending && <p role="status">{m.keylo_loading()}</p>}
       <ErrorNotice error={query.error} />

@@ -10,6 +10,7 @@ import {
 } from './business-client-support'
 import { type PageParams } from './contracts'
 import {
+  approvalWorkflowKindSchema,
   approvalWorkflowSchema,
   approvalWorkflowUpdateSchema,
   organizationApprovalCreateSchema,
@@ -30,6 +31,7 @@ import {
   organizationJobResultDeletionSchema,
   organizationJobSchema,
   organizationResourceIdSchema,
+  type ApprovalWorkflowKind,
   type ApprovalWorkflowUpdate,
   type OrganizationApprovalCreate,
   type OrganizationApprovalDecision,
@@ -84,6 +86,14 @@ function jobQuery(params: OrganizationJobQuery) {
     }
   }
   return query.size ? `?${query}` : ''
+}
+
+function workflowPath(org: string, workflow: ApprovalWorkflowKind) {
+  return (
+    organizationPath(org) +
+    '/approval-workflows/' +
+    inputValue(approvalWorkflowKindSchema, workflow)
+  )
 }
 
 /** 阶段 05 的文件、任务和审批请求共用会话传输与版本检查。 */
@@ -331,12 +341,12 @@ export abstract class Phase05Client {
     return data
   }
 
-  async getAnnouncementApprovalWorkflow(org: string, signal?: AbortSignal) {
-    return this.phaseVersioned(
-      organizationPath(org) + '/approval-workflows/announcement-publication',
-      approvalWorkflowSchema,
-      signal,
-    )
+  async getAnnouncementApprovalWorkflow(
+    org: string,
+    signal?: AbortSignal,
+    workflow: ApprovalWorkflowKind = 'announcement-publication',
+  ) {
+    return this.phaseVersioned(workflowPath(org, workflow), approvalWorkflowSchema, signal)
   }
 
   async replaceAnnouncementApprovalDraft(
@@ -345,10 +355,11 @@ export abstract class Phase05Client {
     etag: string,
     operationId: string,
     proof?: string,
+    workflow: ApprovalWorkflowKind = 'announcement-publication',
   ) {
     const body = inputValue(approvalWorkflowUpdateSchema, input)
     return this.phaseVersionedWrite(
-      organizationPath(org) + '/approval-workflows/announcement-publication/draft',
+      workflowPath(org, workflow) + '/draft',
       approvalWorkflowSchema,
       'PUT',
       body,
@@ -363,9 +374,10 @@ export abstract class Phase05Client {
     etag: string,
     operationId: string,
     proof?: string,
+    workflow: ApprovalWorkflowKind = 'announcement-publication',
   ) {
     return this.phaseVersionedWrite(
-      organizationPath(org) + '/approval-workflows/announcement-publication/publication',
+      workflowPath(org, workflow) + '/publication',
       approvalWorkflowSchema,
       'POST',
       {},
@@ -380,9 +392,10 @@ export abstract class Phase05Client {
     etag: string,
     operationId: string,
     proof?: string,
+    workflow: ApprovalWorkflowKind = 'announcement-publication',
   ) {
     return this.phaseVersionedWrite(
-      organizationPath(org) + '/approval-workflows/announcement-publication/deactivation',
+      workflowPath(org, workflow) + '/deactivation',
       approvalWorkflowSchema,
       'POST',
       {},
@@ -436,7 +449,7 @@ export abstract class Phase05Client {
       proof,
       201,
     )
-    match(result.data.announcement_id === body.announcement_id)
+    match(result.data.announcement_id === body.announcement_id && result.data.kind === body.kind)
     return result
   }
 

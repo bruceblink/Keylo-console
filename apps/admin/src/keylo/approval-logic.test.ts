@@ -56,6 +56,24 @@ describe('公告审批操作', () => {
 describe('提交公告审批', () => {
   const draft = { status: 'draft' as const, ends_at: null }
   const binding = { etag: `"${'a'.repeat(64)}"`, data: draft }
+  it('允许归档已撤回或已结束的公告，拒绝仍发布的公告和旧版本', () => {
+    const withdrawn = { ...binding, data: { status: 'withdrawn', ends_at: '2026-01-01T00:00:00Z' } }
+    expect(
+      canSubmitAnnouncementApproval(withdrawn, binding.etag, context.now, 'announcement_archive'),
+    ).toBe(true)
+    expect(
+      canSubmitAnnouncementApproval(withdrawn, '"stale"', context.now, 'announcement_archive'),
+    ).toBe(false)
+    expect(
+      canSubmitAnnouncementApproval(
+        { ...withdrawn, data: { ...withdrawn.data, status: 'published' } },
+        binding.etag,
+        context.now,
+        'announcement_archive',
+      ),
+    ).toBe(false)
+  })
+
   it('只提交仍为同一版本且未过期的草稿', () => {
     expect(canSubmitAnnouncementApproval(binding, binding.etag, context.now)).toBe(true)
     expect(canSubmitAnnouncementApproval(binding, '"changed"', context.now)).toBe(false)

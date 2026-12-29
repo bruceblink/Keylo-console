@@ -6,6 +6,7 @@ import type { Announcement } from './business-contracts'
 import type { useBusinessAccess, useBusinessDetail } from './business-ui'
 import type { useBusinessWrite } from './business-write'
 import { keyloClient } from './client'
+import type { AnnouncementApprovalKind } from './phase05-contracts'
 
 export function useAnnouncementApproval({
   scope,
@@ -28,7 +29,7 @@ export function useAnnouncementApproval({
 }) {
   const [approvalChanged, setApprovalChanged] = useState(false)
   const [checkingApproval, setCheckingApproval] = useState(false)
-  async function submitApproval() {
+  async function submitApproval(kind: AnnouncementApprovalKind) {
     if (
       scope.type !== 'organization' ||
       !id ||
@@ -44,7 +45,7 @@ export function useAnnouncementApproval({
       if (
         result.isError ||
         !result.data ||
-        !canSubmitAnnouncementApproval(result.data, etag, Date.now())
+        !canSubmitAnnouncementApproval(result.data, etag, Date.now(), kind)
       ) {
         setApprovalChanged(true)
         return
@@ -54,7 +55,7 @@ export function useAnnouncementApproval({
         (operationId, proof) =>
           keyloClient.submitOrganizationApproval(
             scope.organizationId,
-            { kind: 'announcement_publish', announcement_id: id },
+            { kind, announcement_id: id },
             current.etag,
             operationId,
             proof,

@@ -6,6 +6,7 @@ import { useState } from 'react'
 
 import { AnnouncementContents } from './announcements'
 import {
+  announcementApprovalLabel,
   approvalActions,
   validDecision,
   type ApprovalAction,
@@ -53,7 +54,7 @@ function executionLabel(status: 'not_started' | 'succeeded' | 'failed') {
   }
 }
 
-function actionLabel(action: ApprovalAction) {
+function actionLabel(action: ApprovalAction, kind: OrganizationApprovalDetail['kind']) {
   switch (action) {
     case 'approve':
       return m.keylo_approval_approve()
@@ -62,7 +63,9 @@ function actionLabel(action: ApprovalAction) {
     case 'withdraw':
       return m.keylo_approval_withdraw()
     case 'execute':
-      return m.keylo_approval_execute()
+      return kind === 'announcement_archive'
+        ? m.keylo_approval_execute_archive()
+        : m.keylo_approval_execute()
   }
 }
 
@@ -281,6 +284,10 @@ function OrganizationApprovals({
         list={{ query, page, setPage }}
         columns={[
           { title: m.business_announcement(), render: (item) => item.announcement_id },
+          {
+            title: m.keylo_approval_kind(),
+            render: (item) => announcementApprovalLabel(item.kind),
+          },
           { title: m.keylo_approval_requester(), render: (item) => item.requester_id },
           { title: m.keylo_approval_reviewer(), render: (item) => item.reviewer_member_id },
           {
@@ -331,7 +338,7 @@ function ApprovalDialog({ model }: { model: ReturnType<typeof useOrganizationApp
       {detail.data && (
         <>
           <ApprovalSnapshot value={detail.data.data} />
-          <ApprovalControls model={model} etag={detail.data.etag} />
+          <ApprovalControls model={model} etag={detail.data.etag} kind={detail.data.data.kind} />
         </>
       )}
     </BusinessDialog>
@@ -342,6 +349,8 @@ function ApprovalSnapshot({ value }: { value: OrganizationApprovalDetail }) {
   return (
     <>
       <dl className="grid gap-2 text-sm wrap-anywhere">
+        <dt>{m.keylo_approval_kind()}</dt>
+        <dd>{announcementApprovalLabel(value.kind)}</dd>
         <dt>{m.keylo_approval_requester()}</dt>
         <dd>{value.requester_id}</dd>
         <dt>{m.keylo_approval_reviewer()}</dt>
@@ -378,9 +387,11 @@ function ApprovalSnapshot({ value }: { value: OrganizationApprovalDetail }) {
 function ApprovalControls({
   model,
   etag,
+  kind,
 }: {
   model: ReturnType<typeof useOrganizationApprovals>
   etag: string
+  kind: OrganizationApprovalDetail['kind']
 }) {
   const {
     writer,
@@ -399,7 +410,7 @@ function ApprovalControls({
     <>
       {action ? (
         <>
-          <p>{actionLabel(action)}</p>
+          <p>{actionLabel(action, kind)}</p>
           {(action === 'approve' || action === 'reject') && (
             <label className="grid gap-1 text-sm">
               {m.keylo_approval_comment()}
@@ -450,7 +461,7 @@ function ApprovalControls({
                 setAction(next)
               }}
             >
-              {actionLabel(next)}
+              {actionLabel(next, kind)}
             </Button>
           ))}
         </div>
