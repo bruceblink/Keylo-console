@@ -133,6 +133,8 @@ const expectedOperations = [
   'getPlatformCertificateProfile',
   'activatePlatformCertificateProfile',
   'listPlatformWorkloadIdentities',
+  'getPlatformWorkloadIdentity',
+  'replacePlatformWorkloadIdentityStatus',
 ]
 
 describe.skipIf(!specification)('配对 Keylo 会话 OpenAPI', () => {

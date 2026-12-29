@@ -4,6 +4,7 @@ export type PlatformChangeResource =
   | 'certificate-revocation'
   | 'trust-domain-disable'
   | 'certificate-profile-activation'
+  | 'workload-identity-status'
 
 export const platformChangeResources: Record<
   PlatformChangeResource,
@@ -41,6 +42,12 @@ export const platformChangeResources: Record<
   'certificate-profile-activation': {
     permissionPrefix: 'platform.private_ca.profiles',
     queryKeys: ['certificate-profiles', 'audit-events'],
+    refreshOnInvalidTransition: true,
+    refreshSessionOnForbidden: true,
+  },
+  'workload-identity-status': {
+    permissionPrefix: 'platform.workload_identities',
+    queryKeys: ['workload-identities', 'audit-events'],
     refreshOnInvalidTransition: true,
     refreshSessionOnForbidden: true,
   },

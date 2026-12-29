@@ -180,3 +180,15 @@ KEYLO_E2E_REAL=1 KEYLO_E2E_PLATFORM_CERTIFICATE_PROFILE_ACTIVATION=1 pnpm --filt
 ```sh
 KEYLO_E2E_REAL=1 pnpm --filter @likanug-console/admin exec playwright test -c playwright.keylo.config.ts --project=real --grep 'real platform workload identity bindings and permissions'
 ```
+
+### 平台工作负载绑定停用与撤销真实验收
+
+在隔离空库和同源 Console 中准备两条不同的合成启用绑定。平台账号须持有工作负载身份读写和平台审计权限，并完成本人 TOTP 注册。
+`KEYLO_E2E_WORKLOAD_IDENTITY_DISABLE_TARGET` 和 `KEYLO_E2E_WORKLOAD_IDENTITY_REVOKE_TARGET` 分别指定绑定 ID。
+`KEYLO_E2E_TOTP_SEED` 仅在测试进程内提供。测试核对两次变更的版本、操作回执和审计，原因只保存在绑定记录中。
+停用和撤销均无法恢复。每次运行须准备新的合成绑定。
+
+```sh
+KEYLO_E2E_REAL=1 KEYLO_E2E_PLATFORM_WORKLOAD_IDENTITY_STATUS=1 pnpm --filter @likanug-console/admin exec playwright \
+  test -c playwright.keylo.config.ts --project=real --grep 'real platform workload identity status requires TOTP and records audit'
+```

@@ -32,6 +32,7 @@ function platformPermissionLabel(permission: PlatformPermission) {
     'platform.private_ca.profiles.read': m.keylo_perm_platform_certificate_profiles_read,
     'platform.private_ca.profiles.write': m.keylo_perm_platform_certificate_profiles_write,
     'platform.workload_identities.read': m.keylo_perm_platform_workload_identities_read,
+    'platform.workload_identities.write': m.keylo_perm_platform_workload_identities_write,
     'platform.parameters.read': m.keylo_perm_parameters_read,
     'platform.parameters.write': m.keylo_perm_parameters_write,
   }

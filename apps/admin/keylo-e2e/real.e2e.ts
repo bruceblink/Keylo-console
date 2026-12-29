@@ -33,6 +33,7 @@ import './real-platform-trust-domain-disable'
 import './real-platform-certificate-profiles'
 import './real-platform-certificate-profile-activation'
 import './real-platform-workload-identities'
+import './real-platform-workload-identity-status'
 import './real-dashboard-permission-revocation'
 import './real-dashboard-platform-permission-revocation'
 

@@ -488,6 +488,8 @@ export class KeyloClient extends PlatformDirectoryClient {
             'certificate.revoke',
             'trust_domain.disable',
             'certificate_profile.activate',
+            'workload_identity.disable',
+            'workload_identity.revoke',
           ].includes(event.action),
       )
     ) {

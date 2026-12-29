@@ -11,6 +11,7 @@ const modules = [
   'certificates',
   'trust_domains',
   'certificate_profiles',
+  'workload_identities',
   'dictionaries',
   'files',
   'invitations',
@@ -32,6 +33,8 @@ const actionModules = {
   'certificate.revoke': 'certificates',
   'trust_domain.disable': 'trust_domains',
   'certificate_profile.activate': 'certificate_profiles',
+  'workload_identity.disable': 'workload_identities',
+  'workload_identity.revoke': 'workload_identities',
   'approval.workflow.draft': 'approval_workflows',
   'approval.workflow.publish': 'approval_workflows',
   'approval.workflow.deactivate': 'approval_workflows',
@@ -80,6 +83,8 @@ const platformActions = new Set<DashboardAction>([
   'certificate.revoke',
   'trust_domain.disable',
   'certificate_profile.activate',
+  'workload_identity.disable',
+  'workload_identity.revoke',
   'dictionary.create',
   'dictionary.replace',
   'dictionary.delete',
@@ -97,6 +102,7 @@ const platformModules = new Set<DashboardModule>([
   'certificates',
   'trust_domains',
   'certificate_profiles',
+  'workload_identities',
   'dictionaries',
   'parameters',
   'announcements',
@@ -155,6 +161,7 @@ function validInsights(value: Insights) {
             'certificates',
             'trust_domains',
             'certificate_profiles',
+            'workload_identities',
           ].includes(item.module),
         )) ||
     topCount > total ||
@@ -188,6 +195,7 @@ function validInsights(value: Insights) {
           'certificates',
           'trust_domains',
           'certificate_profiles',
+          'workload_identities',
         ].includes(item.module)) &&
       (value.scope !== 'platform' ||
         (platformActions.has(item.action) && item.result !== 'denied')) &&

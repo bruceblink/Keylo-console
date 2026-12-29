@@ -52,9 +52,13 @@ import {
   type PlatformTrustDomainStatusUpdate,
 } from './platform-trust-domain-contracts'
 import {
+  platformWorkloadIdentityIdSchema,
   platformWorkloadIdentityPageSchema,
   platformWorkloadIdentityParamsSchema,
+  platformWorkloadIdentitySchema,
+  platformWorkloadIdentityStatusUpdateSchema,
   type PlatformWorkloadIdentityParams,
+  type PlatformWorkloadIdentityStatusUpdate,
 } from './platform-workload-identity-contracts'
 
 function directoryQuery(params: { page?: number; page_size?: number; status?: string }) {
@@ -406,5 +410,51 @@ export abstract class PlatformDirectoryClient extends InboxClient {
       { signal },
     )
     return data
+  }
+
+  async getPlatformWorkloadIdentity(id: string, signal?: AbortSignal) {
+    if (!platformWorkloadIdentityIdSchema.safeParse(id).success) {
+      throw localError('invalid_path')
+    }
+    const { data, headers } = await this.request(
+      '/platform/workload-identities/' + segment(id),
+      platformWorkloadIdentitySchema,
+      'GET',
+      undefined,
+      45000,
+      [200],
+      { signal },
+    )
+    if (data.id !== id) {
+      throw localError('invalid_response')
+    }
+    return { data, etag: strongEtag(headers) }
+  }
+
+  async replacePlatformWorkloadIdentityStatus(
+    id: string,
+    input: PlatformWorkloadIdentityStatusUpdate,
+    etag: string,
+    operationId: string,
+    proof?: string,
+  ) {
+    if (!platformWorkloadIdentityIdSchema.safeParse(id).success) {
+      throw localError('invalid_path')
+    }
+    const body = inputValue(platformWorkloadIdentityStatusUpdateSchema, input)
+    const { data, headers } = await this.request(
+      '/platform/workload-identities/' + segment(id) + '/status',
+      platformWorkloadIdentitySchema,
+      'PUT',
+      body,
+      45000,
+      [200],
+      { headers: writeHeaders(operationId, proof, etag) },
+    )
+    const updatedEtag = strongEtag(headers)
+    if (data.id !== id || data.status !== body.status || updatedEtag === etag) {
+      throw localError('invalid_response')
+    }
+    return { data, etag: updatedEtag }
   }
 }

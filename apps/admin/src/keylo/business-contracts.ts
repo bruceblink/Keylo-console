@@ -183,6 +183,8 @@ const activity = z.strictObject({
     'certificate.revoke',
     'trust_domain.disable',
     'certificate_profile.activate',
+    'workload_identity.disable',
+    'workload_identity.revoke',
     'dictionary.create',
     'dictionary.replace',
     'dictionary.delete',
@@ -212,6 +214,7 @@ const activity = z.strictObject({
     'certificate',
     'trust_domain',
     'certificate_profile',
+    'workload_identity',
     'dictionary',
     'parameter',
     'announcement',
@@ -261,18 +264,23 @@ export const workbenchSchema = z
         const certificateAction = item.action === 'certificate.revoke'
         const trustDomainAction = item.action === 'trust_domain.disable'
         const profileAction = item.action === 'certificate_profile.activate'
+        const workloadAction = ['workload_identity.disable', 'workload_identity.revoke'].includes(
+          item.action,
+        )
         return (
           accountAction === (item.target_type === 'account') &&
           sourceAction === (item.target_type === 'identity_source') &&
           certificateAction === (item.target_type === 'certificate') &&
           trustDomainAction === (item.target_type === 'trust_domain') &&
           profileAction === (item.target_type === 'certificate_profile') &&
+          workloadAction === (item.target_type === 'workload_identity') &&
           (!(
             accountAction ||
             sourceAction ||
             certificateAction ||
             trustDomainAction ||
-            profileAction
+            profileAction ||
+            workloadAction
           ) ||
             value.scope === 'platform')
         )

@@ -6,8 +6,13 @@ import { pageParamsSchema, paginationSchema } from './contracts'
 export const workloadIdentityStatusSchema = z.enum(['active', 'revoked', 'disabled'])
 const timestamp = z.iso.datetime({ offset: true }).refine((value) => utcMicros(value) !== undefined)
 
-const workloadIdentity = z.strictObject({
-  id: z.string().min(1),
+export const platformWorkloadIdentityIdSchema = z.string().refine((value) => {
+  const bytes = new TextEncoder().encode(value).length
+  return !/[\p{Cc}\uD800-\uDFFF]/u.test(value) && bytes >= 1 && bytes <= 255
+})
+
+export const platformWorkloadIdentitySchema = z.strictObject({
+  id: platformWorkloadIdentityIdSchema,
   principal_id: z.string().min(1),
   principal_type: z.enum(['device', 'service']),
   trust_domain: z.string().min(1),
@@ -17,13 +22,28 @@ const workloadIdentity = z.strictObject({
   not_after: timestamp,
 })
 
+export const platformWorkloadIdentityStatusUpdateSchema = z.strictObject({
+  status: z.enum(['disabled', 'revoked']),
+  reason: z
+    .string()
+    .transform((value) => value.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, ''))
+    .refine((value) => {
+      const bytes = new TextEncoder().encode(value).length
+      return !value.includes('\0') && !/[\uD800-\uDFFF]/u.test(value) && bytes >= 1 && bytes <= 2048
+    })
+    .optional(),
+})
+
 export const platformWorkloadIdentityPageSchema = z.strictObject({
-  items: z.array(workloadIdentity),
+  items: z.array(platformWorkloadIdentitySchema),
   pagination: paginationSchema,
 })
 export const platformWorkloadIdentityParamsSchema = pageParamsSchema.extend({
   status: workloadIdentityStatusSchema.optional(),
 })
 export type WorkloadIdentityStatus = z.infer<typeof workloadIdentityStatusSchema>
-export type PlatformWorkloadIdentity = z.infer<typeof workloadIdentity>
+export type PlatformWorkloadIdentity = z.infer<typeof platformWorkloadIdentitySchema>
+export type PlatformWorkloadIdentityStatusUpdate = z.infer<
+  typeof platformWorkloadIdentityStatusUpdateSchema
+>
 export type PlatformWorkloadIdentityParams = z.infer<typeof platformWorkloadIdentityParamsSchema>
