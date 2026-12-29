@@ -27,6 +27,7 @@ import './real-platform-account-status'
 import './real-platform-identity-sources'
 import './real-platform-certificates'
 import './real-platform-trust-domains'
+import './real-platform-certificate-profiles'
 import './real-dashboard-permission-revocation'
 import './real-dashboard-platform-permission-revocation'
 

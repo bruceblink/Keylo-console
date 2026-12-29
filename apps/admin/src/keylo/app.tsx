@@ -33,6 +33,11 @@ const PlatformTrustDomainsPage = lazy(() =>
     default: module.PlatformTrustDomainsPage,
   })),
 )
+const PlatformCertificateProfilesPage = lazy(() =>
+  import('./platform-certificate-profiles').then((module) => ({
+    default: module.PlatformCertificateProfilesPage,
+  })),
+)
 const PlatformIdentitySourcesPage = lazy(() =>
   import('./platform-identity-sources').then((module) => ({
     default: module.PlatformIdentitySourcesPage,
@@ -168,6 +173,9 @@ function ResourceArea({ path, organizationId }: { path: ConsolePath; organizatio
       break
     case '/platform/trust-domains':
       page = <PlatformTrustDomainsPage />
+      break
+    case '/platform/certificate-profiles':
+      page = <PlatformCertificateProfilesPage />
       break
     case '/platform/identity-sources':
       page = <PlatformIdentitySourcesPage />

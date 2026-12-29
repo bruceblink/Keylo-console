@@ -26,6 +26,7 @@ function platformPermissionLabel(permission: PlatformPermission) {
     'platform.identity_sources.read': m.keylo_perm_platform_identity_sources_read,
     'platform.private_ca.certificates.read': m.keylo_perm_platform_certificates_read,
     'platform.private_ca.trust_domains.read': m.keylo_perm_platform_trust_domains_read,
+    'platform.private_ca.profiles.read': m.keylo_perm_platform_certificate_profiles_read,
     'platform.parameters.read': m.keylo_perm_parameters_read,
     'platform.parameters.write': m.keylo_perm_parameters_write,
   }

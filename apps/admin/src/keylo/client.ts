@@ -60,6 +60,11 @@ import {
   platformCertificateParamsSchema,
   type PlatformCertificateParams,
 } from './platform-certificate-contracts'
+import {
+  platformCertificateProfilePageSchema,
+  platformCertificateProfileParamsSchema,
+  type PlatformCertificateProfileParams,
+} from './platform-certificate-profile-contracts'
 import { platformIdentitySourcePageSchema } from './platform-identity-source-contracts'
 import {
   platformTrustDomainPageSchema,
@@ -327,6 +332,29 @@ export class KeyloClient extends InboxClient {
     const { data } = await this.request(
       '/platform/trust-domains' + (query.size ? '?' + query : ''),
       platformTrustDomainPageSchema,
+      'GET',
+      undefined,
+      45000,
+      [200],
+      { signal },
+    )
+    return data
+  }
+
+  async listPlatformCertificateProfiles(
+    params: PlatformCertificateProfileParams,
+    signal?: AbortSignal,
+  ) {
+    const selected = inputValue(platformCertificateProfileParamsSchema, params)
+    const query = new URLSearchParams()
+    for (const key of ['page', 'page_size', 'status'] as const) {
+      if (selected[key] !== undefined) {
+        query.set(key, String(selected[key]))
+      }
+    }
+    const { data } = await this.request(
+      '/platform/certificate-profiles' + (query.size ? '?' + query : ''),
+      platformCertificateProfilePageSchema,
       'GET',
       undefined,
       45000,
