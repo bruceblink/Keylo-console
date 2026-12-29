@@ -1,5 +1,8 @@
 # 前端工具与依赖版本
 
+Console 版本为 `1.0.0`，配对 Keylo `v3.0.0`。OpenAPI 版本为 `1.10.0`，共 123 个操作。
+制品的实际 Console 与 Keylo 提交和 Keylo 镜像摘要记录在 `release.json`。
+
 Node.js 使用 24 LTS（最低 24.11.0），pnpm 固定为 12.30.1。CI、开发容器和静态站点构建使用同一 Node 主版本。
 
 ## 当前版本线

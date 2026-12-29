@@ -6,12 +6,14 @@
 
 Keylo Console is a modern web administration platform for [Keylo](https://github.com/bruceblink/Keylo). It provides a unified interface, localization, and themes, connecting directly to Keylo business services. The projects are maintained independently and delivered as a versioned pair.
 
-The first prerelease is [v0.1.0-rc.1](https://github.com/bruceblink/Keylo-console/releases/tag/v0.1.0-rc.1), paired with [Keylo v3.0.0-rc.3](https://github.com/bruceblink/Keylo/releases/tag/v3.0.0-rc.3). See the [changelog](CHANGELOG.md) for the version and API digest.
+Console [v1.0.0](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.0) is paired with [Keylo v3.0.0](https://github.com/bruceblink/Keylo/releases/tag/v3.0.0). See the [changelog](CHANGELOG.md) for the version and API digest.
 
 ## Features
 
 - Installation and sessions, organizations and members, roles and permissions, invitations, and audit.
 - Workbench, dictionaries, settings, announcements, files, import/export jobs, and approvals.
+- Platform identity sources, certificates, trust domains, certificate profiles, and workload identity directories and status operations.
+- Organization announcement archival approvals, audit filters, and in-app inbox receipt statistics.
 - Interfaces and actions based on the current organization and user permissions.
 
 See the [Keylo development plan](https://github.com/bruceblink/Keylo/blob/main/docs/plans/01-keylo-development-plan.md) for the current scope. Console is a browser frontend that calls Keylo through its paired OpenAPI and same-origin proxy.
@@ -35,7 +37,7 @@ Open `http://localhost:5173`. Run `pnpm build` to build static assets in `apps/a
 
 ## Documentation
 
-[Keylo development plan](https://github.com/bruceblink/Keylo/blob/main/docs/plans/01-keylo-development-plan.md) · [Brand guidelines](docs/brand-spec.md) · [Local development](docs/local-development.md) · [Testing](docs/testing.md) · [Paired Keylo OpenAPI](https://github.com/bruceblink/Keylo/blob/66e77fe0154491b4ad26531148802084aa0b62f9/docs/design/keylo.openapi.json)
+[Keylo development plan](https://github.com/bruceblink/Keylo/blob/main/docs/plans/01-keylo-development-plan.md) · [Brand guidelines](docs/brand-spec.md) · [Local development](docs/local-development.md) · [Testing](docs/testing.md) · [Paired Keylo OpenAPI](https://github.com/bruceblink/Keylo/blob/fac6f29a9cb350f1ade98c185d0ee0f64e0f586c/docs/design/keylo.openapi.json)
 
 ## License
 

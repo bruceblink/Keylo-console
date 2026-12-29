@@ -1,9 +1,11 @@
 import { expect, type Page } from '@playwright/test'
 
+import consolePackage from '../../../package.json' with { type: 'json' }
+import adminPackage from '../package.json' with { type: 'json' }
 import { test } from './org-contract-cases'
 
 const repository = 'https://github.com/bruceblink/Keylo-console'
-const tag = 'v0.1.0-rc.1'
+const tag = `v${adminPackage.version}`
 
 async function checkSourceLinks(page: Page, english: boolean) {
   const navigation = page.getByRole('navigation', {
@@ -33,6 +35,8 @@ async function checkSourceLinks(page: Page, english: boolean) {
 }
 
 test('版本源码与许可在登录和管理台支持窄屏、暗色及双语', async ({ page, orgApi }) => {
+  expect(consolePackage.version).toBe('1.0.0')
+  expect(adminPackage.version).toBe('1.0.0')
   await page.setViewportSize({ width: 320, height: 800 })
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto('/sign-in')
