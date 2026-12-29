@@ -96,3 +96,14 @@ KEYLO_E2E_REAL=1 pnpm --filter @likanug-console/admin exec playwright \
 KEYLO_E2E_REAL=1 pnpm --filter @likanug-console/admin exec playwright \
   test -c playwright.keylo.config.ts --project=real --grep 'real platform trust domain status and permissions'
 ```
+
+### 平台证书签发策略目录
+
+真实浏览器测试应使用隔离 Keylo 3.0 空库安装和同源代理。平台账号持有
+`platform.private_ca.profiles.read`，另准备只有组织权限的合成管理员。
+`KEYLO_E2E_CERTIFICATE_PROFILE_NAME` 指定隔离环境唯一一条已撤销平台证书配置，其版本为
+`9007199254740993`；应包含其他状态及组织范围配置作为对照。仅以目录读取验收，不执行签发。
+
+```sh
+KEYLO_E2E_REAL=1 pnpm --filter @likanug-console/admin exec playwright test -c playwright.keylo.config.ts --project=real --grep 'real platform certificate profile status and permissions'
+```

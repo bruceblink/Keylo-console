@@ -144,6 +144,14 @@ export const consoleRoutes = {
     icon: ShieldCheck,
     resources: true,
   },
+  '/platform/certificate-profiles': {
+    group: 'platform',
+    scope: 'platform',
+    permission: 'platform.private_ca.profiles.read',
+    title: m.keylo_certificate_profiles_page,
+    icon: ShieldCheck,
+    resources: true,
+  },
   '/platform/identity-sources': {
     group: 'platform',
     scope: 'platform',
