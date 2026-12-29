@@ -20,7 +20,9 @@ export function createAdminConfig(command: 'serve' | 'build', mode: string) {
     path.resolve(__dirname, '../..'),
     'KEYLO_API_ORIGIN',
   )
-  const apiProxy = command === 'serve' ? keyloApiProxy(KEYLO_API_ORIGIN) : undefined
+  // CI 的模拟服务拦截请求。未拦截的请求不能到达本机 Keylo。
+  const apiProxy =
+    command === 'serve' && mode !== 'keylo-ci-preview' ? keyloApiProxy(KEYLO_API_ORIGIN) : undefined
   // 生产构建按消息拆分以便摇树优化，使用独立目录避免覆盖开发和类型检查的产物。
   const productionMessages =
     command === 'build' ? path.resolve(__dirname, '.paraglide-build') : undefined

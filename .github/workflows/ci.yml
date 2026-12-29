@@ -23,8 +23,7 @@ permissions:
   contents: read
 
 jobs:
-  frontend:
-    name: frontend checks
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -37,44 +36,38 @@ jobs:
             ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --log-opts=--all --redact \
             --gitleaks-ignore-path /repo/.gitleaksignore
       - uses: ./.github/actions/frontend-setup
-      - run: pnpm check:static
-      - run: pnpm test
+        if: github.event_name != 'schedule'
+      - name: 选择适用检查
+        id: checks
+        if: github.event_name != 'schedule'
+        run: node scripts/ci/select-checks.ts
+      - name: 验证检查选择
+        if: steps.checks.outputs.devConfig == 'true'
+        run: node --test scripts/ci/select-checks.test.ts
+      - name: 静态检查
+        if: github.event_name != 'schedule'
+        run: pnpm check:static
+      - name: 单元测试
+        if: steps.checks.outputs.unit == 'true'
+        run: pnpm test
         env:
           KEYLO_CI_MESSAGES_READY: '1'
-      - run: pnpm test:dev-config
-      # 静态检查已完成 TypeScript 检查和消息编译。Vite 单独生成生产消息。
-      - run: pnpm --dir apps/admin exec vp build
-
-  ui:
-    name: browser and mock end-to-end
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/frontend-setup
-      - run: pnpm --filter @likanug-console/admin exec playwright install --with-deps --no-shell chromium
-      - run: pnpm test:browser
-      - run: pnpm test:e2e
+      - name: 开发代理配置测试
+        if: steps.checks.outputs.devConfig == 'true'
+        run: pnpm test:dev-config
+      - name: 安装 Chromium
+        if: steps.checks.outputs.browser == 'true' || steps.checks.outputs.e2e == 'true'
+        run: pnpm --filter @likanug-console/admin exec playwright install --with-deps --no-shell chromium
+      - name: 浏览器组件测试
+        if: steps.checks.outputs.browser == 'true'
+        run: pnpm test:browser
+      # 静态检查已编译消息，Vite 生成生产构建。
+      - name: 生产构建
+        if: steps.checks.outputs.build == 'true'
+        run: pnpm --dir apps/admin exec vp build
+      - name: 端到端测试
+        if: steps.checks.outputs.e2e == 'true'
+        run: pnpm test:e2e
         env:
+          KEYLO_E2E_STATIC_PREVIEW: '1'
           PLAYWRIGHT_CHANNEL: chromium
-
-  check:
-    if: always()
-    needs: [frontend, ui]
-    runs-on: ubuntu-latest
-    steps:
-      - name: 汇总全部适用验收
-        env:
-          FRONTEND_RESULT: ${{ needs.frontend.result }}
-          UI_RESULT: ${{ needs.ui.result }}
-          EVENT: ${{ github.event_name }}
-        run: |
-          set -euo pipefail
-          [[ "$FRONTEND_RESULT" == success ]]
-          if [[ "$EVENT" == pull_request ]]; then
-            [[ "$UI_RESULT" == success ]]
-          else
-            [[ "$UI_RESULT" == skipped ]]
-          fi

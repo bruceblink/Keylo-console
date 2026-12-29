@@ -3,6 +3,19 @@ import { basename } from 'node:path'
 import test from 'node:test'
 
 import productConfig from '../../apps/admin/vite.config.ts'
+
+void test('CI 静态预览不转发 API，普通预览保留代理', () => {
+  if (typeof productConfig !== 'function') {
+    throw new Error('Vite 配置必须根据启动命令选择配置')
+  }
+  const env = { command: 'serve' as const, mode: 'production', isPreview: true }
+  const preview = productConfig(env)
+  assert.ok(preview.preview?.proxy)
+  const isolated = productConfig({ ...env, mode: 'keylo-ci-preview' })
+  assert.equal(isolated.server?.proxy, undefined)
+  assert.equal(isolated.preview?.proxy, undefined)
+})
+
 void test('Vite 使用固定端口并通过代理访问 Keylo API', () => {
   if (typeof productConfig !== 'function') {
     throw new Error('Vite 配置必须根据启动命令选择配置')

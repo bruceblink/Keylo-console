@@ -3,9 +3,12 @@ import { defineConfig, devices } from '@playwright/test'
 import { realViewport } from './keylo-e2e/real-viewport'
 
 const real = process.env.KEYLO_E2E_REAL === '1'
+const preview = !real && process.env.KEYLO_E2E_STATIC_PREVIEW === '1'
 const baseURL = real
   ? (process.env.KEYLO_E2E_BASE_URL ?? 'http://localhost:5173')
-  : 'http://localhost:5173'
+  : preview
+    ? 'http://127.0.0.1:4173'
+    : 'http://localhost:5173'
 
 if (real) {
   const url = new URL(baseURL)
@@ -60,9 +63,11 @@ export default defineConfig({
     ? {}
     : {
         webServer: {
-          command: 'vp dev --bypass-lock --port 5173 --strictPort',
+          command: preview
+            ? 'vp preview --mode keylo-ci-preview --host 127.0.0.1 --port 4173 --strictPort'
+            : 'vp dev --bypass-lock --port 5173 --strictPort',
           url: baseURL,
-          reuseExistingServer: true,
+          reuseExistingServer: !preview,
           timeout: 60_000,
         },
       }),
