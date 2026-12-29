@@ -3,6 +3,7 @@ export type PlatformChangeResource =
   | 'identity-sources'
   | 'certificate-revocation'
   | 'trust-domain-disable'
+  | 'certificate-profile-activation'
 
 export const platformChangeResources: Record<
   PlatformChangeResource,
@@ -34,6 +35,12 @@ export const platformChangeResources: Record<
   'trust-domain-disable': {
     permissionPrefix: 'platform.private_ca.trust_domains',
     queryKeys: ['trust-domains', 'audit-events'],
+    refreshOnInvalidTransition: true,
+    refreshSessionOnForbidden: true,
+  },
+  'certificate-profile-activation': {
+    permissionPrefix: 'platform.private_ca.profiles',
+    queryKeys: ['certificate-profiles', 'audit-events'],
     refreshOnInvalidTransition: true,
     refreshSessionOnForbidden: true,
   },

@@ -68,6 +68,7 @@ export function buildAuditFilters(
         'identity_source.disable',
         'certificate.revoke',
         'trust_domain.disable',
+        'certificate_profile.activate',
       ].includes(action))
   ) {
     return { invalid: 'action' }

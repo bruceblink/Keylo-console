@@ -14,6 +14,17 @@ const certificateProfile = z.strictObject({
   status: certificateProfileStatusSchema,
 })
 
+export const platformCertificateProfileIdSchema = z.string().refine((value) => {
+  const bytes = new TextEncoder().encode(value).length
+  return !/[\p{Cc}\uD800-\uDFFF]/u.test(value) && bytes >= 1 && bytes <= 255
+})
+export const platformCertificateProfileDetailSchema = certificateProfile
+  .extend({ activation_available: z.boolean() })
+  .refine((profile) => !profile.activation_available || profile.status === 'draft')
+export const platformCertificateProfileStatusUpdateSchema = z.strictObject({
+  status: z.literal('active'),
+})
+
 export const platformCertificateProfilePageSchema = z.strictObject({
   items: z.array(certificateProfile),
   pagination: paginationSchema,
@@ -23,6 +34,12 @@ export const platformCertificateProfileParamsSchema = pageParamsSchema.extend({
 })
 export type CertificateProfileStatus = z.infer<typeof certificateProfileStatusSchema>
 export type PlatformCertificateProfile = z.infer<typeof certificateProfile>
+export type PlatformCertificateProfileDetail = z.infer<
+  typeof platformCertificateProfileDetailSchema
+>
+export type PlatformCertificateProfileStatusUpdate = z.infer<
+  typeof platformCertificateProfileStatusUpdateSchema
+>
 export type PlatformCertificateProfileParams = z.infer<
   typeof platformCertificateProfileParamsSchema
 >

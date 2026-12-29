@@ -10,6 +10,7 @@ const modules = [
   'announcements',
   'certificates',
   'trust_domains',
+  'certificate_profiles',
   'dictionaries',
   'files',
   'invitations',
@@ -30,6 +31,7 @@ const actionModules = {
   'identity_source.disable': 'identity_sources',
   'certificate.revoke': 'certificates',
   'trust_domain.disable': 'trust_domains',
+  'certificate_profile.activate': 'certificate_profiles',
   'approval.workflow.draft': 'approval_workflows',
   'approval.workflow.publish': 'approval_workflows',
   'approval.workflow.deactivate': 'approval_workflows',
@@ -77,6 +79,7 @@ const platformActions = new Set<DashboardAction>([
   'identity_source.disable',
   'certificate.revoke',
   'trust_domain.disable',
+  'certificate_profile.activate',
   'dictionary.create',
   'dictionary.replace',
   'dictionary.delete',
@@ -93,6 +96,7 @@ const platformModules = new Set<DashboardModule>([
   'identity_sources',
   'certificates',
   'trust_domains',
+  'certificate_profiles',
   'dictionaries',
   'parameters',
   'announcements',
@@ -145,7 +149,13 @@ function validInsights(value: Insights) {
     (value.scope === 'platform'
       ? top.some((item) => !platformModules.has(item.module))
       : top.some((item) =>
-          ['accounts', 'identity_sources', 'certificates', 'trust_domains'].includes(item.module),
+          [
+            'accounts',
+            'identity_sources',
+            'certificates',
+            'trust_domains',
+            'certificate_profiles',
+          ].includes(item.module),
         )) ||
     topCount > total ||
     (top.length < 5 && topCount !== total) ||
@@ -172,7 +182,13 @@ function validInsights(value: Insights) {
       time < end &&
       actionModules[item.action] === item.module &&
       (value.scope === 'platform' ||
-        !['accounts', 'identity_sources', 'certificates', 'trust_domains'].includes(item.module)) &&
+        ![
+          'accounts',
+          'identity_sources',
+          'certificates',
+          'trust_domains',
+          'certificate_profiles',
+        ].includes(item.module)) &&
       (value.scope !== 'platform' ||
         (platformActions.has(item.action) && item.result !== 'denied')) &&
       (previousTime === undefined ||

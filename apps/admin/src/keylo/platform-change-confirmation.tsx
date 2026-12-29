@@ -8,6 +8,7 @@ export function PlatformChangeConfirmation({
   effect,
   triggerLabel,
   confirmLabel,
+  variant = 'destructive',
   busy,
   onOpen,
   onConfirm,
@@ -16,6 +17,7 @@ export function PlatformChangeConfirmation({
   effect: string
   triggerLabel: string
   confirmLabel: string
+  variant?: 'default' | 'destructive'
   busy: boolean
   onOpen: () => void
   onConfirm: () => void
@@ -28,7 +30,7 @@ export function PlatformChangeConfirmation({
       <Button
         ref={trigger}
         type="button"
-        variant="destructive"
+        variant={variant}
         disabled={busy}
         onClick={() => {
           onOpen()
@@ -47,7 +49,7 @@ export function PlatformChangeConfirmation({
       <div className="flex flex-wrap gap-2">
         <Button
           type="button"
-          variant="destructive"
+          variant={variant}
           disabled={busy}
           onClick={() => {
             setConfirming(false)

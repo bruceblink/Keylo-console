@@ -27,9 +27,13 @@ import {
   type PlatformCertificateRevocation,
 } from './platform-certificate-contracts'
 import {
+  platformCertificateProfileDetailSchema,
+  platformCertificateProfileIdSchema,
   platformCertificateProfilePageSchema,
   platformCertificateProfileParamsSchema,
+  platformCertificateProfileStatusUpdateSchema,
   type PlatformCertificateProfileParams,
+  type PlatformCertificateProfileStatusUpdate,
 } from './platform-certificate-profile-contracts'
 import {
   platformIdentitySourceIdSchema,
@@ -140,6 +144,52 @@ export abstract class PlatformDirectoryClient extends InboxClient {
       { signal },
     )
     return data
+  }
+
+  async getPlatformCertificateProfile(id: string, signal?: AbortSignal) {
+    if (!platformCertificateProfileIdSchema.safeParse(id).success) {
+      throw localError('invalid_path')
+    }
+    const { data, headers } = await this.request(
+      '/platform/certificate-profiles/' + segment(id),
+      platformCertificateProfileDetailSchema,
+      'GET',
+      undefined,
+      45000,
+      [200],
+      { signal },
+    )
+    if (data.id !== id) {
+      throw localError('invalid_response')
+    }
+    return { data, etag: strongEtag(headers) }
+  }
+
+  async activatePlatformCertificateProfile(
+    id: string,
+    input: PlatformCertificateProfileStatusUpdate,
+    etag: string,
+    operationId: string,
+    proof?: string,
+  ) {
+    if (!platformCertificateProfileIdSchema.safeParse(id).success) {
+      throw localError('invalid_path')
+    }
+    const body = inputValue(platformCertificateProfileStatusUpdateSchema, input)
+    const { data, headers } = await this.request(
+      '/platform/certificate-profiles/' + segment(id) + '/status',
+      platformCertificateProfileDetailSchema,
+      'PUT',
+      body,
+      45000,
+      [200],
+      { headers: writeHeaders(operationId, proof, etag) },
+    )
+    const updatedEtag = strongEtag(headers)
+    if (data.id !== id || data.status !== 'active' || updatedEtag === etag) {
+      throw localError('invalid_response')
+    }
+    return { data, etag: updatedEtag }
   }
 
   async listPlatformCertificates(params: PlatformCertificateParams, signal?: AbortSignal) {

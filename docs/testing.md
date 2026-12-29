@@ -157,6 +157,17 @@ KEYLO_E2E_REAL=1 pnpm --filter @likanug-console/admin exec playwright \
 KEYLO_E2E_REAL=1 pnpm --filter @likanug-console/admin exec playwright test -c playwright.keylo.config.ts --project=real --grep 'real platform certificate profile status and permissions'
 ```
 
+### 平台证书签发策略激活真实验收
+
+使用隔离空库和同源 Console。合成平台账号须持有策略读写和平台审计权限，并完成本人 TOTP 注册。
+`KEYLO_E2E_TOTP_SEED` 仅在测试进程内提供。`KEYLO_E2E_CERTIFICATE_PROFILE_TARGET` 指定父信任域已启用的合成草稿 ID。
+测试会激活草稿并核对强 ETag、操作回执和审计。激活无法恢复为草稿，每次运行须准备新的合成策略。
+
+```sh
+KEYLO_E2E_REAL=1 KEYLO_E2E_PLATFORM_CERTIFICATE_PROFILE_ACTIVATION=1 pnpm --filter @likanug-console/admin exec playwright \
+  test -c playwright.keylo.config.ts --project=real --grep 'real platform certificate profile activation requires TOTP and records audit'
+```
+
 ### 平台工作负载身份目录
 
 真实浏览器测试使用隔离 Keylo 空库安装和本机 Console 同源代理。平台账号须持有

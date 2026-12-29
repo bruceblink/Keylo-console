@@ -19,6 +19,7 @@ const platformPermissionSchema = z.enum([
   'platform.private_ca.trust_domains.read',
   'platform.private_ca.trust_domains.write',
   'platform.private_ca.profiles.read',
+  'platform.private_ca.profiles.write',
   'platform.workload_identities.read',
   'platform.login_statistics.read',
   'platform.parameters.read',

@@ -130,6 +130,8 @@ const expectedOperations = [
   'getPlatformTrustDomain',
   'disablePlatformTrustDomain',
   'listPlatformCertificateProfiles',
+  'getPlatformCertificateProfile',
+  'activatePlatformCertificateProfile',
   'listPlatformWorkloadIdentities',
 ]
 
