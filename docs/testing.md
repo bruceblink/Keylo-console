@@ -40,3 +40,20 @@ Playwright contract 项目从 `KEYLO_OPENAPI_FILE` 指定的文件读取配对�
 ## 联调边界
 
 这些命令不代表真实 Keylo 服务联调。真实服务集成测试可以另行安排；本地前端验收无需 PostgreSQL、Redis、容器或服务凭据。
+
+### 站内收件统计真实验收
+
+用同源代理连接静态构建和隔离的 Keylo 实例。使用已有真实业务测试的合成账户变量
+`KEYLO_E2E_USERNAME` 和 `KEYLO_E2E_PASSWORD`，以及 `KEYLO_E2E_PLATFORM_*` 和 `KEYLO_E2E_MEMBER_*` 对应的用户名和密码。
+平台账户能读取平台和主组织的健康诊断与公告；管理员能读取主组织和第二组织的健康诊断与公告，并能管理主组织成员角色。
+
+- `KEYLO_E2E_ORGANIZATION` 与 `KEYLO_E2E_INBOX_HEALTH_OTHER_ORGANIZATION` 指定两个组织名称。
+- `KEYLO_E2E_INBOX_HEALTH_COUNTS` 是包含 `platform`、`organization` 和 `otherOrganization` 的 JSON 对象。每项按顺序填写观测时间窗内的发布次数和实际写入的收件记录数。三个数组必须不同，主组织收件数须大于零。
+- `KEYLO_E2E_INBOX_HEALTH_ANNOUNCEMENT_ROLE` 指定普通成员在主组织内可撤销的公告读取角色 ID。成员须通过另一个角色保留健康诊断访问权限。测试结束后恢复原角色。
+
+在仓库根目录运行以下命令。`KEYLO_E2E_BASE_URL` 指向本机 Console 代理地址。
+
+```bash
+KEYLO_E2E_REAL=1 KEYLO_E2E_INBOX_HEALTH=1 pnpm --filter @likanug-console/admin exec playwright \
+  test -c playwright.keylo.config.ts --project=real --grep 'real inbox health metrics obey scope and permission changes'
+```

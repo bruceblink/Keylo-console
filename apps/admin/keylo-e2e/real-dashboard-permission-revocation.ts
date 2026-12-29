@@ -119,13 +119,18 @@ export async function replaceRoles(page: Page, path: string, etag: string, roleI
   return etagOf(result.etag)
 }
 
-export async function restoreRoles(page: Page, path: string, original: VersionedBinding) {
+export async function restoreRoles(
+  page: Page,
+  path: string,
+  original: VersionedBinding,
+  remaining: string[] = [],
+) {
   const current = await readBinding(page, path)
   if (isDeepStrictEqual(current.data.role_ids, original.data.role_ids)) {
     return
   }
   // 只恢复本测试撤销的角色，遇到其他修改时停止，避免覆盖。
-  expect(current.data.role_ids).toEqual([])
+  expect(current.data.role_ids).toEqual(remaining)
   expect(current.data.has_protected_roles).toBe(false)
   await replaceRoles(page, path, current.etag, original.data.role_ids)
   const restored = await readBinding(page, path)
