@@ -1,0 +1,208 @@
+import {
+  inputValue,
+  localError,
+  segment,
+  strongEtag,
+  writeHeaders,
+} from './business-client-support'
+import { type PlatformDirectoryParams, platformDirectoryParamsSchema } from './contracts'
+import { InboxClient } from './inbox-client'
+import {
+  platformAccountIdSchema,
+  platformAccountPageSchema,
+  platformAccountParamsSchema,
+  platformAccountSchema,
+  platformAccountStatusUpdateSchema,
+  type PlatformAccountPage,
+  type PlatformAccountParams,
+  type PlatformAccountStatusUpdate,
+} from './platform-account-contracts'
+import {
+  platformCertificatePageSchema,
+  platformCertificateParamsSchema,
+  type PlatformCertificateParams,
+} from './platform-certificate-contracts'
+import {
+  platformCertificateProfilePageSchema,
+  platformCertificateProfileParamsSchema,
+  type PlatformCertificateProfileParams,
+} from './platform-certificate-profile-contracts'
+import { platformIdentitySourcePageSchema } from './platform-identity-source-contracts'
+import {
+  platformTrustDomainPageSchema,
+  platformTrustDomainParamsSchema,
+  type PlatformTrustDomainParams,
+} from './platform-trust-domain-contracts'
+import {
+  platformWorkloadIdentityPageSchema,
+  platformWorkloadIdentityParamsSchema,
+  type PlatformWorkloadIdentityParams,
+} from './platform-workload-identity-contracts'
+
+function directoryQuery(params: { page?: number; page_size?: number; status?: string }) {
+  const query = new URLSearchParams()
+  for (const key of ['page', 'page_size', 'status'] as const) {
+    if (params[key] !== undefined) {
+      query.set(key, String(params[key]))
+    }
+  }
+  return query.size ? '?' + query : ''
+}
+
+/** 平台目录使用独立权限，所有请求由统一客户端发送。 */
+export abstract class PlatformDirectoryClient extends InboxClient {
+  async listPlatformTrustDomains(params: PlatformTrustDomainParams, signal?: AbortSignal) {
+    const selected = inputValue(platformTrustDomainParamsSchema, params)
+    const { data } = await this.request(
+      '/platform/trust-domains' + directoryQuery(selected),
+      platformTrustDomainPageSchema,
+      'GET',
+      undefined,
+      45000,
+      [200],
+      { signal },
+    )
+    return data
+  }
+
+  async listPlatformCertificateProfiles(
+    params: PlatformCertificateProfileParams,
+    signal?: AbortSignal,
+  ) {
+    const selected = inputValue(platformCertificateProfileParamsSchema, params)
+    const { data } = await this.request(
+      '/platform/certificate-profiles' + directoryQuery(selected),
+      platformCertificateProfilePageSchema,
+      'GET',
+      undefined,
+      45000,
+      [200],
+      { signal },
+    )
+    return data
+  }
+
+  async listPlatformCertificates(params: PlatformCertificateParams, signal?: AbortSignal) {
+    const selected = inputValue(platformCertificateParamsSchema, params)
+    const { data } = await this.request(
+      '/platform/certificates' + directoryQuery(selected),
+      platformCertificatePageSchema,
+      'GET',
+      undefined,
+      45000,
+      [200],
+      { signal },
+    )
+    return data
+  }
+
+  async listPlatformIdentitySources(params: PlatformDirectoryParams, signal?: AbortSignal) {
+    const { page, page_size, q, status } = inputValue(platformDirectoryParamsSchema, params)
+    const query = new URLSearchParams({ page: String(page), page_size: String(page_size) })
+    if (q) {
+      query.set('q', q)
+    }
+    if (status) {
+      query.set('status', status)
+    }
+    const { data } = await this.request(
+      '/platform/identity-sources?' + query,
+      platformIdentitySourcePageSchema,
+      'GET',
+      undefined,
+      45000,
+      [200],
+      { signal },
+    )
+    return data
+  }
+
+  async listPlatformAccounts(
+    params: PlatformAccountParams,
+    signal?: AbortSignal,
+  ): Promise<PlatformAccountPage> {
+    const selected = inputValue(platformAccountParamsSchema, params)
+    const query = new URLSearchParams({
+      page: String(selected.page),
+      page_size: String(selected.page_size),
+    })
+    for (const key of ['q', 'status', 'user_class'] as const) {
+      if (selected[key] !== undefined) {
+        query.set(key, selected[key])
+      }
+    }
+    const { data } = await this.request(
+      '/platform/accounts?' + query,
+      platformAccountPageSchema,
+      'GET',
+      undefined,
+      45000,
+      [200],
+      { signal },
+    )
+    return data
+  }
+
+  async getPlatformAccount(userId: string, signal?: AbortSignal) {
+    if (!platformAccountIdSchema.safeParse(userId).success) {
+      throw localError('invalid_path')
+    }
+    const { data, headers } = await this.request(
+      '/platform/accounts/' + segment(userId),
+      platformAccountSchema,
+      'GET',
+      undefined,
+      45000,
+      [200],
+      { signal },
+    )
+    if (data.id !== userId) {
+      throw localError('invalid_response')
+    }
+    return { data, etag: strongEtag(headers) }
+  }
+
+  async replacePlatformAccountStatus(
+    userId: string,
+    input: PlatformAccountStatusUpdate,
+    etag: string,
+    operationId: string,
+    proof?: string,
+  ) {
+    if (!platformAccountIdSchema.safeParse(userId).success) {
+      throw localError('invalid_path')
+    }
+    const body = inputValue(platformAccountStatusUpdateSchema, input)
+    const { data, headers } = await this.request(
+      '/platform/accounts/' + segment(userId) + '/status',
+      platformAccountSchema,
+      'PUT',
+      body,
+      45000,
+      [200],
+      { headers: writeHeaders(operationId, proof, etag) },
+    )
+    const updatedEtag = strongEtag(headers)
+    if (data.id !== userId || data.status !== body.status || updatedEtag === etag) {
+      throw localError('invalid_response')
+    }
+    return { data, etag: updatedEtag }
+  }
+
+  async listPlatformWorkloadIdentities(
+    params: PlatformWorkloadIdentityParams,
+    signal?: AbortSignal,
+  ) {
+    const selected = inputValue(platformWorkloadIdentityParamsSchema, params)
+    const { data } = await this.request(
+      '/platform/workload-identities' + directoryQuery(selected),
+      platformWorkloadIdentityPageSchema,
+      'GET',
+      undefined,
+      45000,
+      [200],
+      { signal },
+    )
+    return data
+  }
+}

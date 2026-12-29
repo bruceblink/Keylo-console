@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
-import { dereference, located, request, scenario, specification } from './openapi-pairing'
+import { dereference, located, request, scenario, spec, specification } from './openapi-pairing'
+import { workspaceTabPaths } from './workspace-tabs-contracts'
 
 describe.skipIf(!specification)('个人工作区页面标签接口配对', () => {
+  it('允许保存的静态路径与管理台路由一致', () => {
+    const tabs = spec().components.schemas.MyWorkspaceTabs.properties!.tabs!
+    const path = tabs.items!.properties!.path!
+    expect(path.enum?.toSorted()).toEqual([...workspaceTabPaths].toSorted())
+  })
+
   it('仅使用当前会话并要求强版本和操作 ID', () => {
     for (const id of ['getMyWorkspaceTabs', 'replaceMyWorkspaceTabs']) {
       const { path, operation } = located(id)

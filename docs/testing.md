@@ -107,3 +107,16 @@ KEYLO_E2E_REAL=1 pnpm --filter @likanug-console/admin exec playwright \
 ```sh
 KEYLO_E2E_REAL=1 pnpm --filter @likanug-console/admin exec playwright test -c playwright.keylo.config.ts --project=real --grep 'real platform certificate profile status and permissions'
 ```
+
+### 平台工作负载身份目录
+
+真实浏览器测试使用隔离 Keylo 空库安装和本机 Console 同源代理。平台账号须持有
+`platform.workload_identities.read`，另准备仅有组织权限的合成管理员。
+准备 22 条平台绑定，包含设备和服务主体、启用和停用状态，以及唯一一条已撤销绑定。
+`KEYLO_E2E_WORKLOAD_IDENTITY_PRINCIPAL_ID` 指定该已撤销绑定的主体 ID。
+另准备一条组织范围的已撤销绑定，用于核对平台目录的范围隔离。
+用例检查分页、筛选、返回字段和组织管理员访问拒绝。绑定状态来自保存的记录，认证结果取决于实际请求的验证。
+
+```sh
+KEYLO_E2E_REAL=1 pnpm --filter @likanug-console/admin exec playwright test -c playwright.keylo.config.ts --project=real --grep 'real platform workload identity bindings and permissions'
+```

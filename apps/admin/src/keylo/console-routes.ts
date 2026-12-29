@@ -12,6 +12,7 @@ import {
   Settings2,
   Shield,
   ShieldCheck,
+  Fingerprint,
   UserRound,
   UsersRound,
   Workflow,
@@ -158,6 +159,14 @@ export const consoleRoutes = {
     permission: 'platform.identity_sources.read',
     title: m.keylo_identity_sources_page,
     icon: IdCard,
+    resources: true,
+  },
+  '/platform/workload-identities': {
+    group: 'platform',
+    scope: 'platform',
+    permission: 'platform.workload_identities.read',
+    title: m.keylo_workload_identities_page,
+    icon: Fingerprint,
     resources: true,
   },
   '/platform/dictionaries': {

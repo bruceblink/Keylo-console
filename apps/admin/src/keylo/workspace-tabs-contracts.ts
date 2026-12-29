@@ -5,9 +5,14 @@ import { consoleRoutes } from './console-routes'
 export const homeTab = '/setup/admin'
 export const workspaceTabLimit = 24
 
-const paths = new Set([...Object.keys(consoleRoutes), '/setup/account', '/inbox', '/announcements'])
+export const workspaceTabPaths: ReadonlySet<string> = new Set([
+  ...Object.keys(consoleRoutes),
+  '/setup/account',
+  '/inbox',
+  '/announcements',
+])
 const tabSchema = z.strictObject({
-  path: z.string().refine((path) => paths.has(path)),
+  path: z.string().refine((path) => workspaceTabPaths.has(path)),
   pinned: z.boolean(),
 })
 

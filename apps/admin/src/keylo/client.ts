@@ -11,7 +11,6 @@ import {
   requireValue,
   segment,
   strongEtag,
-  writeHeaders,
 } from './business-client-support'
 export { KeyloError } from './business-client-support'
 
@@ -29,7 +28,6 @@ import {
   pageParamsSchema,
   pendingSchema,
   proofSchema,
-  platformDirectoryParamsSchema,
   rolePageSchema,
   roleSchema,
   selectedSessionSchema,
@@ -40,37 +38,10 @@ import {
   type InvitationRequest,
   type LoginRequest,
   type PageParams,
-  type PlatformDirectoryParams,
   type ReplaceRolesRequest,
   type Role,
 } from './contracts'
-import { InboxClient } from './inbox-client'
-import {
-  platformAccountIdSchema,
-  platformAccountPageSchema,
-  platformAccountParamsSchema,
-  platformAccountSchema,
-  platformAccountStatusUpdateSchema,
-  type PlatformAccountPage,
-  type PlatformAccountParams,
-  type PlatformAccountStatusUpdate,
-} from './platform-account-contracts'
-import {
-  platformCertificatePageSchema,
-  platformCertificateParamsSchema,
-  type PlatformCertificateParams,
-} from './platform-certificate-contracts'
-import {
-  platformCertificateProfilePageSchema,
-  platformCertificateProfileParamsSchema,
-  type PlatformCertificateProfileParams,
-} from './platform-certificate-profile-contracts'
-import { platformIdentitySourcePageSchema } from './platform-identity-source-contracts'
-import {
-  platformTrustDomainPageSchema,
-  platformTrustDomainParamsSchema,
-  type PlatformTrustDomainParams,
-} from './platform-trust-domain-contracts'
+import { PlatformDirectoryClient } from './platform-directory-client'
 
 function organizationRolePath(org: string, role: string) {
   if (/[\p{Cc}]/u.test(org) || /[\p{Cc}]/u.test(role)) {
@@ -90,7 +61,7 @@ function requireRoleOrganization(organization: string, roles: readonly Role[]) {
 }
 
 /** 同源请求只使用内存中的防伪令牌；会话 Cookie 由浏览器管理。 */
-export class KeyloClient extends InboxClient {
+export class KeyloClient extends PlatformDirectoryClient {
   private csrf: string | undefined
 
   constructor(private readonly fetcher: typeof fetch = (...args) => fetch(...args)) {
@@ -319,166 +290,6 @@ export class KeyloClient extends InboxClient {
   async logout() {
     await this.request('/session', z.undefined(), 'DELETE', undefined, 45000, [204])
     this.clear()
-  }
-
-  async listPlatformTrustDomains(params: PlatformTrustDomainParams, signal?: AbortSignal) {
-    const selected = inputValue(platformTrustDomainParamsSchema, params)
-    const query = new URLSearchParams()
-    for (const key of ['page', 'page_size', 'status'] as const) {
-      if (selected[key] !== undefined) {
-        query.set(key, String(selected[key]))
-      }
-    }
-    const { data } = await this.request(
-      '/platform/trust-domains' + (query.size ? '?' + query : ''),
-      platformTrustDomainPageSchema,
-      'GET',
-      undefined,
-      45000,
-      [200],
-      { signal },
-    )
-    return data
-  }
-
-  async listPlatformCertificateProfiles(
-    params: PlatformCertificateProfileParams,
-    signal?: AbortSignal,
-  ) {
-    const selected = inputValue(platformCertificateProfileParamsSchema, params)
-    const query = new URLSearchParams()
-    for (const key of ['page', 'page_size', 'status'] as const) {
-      if (selected[key] !== undefined) {
-        query.set(key, String(selected[key]))
-      }
-    }
-    const { data } = await this.request(
-      '/platform/certificate-profiles' + (query.size ? '?' + query : ''),
-      platformCertificateProfilePageSchema,
-      'GET',
-      undefined,
-      45000,
-      [200],
-      { signal },
-    )
-    return data
-  }
-
-  async listPlatformCertificates(params: PlatformCertificateParams, signal?: AbortSignal) {
-    const { page, page_size, status } = inputValue(platformCertificateParamsSchema, params)
-    const query = new URLSearchParams()
-    if (page !== undefined) {
-      query.set('page', String(page))
-    }
-    if (page_size !== undefined) {
-      query.set('page_size', String(page_size))
-    }
-    if (status) {
-      query.set('status', status)
-    }
-    const { data } = await this.request(
-      '/platform/certificates' + (query.size ? '?' + query : ''),
-      platformCertificatePageSchema,
-      'GET',
-      undefined,
-      45000,
-      [200],
-      { signal },
-    )
-    return data
-  }
-
-  async listPlatformIdentitySources(params: PlatformDirectoryParams, signal?: AbortSignal) {
-    const { page, page_size, q, status } = inputValue(platformDirectoryParamsSchema, params)
-    const query = new URLSearchParams({ page: String(page), page_size: String(page_size) })
-    if (q) {
-      query.set('q', q)
-    }
-    if (status) {
-      query.set('status', status)
-    }
-    const { data } = await this.request(
-      '/platform/identity-sources?' + query,
-      platformIdentitySourcePageSchema,
-      'GET',
-      undefined,
-      45000,
-      [200],
-      { signal },
-    )
-    return data
-  }
-
-  async listPlatformAccounts(
-    params: PlatformAccountParams,
-    signal?: AbortSignal,
-  ): Promise<PlatformAccountPage> {
-    const selected = inputValue(platformAccountParamsSchema, params)
-    const query = new URLSearchParams({
-      page: String(selected.page),
-      page_size: String(selected.page_size),
-    })
-    for (const key of ['q', 'status', 'user_class'] as const) {
-      if (selected[key] !== undefined) {
-        query.set(key, selected[key])
-      }
-    }
-    const { data } = await this.request(
-      '/platform/accounts?' + query,
-      platformAccountPageSchema,
-      'GET',
-      undefined,
-      45000,
-      [200],
-      { signal },
-    )
-    return data
-  }
-
-  async getPlatformAccount(userId: string, signal?: AbortSignal) {
-    if (!platformAccountIdSchema.safeParse(userId).success) {
-      throw localError('invalid_path')
-    }
-    const { data, headers } = await this.request(
-      '/platform/accounts/' + segment(userId),
-      platformAccountSchema,
-      'GET',
-      undefined,
-      45000,
-      [200],
-      { signal },
-    )
-    if (data.id !== userId) {
-      throw localError('invalid_response')
-    }
-    return { data, etag: strongEtag(headers) }
-  }
-
-  async replacePlatformAccountStatus(
-    userId: string,
-    input: PlatformAccountStatusUpdate,
-    etag: string,
-    operationId: string,
-    proof?: string,
-  ) {
-    if (!platformAccountIdSchema.safeParse(userId).success) {
-      throw localError('invalid_path')
-    }
-    const body = inputValue(platformAccountStatusUpdateSchema, input)
-    const { data, headers } = await this.request(
-      '/platform/accounts/' + segment(userId) + '/status',
-      platformAccountSchema,
-      'PUT',
-      body,
-      45000,
-      [200],
-      { headers: writeHeaders(operationId, proof, etag) },
-    )
-    const updatedEtag = strongEtag(headers)
-    if (data.id !== userId || data.status !== body.status || updatedEtag === etag) {
-      throw localError('invalid_response')
-    }
-    return { data, etag: updatedEtag }
   }
 
   async listOrganizationMembers(org: string, params: PageParams, signal?: AbortSignal) {
