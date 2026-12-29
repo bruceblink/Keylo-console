@@ -61,6 +61,11 @@ import {
   type PlatformCertificateParams,
 } from './platform-certificate-contracts'
 import { platformIdentitySourcePageSchema } from './platform-identity-source-contracts'
+import {
+  platformTrustDomainPageSchema,
+  platformTrustDomainParamsSchema,
+  type PlatformTrustDomainParams,
+} from './platform-trust-domain-contracts'
 
 function organizationRolePath(org: string, role: string) {
   if (/[\p{Cc}]/u.test(org) || /[\p{Cc}]/u.test(role)) {
@@ -309,6 +314,26 @@ export class KeyloClient extends InboxClient {
   async logout() {
     await this.request('/session', z.undefined(), 'DELETE', undefined, 45000, [204])
     this.clear()
+  }
+
+  async listPlatformTrustDomains(params: PlatformTrustDomainParams, signal?: AbortSignal) {
+    const selected = inputValue(platformTrustDomainParamsSchema, params)
+    const query = new URLSearchParams()
+    for (const key of ['page', 'page_size', 'status'] as const) {
+      if (selected[key] !== undefined) {
+        query.set(key, String(selected[key]))
+      }
+    }
+    const { data } = await this.request(
+      '/platform/trust-domains' + (query.size ? '?' + query : ''),
+      platformTrustDomainPageSchema,
+      'GET',
+      undefined,
+      45000,
+      [200],
+      { signal },
+    )
+    return data
   }
 
   async listPlatformCertificates(params: PlatformCertificateParams, signal?: AbortSignal) {

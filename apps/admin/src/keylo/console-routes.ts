@@ -11,6 +11,7 @@ import {
   Megaphone,
   Settings2,
   Shield,
+  ShieldCheck,
   UserRound,
   UsersRound,
   Workflow,
@@ -133,6 +134,14 @@ export const consoleRoutes = {
     permission: 'platform.private_ca.certificates.read',
     title: m.keylo_certificates_page,
     icon: BadgeCheck,
+    resources: true,
+  },
+  '/platform/trust-domains': {
+    group: 'platform',
+    scope: 'platform',
+    permission: 'platform.private_ca.trust_domains.read',
+    title: m.keylo_trust_domains_page,
+    icon: ShieldCheck,
     resources: true,
   },
   '/platform/identity-sources': {

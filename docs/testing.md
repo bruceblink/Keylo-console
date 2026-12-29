@@ -85,3 +85,14 @@ KEYLO_E2E_REAL=1 pnpm --filter @likanug-console/admin exec playwright \
 KEYLO_E2E_REAL=1 pnpm --filter @likanug-console/admin exec playwright \
   test -c playwright.keylo.config.ts --project=real --grep 'real platform certificate metadata and permissions'
 ```
+
+### 平台信任域目录真实验收
+
+使用隔离 Keylo 和本机 Console 同源代理。平台账号须持有 `platform.private_ca.trust_domains.read`，
+另准备仅有组织权限的合成管理员。`KEYLO_E2E_TRUST_DOMAIN_NAME` 指定唯一一条已停用的平台
+信任域名称。隔离库另准备同为停用状态的组织信任域，核对它不会计入平台列表。
+
+```bash
+KEYLO_E2E_REAL=1 pnpm --filter @likanug-console/admin exec playwright \
+  test -c playwright.keylo.config.ts --project=real --grep 'real platform trust domain status and permissions'
+```
