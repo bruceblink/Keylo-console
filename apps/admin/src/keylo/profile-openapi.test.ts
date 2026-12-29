@@ -35,13 +35,14 @@ describe.skipIf(!specification)('个人资料接口配对', () => {
       created_at: '2026-12-27T00:00:00Z',
     }
     const etag = `"${'a'.repeat(64)}"`
+    const operationId = crypto.randomUUID()
     const { client, verifyCalls } = scenario([
       { id: 'getBootstrap', status: 200 },
       { id: 'getMyProfile', status: 200, responseHeaders: { ETag: etag }, json: profile },
       {
         id: 'replaceMyProfile',
         status: 200,
-        headers: { 'If-Match': etag, 'Idempotency-Key': 'operation-1234567890' },
+        headers: { 'If-Match': etag, 'Idempotency-Key': operationId },
         responseHeaders: { ETag: etag },
         json: { user_id: profile.user_id },
       },
@@ -53,7 +54,7 @@ describe.skipIf(!specification)('个人资料接口配对', () => {
         profile.user_id,
         request<{ display_name: string | null }>('replaceMyProfile'),
         etag,
-        'operation-1234567890',
+        operationId,
       ),
     ).resolves.toEqual({ data: { user_id: profile.user_id }, etag })
     verifyCalls()

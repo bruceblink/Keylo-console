@@ -35,6 +35,7 @@ describe.skipIf(!specification)('消息中心接口配对', () => {
     }
     const etag = `"${'a'.repeat(64)}"`
     const next = `"${'b'.repeat(64)}"`
+    const operationId = crypto.randomUUID()
     const page = {
       items: [message],
       pagination: { page: 1, page_size: 20, total: 1, total_pages: 1 },
@@ -60,7 +61,7 @@ describe.skipIf(!specification)('消息中心接口配对', () => {
         id: 'replaceInboxMessageState',
         status: 200,
         pathParams: { message_id: message.id },
-        headers: { 'If-Match': etag, 'Idempotency-Key': 'operation-1234567890' },
+        headers: { 'If-Match': etag, 'Idempotency-Key': operationId },
         responseHeaders: { ETag: next },
         json: result,
       },
@@ -78,7 +79,7 @@ describe.skipIf(!specification)('消息中心接口配对', () => {
         message.id,
         request('replaceInboxMessageState'),
         etag,
-        'operation-1234567890',
+        operationId,
       ),
     ).resolves.toEqual({ data: result, etag: next })
     verifyCalls()

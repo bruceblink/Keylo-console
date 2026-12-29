@@ -45,21 +45,22 @@ describe.skipIf(!specification)('组织部门接口配对', () => {
       'createOrganizationDepartment',
     )
     const etag = `"${'a'.repeat(64)}"`
+    const operationId = crypto.randomUUID()
     const { client, verifyCalls } = scenario([
       { id: 'getBootstrap', status: 200 },
       {
         id: 'createOrganizationDepartment',
         status: 201,
         pathParams: { organization_id: 'org-1' },
-        headers: { 'Idempotency-Key': 'operation-1234567890' },
+        headers: { 'Idempotency-Key': operationId },
         responseHeaders: { ETag: etag },
         json: department,
       },
     ])
     await client.bootstrap()
-    await expect(
-      client.createOrganizationDepartment('org-1', input, 'operation-1234567890'),
-    ).resolves.toEqual({ data: department, etag })
+    await expect(client.createOrganizationDepartment('org-1', input, operationId)).resolves.toEqual(
+      { data: department, etag },
+    )
     verifyCalls()
   })
 })

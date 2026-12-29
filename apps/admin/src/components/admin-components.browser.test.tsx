@@ -258,9 +258,7 @@ test('数据表格按成员数排序并呈现排序后的布局', async () => {
   await expect.element(rows.nth(2).getByRole('cell').first()).toHaveTextContent('财务部')
   await expect.element(rows.nth(3).getByRole('cell').first()).toHaveTextContent('运营部')
   expect(
-    [1, 2, 3].map((index) =>
-      rows.nth(index).getByRole('cell').nth(1).element().textContent?.trim(),
-    ),
+    [1, 2, 3].map((index) => rows.nth(index).getByRole('cell').nth(1).element().textContent.trim()),
   ).toEqual(['4', '7', '12'])
   expect(rows.elements()).toHaveLength(4)
   const table = region.getByRole('table')
