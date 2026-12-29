@@ -65,6 +65,7 @@ export function createAdminConfig(command: 'serve' | 'build', mode: string) {
       ],
     },
     build: {
+      ...(command === 'build' && process.env.KEYLO_BUILD_LICENSES === '1' ? { license: true } : {}),
       rolldownOptions: {
         output: {
           manualChunks(id: string) {

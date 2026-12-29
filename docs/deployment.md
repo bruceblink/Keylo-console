@@ -2,32 +2,66 @@
 
 ## 下载与校验
 
-Console [v1.0.0](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.0) 配对 Keylo v3.0.0。下载静态包、对应源码包和校验清单。
+Console [v1.0.0](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.0) 配对 Keylo v3.0.0。先从 GitHub Release 下载镜像和校验清单。镜像支持 linux/amd64 和 linux/arm64。
 
 ```bash
+set -euo pipefail
 version=v1.0.0
 mkdir "keylo-console-$version"
 gh release download "$version" --repo bruceblink/Keylo-console \
-  --pattern "keylo-console-${version#v}-dist.tar.gz" \
-  --pattern "keylo-console-${version#v}-source.tar.gz" \
+  --pattern "keylo-console-${version#v}-linux-*.docker.tar.gz" \
+  --pattern image-metadata.json \
   --pattern SHA256SUMS --dir "keylo-console-$version"
 cd "keylo-console-$version"
-sha256sum -c SHA256SUMS
-tar -tzf "keylo-console-${version#v}-dist.tar.gz"
+shasum -a 256 -c SHA256SUMS
+arch=$(docker version --format '{{.Server.Arch}}')
+case "$arch" in amd64|arm64) ;; *) echo '不支持的 Docker 架构' >&2; exit 1 ;; esac
+if docker image inspect ghcr.io/bruceblink/keylo-console:1.0.0 >/dev/null 2>&1; then
+  echo '本地已有同名标签。请先核对并保留现有镜像，再导入。' >&2
+  exit 1
+fi
+docker load -i "keylo-console-${version#v}-linux-${arch}.docker.tar.gz"
 ```
 
-macOS 可用 `shasum -a 256 -c SHA256SUMS`。校验失败时停止部署，重新从指定版本下载并核对。校验清单用于检查下载内容的一致性。核对发布仓库和版本链接后再使用制品。
+Linux 也可用 `sha256sum -c SHA256SUMS`。校验失败时停止部署，重新从指定版本下载并核对。核对发布仓库、版本和 `image-metadata.json` 中的架构、源码提交及 Keylo 配对信息。
 
-静态包的根目录包含 `dist/`、`release.json`、`CHANGELOG.md`、`LICENSE`、`DEPENDENCY-LICENSES.md` 和部署、许可及第三方声明文档。源码包包含 `keylo-console-1.0.0/` 下该版本的仓库源码。部署前核对 `release.json` 中的版本、提交、Keylo 镜像摘要和 OpenAPI 配对信息。保留源码包，并通过可访问的版本下载地址向网络使用者提供对应源码。许可要求见[开源许可与分发要求](licensing.md)。
+GHCR 访问受限时仍可使用 Release 离线镜像。有 GHCR 访问权限时也可拉取镜像。生产环境使用元数据中的索引摘要固定版本。以下命令需要 `jq`。
+
+```bash
+set -euo pipefail
+image=$(jq -er '.image' image-metadata.json)
+digest=$(jq -er '.digest' image-metadata.json)
+docker pull "$image@$digest"
+```
+
+离线导入后，Docker 为镜像保留版本标签。可用 `docker image inspect` 取得本地镜像 ID，并按该内容摘要运行。镜像内 `/usr/share/doc/keylo-console/` 保存许可和第三方声明。源码及许可入口指向对应版本标签。许可要求见[开源许可与分发要求](licensing.md)。
 
 ## 安装与回退
 
-将静态包解压到独立的版本目录。例如，将 `dist/` 解压到 `/srv/keylo-console/releases/1.0.0/`，并将 `current` 指向该版本目录。仅将 `current/dist/` 设为站点根目录。不要公开版本目录、`release.json`、源码归档或许可文件所在的目录。
+以下示例使用已导入的单架构镜像启动 Console。外层 HTTPS 代理访问主机的 `127.0.0.1:8080`，并直接将 API 转发至 Keylo。
 
-部署前保留当前版本及其配对信息。核对 Keylo 版本、HTTPS 来源和代理配置后，切换 `current` 并检查登录、组织切换和 API 请求。回退时将 `current` 指回先前验证过的版本，恢复其配对的 Keylo 版本和代理配置。数据库迁移与后端恢复须按 Keylo 的升级和备份说明单独处理，不能仅靠切换静态资源回退数据库。
+```bash
+set -euo pipefail
+reference=$(docker image inspect ghcr.io/bruceblink/keylo-console:1.0.0 --format '{{.Id}}')
+docker run -d --name keylo-console --restart unless-stopped \
+  -p 127.0.0.1:8080:8080 "$reference"
+status=starting
+for attempt in {1..30}; do
+  status=$(docker inspect --format '{{.State.Health.Status}}' keylo-console)
+  case "$status" in healthy) break ;; unhealthy) echo '镜像健康检查失败' >&2; exit 1 ;; esac
+  sleep 2
+done
+if [ "$status" != healthy ]; then echo '等待健康检查超时' >&2; exit 1; fi
+```
 
-独立部署 Keylo Rust 服务和 Console 静态资源。浏览器通过同一个 HTTPS 来源访问两者。
-将 Keylo 的公开 issuer 配置为该来源。Console 的 `pnpm build` 输出到 `apps/admin/dist`。
+使用 GHCR 摘要拉取时，将 `reference` 设为上节的 `"$image@$digest"`。如需由 Console 镜像转发 API，可在启动命令中加入 `--network keylo -e KEYLO_API_ORIGIN=http://keylo:2345`。此示例要求已有 `keylo` 网络，且 Keylo 容器可通过 `keylo:2345` 访问。
+`KEYLO_API_ORIGIN` 仅接受可信内网 HTTP 来源，格式为 `http://主机名[:端口]`，不得包含凭据、路径、查询或片段。外层代理终止 HTTPS，并覆盖客户端传入的转发头。未设置该变量时，镜像中的 API 路径返回 404。此时外层代理须按下表直接将 Keylo 接口转发至后端。
+内网连接超时为 5 秒，仅限制建立连接。上游地址或域名解析结果变化后，重启 Console 容器以重新解析。修改 `KEYLO_API_ORIGIN` 时须用新值重新创建容器。
+
+部署前保留当前镜像摘要及配对信息。核对 Keylo 版本、HTTPS 来源和代理配置后，检查健康状态、登录、组织切换和 API 请求。回退时用先前验证的镜像摘要和配对 Keylo 版本重新启动容器，恢复对应代理配置。数据库迁移与后端恢复须按 Keylo 的升级和备份说明单独处理。
+
+独立部署 Keylo Rust 服务和 Console 镜像。浏览器通过同一个 HTTPS 来源访问两者。
+将 Keylo 的公开 issuer 配置为该来源。镜像中的站点位于 `/usr/share/keylo-console/dist`。
 反向代理应保留请求方法、路径、查询、请求体、Cookie、`Accept`、`Set-Cookie` 和 `Location`。
 
 ## 路径与代理
@@ -44,27 +78,25 @@ macOS 可用 `shasum -a 256 -c SHA256SUMS`。校验失败时停止部署，重�
 OIDC 发现、JWKS、令牌等标准接口也须按实际对外协议配置转发至 Keylo。
 产品安装使用 `/api/v1/bootstrap` 和 `/api/v1/installation`。
 
-以下 Nginx 片段展示路径分流。替换 upstream 和静态目录，并在现有 HTTPS 服务中配置证书。
+以下片段用于已配置证书的外层 HTTPS Nginx 服务。将 `keylo:2345` 改为该代理可访问的 Keylo 地址。Console 配置 `KEYLO_API_ORIGIN` 时，可将全部请求代理至 Console。
 
 ```nginx
-root /srv/keylo-console/current/dist;
-add_header Referrer-Policy "no-referrer" always;
-add_header X-Frame-Options "DENY" always;
-add_header Content-Security-Policy "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" always;
-add_header Cache-Control "no-store" always;
-
+client_max_body_size 2m;
 location ~ ^/(api/v1(?:/.*)?|v1/oidc/(?:authorize|login|consent)|v1/auth/(?:password-reset/(?:request|confirm)|email-verification/confirm))$ {
     proxy_pass http://keylo:2345;
     proxy_set_header Host $host;
-    proxy_set_header X-Forwarded-Proto $scheme;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header X-Forwarded-For $remote_addr;
 }
-location /v1/ { return 404; }
-location /api/ { return 404; }
-location / { try_files $uri $uri/ /index.html; }
+location / {
+    proxy_pass http://127.0.0.1:8080;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header X-Forwarded-For $remote_addr;
+}
 ```
 
-此片段仅包含 Console 所需路径。按部署需要增加发现、令牌和回调等协议入口。
+此片段仅包含 Console 所需路径。按部署需要增加发现、令牌和回调等协议入口。外层代理须覆盖客户端传入的转发头，并限制 Console 内网端口的访问。
 公共页面禁止缓存和嵌入。完整 CSP 还需按实际构建限制脚本、样式和连接来源。
 原生同意表单由 Keylo 验证请求后重定向至已注册回调。启用 `form-action` 时，应验证浏览器允许这些回调。
 代理访问日志不得记录授权查询、凭据、Cookie 或请求体。仅信任受控代理传入的转发头。

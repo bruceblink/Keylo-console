@@ -24,7 +24,12 @@ See the [Keylo development plan](https://github.com/bruceblink/Keylo/blob/main/d
 - Tooling: Node.js, pnpm, Vite.
 - Backend: Keylo (Rust, PostgreSQL).
 
-## Deployment
+## Docker deployment
+
+Download the Docker image for your architecture and the checksum manifest from the [Console v1.0.0 release](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.0). Verify the checksum and import the image with `docker load -i`.
+With GHCR access, you can also pull `ghcr.io/bruceblink/keylo-console:1.0.0`. Use the image digest in production. See the [deployment guide](docs/deployment.md) for networking, same-origin proxying, and rollback.
+
+## Local development
 
 Use Node.js 24 LTS (24.11.0 or later) and pnpm 12.30.1. Start the separate Keylo service using the [local development guide](docs/local-development.md):
 
@@ -33,7 +38,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open `http://localhost:5173`. Run `pnpm build` to build static assets in `apps/admin/dist`. The [deployment guide](docs/deployment.md) covers downloads, checksum verification, same-origin deployment, and rollback. Expose only `dist/` as the static document root and serve the Keylo API from the same HTTPS origin.
+Open `http://localhost:5173`. Run `pnpm build` to build static assets in `apps/admin/dist`. The image serves Console and the Keylo API through the same HTTPS origin.
 
 ## Documentation
 

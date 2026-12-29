@@ -45,11 +45,34 @@ PR 的 `keylo-e2e` 改动运行生产构建和端到端测试。main 仅修改�
 仅修改真实服务入口或 `real-platform-*`、`real-business-*` 专项时运行静态检查和历史扫描。
 真实组织测试辅助文件和视口配置也供模拟测试使用，其改动仍运行适用的模拟测试。
 开发代理、Vite、工具链和 CI 改动会运行开发代理配置测试。无法识别路径或无法比较版本时，CI 保留该事件的全部检查。
-纯 Markdown 变更不触发 CI。定时任务只扫描完整 Git 历史。标签和手动运行保留完整的前端检查。
+纯 Markdown 变更不触发 CI。定时任务只扫描完整 Git 历史。
+标签和手动运行执行完整的非浏览器检查，包括静态检查、单测、开发配置、发布输入验证和生产构建。
+浏览器组件和端到端测试仅在适用的 PR 运行。标签 CI 额外保存站点和许可清单，供镜像构建复用。
+
+正式版本须先在本地用同一生产构建完成无头浏览器验收。安装 Chromium 后运行以下命令。
+
+```bash
+KEYLO_BUILD_LICENSES=1 pnpm --dir apps/admin exec vp build
+pnpm test:browser
+KEYLO_E2E_STATIC_PREVIEW=1 pnpm test:e2e
+```
 
 CI 的端到端测试通过 `KEYLO_E2E_STATIC_PREVIEW=1` 在 `127.0.0.1:4173` 预览已构建的文件，
 并拒绝复用已有服务。专用预览不代理 API，普通预览保留代理。本地默认仍使用 `localhost:5173` 的开发服务。
 真实服务测试继续使用指定的同源地址。
+
+## Docker 镜像检查
+
+使用 Node 测试上游来源校验和 Vite 许可构建开关，使用 Python 测试镜像发布输入及摘要检查。
+
+```bash
+node --test scripts/docker/nginx/validate-origin.test.mjs scripts/dev/keylo-vite-config.test.ts
+python3 -B -m unittest discover -s scripts/ci -p 'test_*.py'
+```
+
+源码构建目标为 `runner`。发布目标 `release` 使用已验证的 `dist/` 和 `DEPENDENCY-LICENSES.md`，不重新编译。
+镜像验收须分别检查 linux/amd64 和 linux/arm64 的健康检查、非 root 运行、许可文件、深链、静态文件 404、API 转发和安全头。
+使用隔离网络和合成 Keylo 服务验证同源请求。未配置 `KEYLO_API_ORIGIN` 时，API 路径应返回 404。
 
 ## 联调边界
 

@@ -44,6 +44,11 @@ jobs:
       - name: 验证检查选择
         if: steps.checks.outputs.devConfig == 'true'
         run: node --test scripts/ci/select-checks.test.ts
+      - name: 验证镜像发布输入
+        if: steps.checks.outputs.devConfig == 'true'
+        run: |
+          python3 -B -m unittest discover -s scripts/ci -p 'test_*.py'
+          node --test scripts/docker/nginx/validate-origin.test.mjs
       - name: 静态检查
         if: github.event_name != 'schedule'
         run: pnpm check:static
@@ -65,9 +70,27 @@ jobs:
       - name: 生产构建
         if: steps.checks.outputs.build == 'true'
         run: pnpm --dir apps/admin exec vp build
+        env:
+          KEYLO_BUILD_LICENSES: ${{ github.event_name == 'push' && github.ref_type == 'tag' && '1' || '' }}
       - name: 端到端测试
         if: steps.checks.outputs.e2e == 'true'
         run: pnpm test:e2e
         env:
           KEYLO_E2E_STATIC_PREVIEW: '1'
           PLAYWRIGHT_CHANNEL: chromium
+      - name: 整理标签构建产物
+        id: package
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        run: |
+          set -euo pipefail
+          sha=$(git rev-parse HEAD)
+          python3 scripts/ci/release_image.py pack --directory apps/admin/dist --output "$RUNNER_TEMP/console-package"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - name: 保存标签构建产物
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: console-dist-${{ github.ref_name }}-${{ steps.package.outputs.sha }}
+          path: ${{ runner.temp }}/console-package/
+          include-hidden-files: true
+          if-no-files-found: error

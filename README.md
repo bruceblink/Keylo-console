@@ -24,7 +24,12 @@ Console [v1.0.0](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.0
 - 工具链：Node.js、pnpm、Vite。
 - 后端：Keylo（Rust、PostgreSQL）。
 
-## 部署方式
+## 镜像部署
+
+从 [Console v1.0.0 发布页](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.0) 下载对应架构的 Docker 镜像和校验清单。核对摘要后使用 `docker load -i` 导入。
+有 GHCR 访问权限时也可拉取 `ghcr.io/bruceblink/keylo-console:1.0.0`。生产部署使用镜像摘要。网络、同源代理和回退步骤见[部署指南](docs/deployment.md)。
+
+## 本机开发
 
 使用 Node.js 24 LTS（24.11.0 或更高版本）和 pnpm 12.30.1。先按[本机开发指南](docs/local-development.md)启动独立 Keylo 服务：
 
@@ -33,7 +38,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-访问 `http://localhost:5173`。使用 `pnpm build` 构建静态资源至 `apps/admin/dist`。发布包下载、校验、同源部署和回退见[部署指南](docs/deployment.md)。只将 `dist/` 作为静态站点目录，使用同一 HTTPS 来源提供 Keylo API。
+访问 `http://localhost:5173`。使用 `pnpm build` 构建静态资源至 `apps/admin/dist`。镜像通过同一 HTTPS 来源提供 Console 和 Keylo API。
 
 ## 文档
 

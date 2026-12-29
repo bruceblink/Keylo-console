@@ -13,16 +13,19 @@ reports
 .logs
 scripts/temp
 **/dist
+!dist/
+!dist/**
 apps/docs
 apps/admin/src/paraglide
 apps/admin/.paraglide-build
 apps/admin/project.inlang/*
 !apps/admin/project.inlang/paraglide.config.ts
 !apps/admin/project.inlang/settings.json
-coverage
-test-results
-playwright-report
-e2e/.auth
+**/.vitest
+**/test-results
+**/playwright-report
+**/coverage
+**/e2e/.auth
 *.local
 
 tools/dev-console/target/

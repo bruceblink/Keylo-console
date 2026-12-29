@@ -4,6 +4,27 @@ import test from 'node:test'
 
 import productConfig from '../../apps/admin/vite.config.ts'
 
+void test('仅显式生产构建生成依赖许可清单', () => {
+  if (typeof productConfig !== 'function') {
+    throw new Error('Vite 配置必须根据启动命令选择配置')
+  }
+  const previous = process.env.KEYLO_BUILD_LICENSES
+  try {
+    delete process.env.KEYLO_BUILD_LICENSES
+    const build = { command: 'build' as const, mode: 'production', isPreview: false }
+    assert.equal(productConfig(build).build?.license, undefined)
+    process.env.KEYLO_BUILD_LICENSES = '1'
+    assert.equal(productConfig(build).build?.license, true)
+    assert.equal(productConfig({ ...build, command: 'serve' }).build?.license, undefined)
+  } finally {
+    if (previous === undefined) {
+      delete process.env.KEYLO_BUILD_LICENSES
+    } else {
+      process.env.KEYLO_BUILD_LICENSES = previous
+    }
+  }
+})
+
 void test('CI 静态预览不转发 API，普通预览保留代理', () => {
   if (typeof productConfig !== 'function') {
     throw new Error('Vite 配置必须根据启动命令选择配置')

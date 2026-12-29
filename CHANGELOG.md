@@ -32,8 +32,8 @@ Console 作为独立浏览器前端交付，通过同源代理连接配对的 Ke
 
 - Console 仅保留前端工作区。Keylo 服务、数据库和后台任务独立部署。
 - CI 共用依赖安装和生产构建，按变更路径选择检查。无头测试覆盖接口配对、权限变化、冲突和回执恢复。
-- 提供静态包、对应源码包、许可声明和 SHA-256 校验清单。部署时仅公开 `dist/`，并提供运行版本的源码入口。
-- 配对 Keylo v3.0.0。OpenAPI 版本为 `1.10.0`，共 123 个操作。固定[接口来源](https://github.com/bruceblink/Keylo/blob/fac6f29a9cb350f1ade98c185d0ee0f64e0f586c/docs/design/keylo.openapi.json)的 SHA-256 为 `c130890b1b527105d51d0ccbd06b8c19d528400db6af12031f326821eb284a1d`。制品的 `release.json` 记录实际 Keylo 发布提交和镜像摘要。
+- 提供 linux/amd64 和 linux/arm64 Docker 镜像、镜像元数据及 SHA-256 校验清单。镜像保留许可声明，页面提供运行版本的源码入口。
+- 配对 Keylo v3.0.0。OpenAPI 版本为 `1.10.0`，共 123 个操作。固定[接口来源](https://github.com/bruceblink/Keylo/blob/fac6f29a9cb350f1ade98c185d0ee0f64e0f586c/docs/design/keylo.openapi.json)的 SHA-256 为 `c130890b1b527105d51d0ccbd06b8c19d528400db6af12031f326821eb284a1d`。`image-metadata.json` 记录镜像摘要和 Keylo 配对信息。
 
 ---
 
