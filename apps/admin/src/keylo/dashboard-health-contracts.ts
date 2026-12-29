@@ -26,7 +26,15 @@ const memberHealth = z
 
 const fields = {
   observed_at: timestamp,
-  notification_reach: z.literal('unavailable'),
+  notification_reach: z.union([
+    z.literal('unavailable'),
+    z.strictObject({
+      basis: z.literal('inbox_recipient_records'),
+      window_start: timestamp,
+      recorded_publications: count,
+      recipient_records: count,
+    }),
+  ]),
   webhook_delivery: z.literal('unavailable'),
 }
 

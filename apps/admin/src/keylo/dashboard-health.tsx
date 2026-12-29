@@ -15,6 +15,37 @@ import { ErrorNotice, useFeedback, useRetrySeconds } from './feedback'
 import { refreshSession } from './session-actions'
 import { useKeylo } from './store'
 
+function NotificationDelivery({ data }: { data: DashboardHealth['notification_reach'] }) {
+  return (
+    <section
+      aria-label={m.keylo_health_notification()}
+      className="border-border grid min-w-0 gap-2 rounded-lg border p-3"
+    >
+      <h4 className="font-semibold">{m.keylo_health_notification()}</h4>
+      {data === 'unavailable' ? (
+        <p className="text-muted-foreground text-sm">{m.keylo_health_unavailable()}</p>
+      ) : (
+        <>
+          {data.recorded_publications === 0 && (
+            <p className="text-muted-foreground text-sm">{m.keylo_health_inbox_empty()}</p>
+          )}
+          <dl className="grid gap-2 text-sm tabular-nums">
+            <div className="flex flex-wrap justify-between gap-2">
+              <dt>{m.keylo_health_inbox_publications()}</dt>
+              <dd>{data.recorded_publications.toLocaleString(getLocale())}</dd>
+            </div>
+            <div className="flex flex-wrap justify-between gap-2">
+              <dt>{m.keylo_health_inbox_records()}</dt>
+              <dd>{data.recipient_records.toLocaleString(getLocale())}</dd>
+            </div>
+          </dl>
+          <p className="text-muted-foreground text-xs">{m.keylo_health_inbox_hint()}</p>
+        </>
+      )}
+    </section>
+  )
+}
+
 function HealthData({ data }: { data: DashboardHealth | PlatformDashboardHealth }) {
   const percent = new Intl.NumberFormat(getLocale(), {
     style: 'percent',
@@ -60,13 +91,10 @@ function HealthData({ data }: { data: DashboardHealth | PlatformDashboardHealth 
             <p className="text-muted-foreground text-xs">{m.keylo_health_dependencies_hint()}</p>
           </div>
         )}
+        <NotificationDelivery data={data.notification_reach} />
         <div className="border-border grid min-w-0 gap-2 rounded-lg border p-3">
           <h4 className="font-semibold">{m.keylo_health_unavailable_metrics()}</h4>
           <dl className="grid gap-2 text-sm">
-            <div className="flex flex-wrap justify-between gap-2">
-              <dt>{m.keylo_health_notification()}</dt>
-              <dd className="text-muted-foreground">{m.keylo_health_unavailable()}</dd>
-            </div>
             <div className="flex flex-wrap justify-between gap-2">
               <dt>{m.keylo_health_webhook()}</dt>
               <dd className="text-muted-foreground">{m.keylo_health_unavailable()}</dd>

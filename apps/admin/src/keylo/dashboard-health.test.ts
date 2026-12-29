@@ -4,6 +4,13 @@ import { KeyloClient } from './client'
 import { dashboardHealthSchema, platformDashboardHealthSchema } from './dashboard-health-contracts'
 import { located, scenario, specification } from './openapi-pairing'
 
+const inboxDelivery = {
+  basis: 'inbox_recipient_records',
+  window_start: '2026-12-20T12:00:00Z',
+  recorded_publications: 2,
+  recipient_records: 7,
+}
+
 function organizationHealth() {
   return {
     scope: 'organization',
@@ -27,6 +34,25 @@ function platformHealth() {
 }
 
 describe('健康诊断数据约定', () => {
+  it('区分不可用、没有发布和有收件记录，并拒绝个人信息', () => {
+    const data = organizationHealth()
+    expect(
+      dashboardHealthSchema.safeParse({ ...data, notification_reach: inboxDelivery }).success,
+    ).toBe(true)
+    expect(
+      platformDashboardHealthSchema.safeParse({
+        ...platformHealth(),
+        notification_reach: { ...inboxDelivery, recorded_publications: 0, recipient_records: 0 },
+      }).success,
+    ).toBe(true)
+    expect(
+      dashboardHealthSchema.safeParse({
+        ...data,
+        notification_reach: { ...inboxDelivery, recipient_ids: ['private'] },
+      }).success,
+    ).toBe(false)
+  })
+
   it('区分无成员、全部停用和全部启用，并接受各缓存状态', () => {
     const data = organizationHealth()
     for (const members of [
@@ -121,12 +147,13 @@ describe.skipIf(!specification)('健康诊断配对规格', () => {
       expect(operation['x-required-permission']).toBe(permission)
       expect(operation.security?.some((entry) => 'sessionCookie' in entry)).toBe(true)
     }
+    const recorded = { ...organizationHealth(), notification_reach: inboxDelivery }
     const { client, verifyCalls } = scenario([
       {
         id: 'getOrganizationDashboardHealth',
         status: 200,
         pathParams: { organization_id: 'org-first' },
-        json: organizationHealth(),
+        json: recorded,
       },
       { id: 'getPlatformDashboardHealth', status: 200, json: platformHealth() },
       {
@@ -140,9 +167,7 @@ describe.skipIf(!specification)('健康诊断配对规格', () => {
         json: { code: 'unavailable', message: '服务暂不可用。', request_id: 'req-1' },
       },
     ])
-    await expect(client.getOrganizationDashboardHealth('org-first')).resolves.toEqual(
-      organizationHealth(),
-    )
+    await expect(client.getOrganizationDashboardHealth('org-first')).resolves.toEqual(recorded)
     await expect(client.getPlatformDashboardHealth()).resolves.toEqual(platformHealth())
     await expect(client.getOrganizationDashboardHealth('org-first')).rejects.toMatchObject({
       status: 403,

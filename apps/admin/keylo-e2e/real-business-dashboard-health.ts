@@ -87,12 +87,13 @@ async function memberCounts(page: Page, org: string) {
 }
 
 async function checkUnavailable(page: Page) {
-  await Promise.all(
-    ['通知触达', '回调交付'].map(async (label) => {
-      const row = page.locator('dl > div').filter({ has: page.getByText(label, { exact: true }) })
-      await expect(row.getByText('不可用', { exact: true })).toBeVisible()
-    }),
-  )
+  await expect(
+    page.getByRole('region', { name: '近 7 天站内通知写入' }).getByText('不可用', { exact: true }),
+  ).toBeVisible()
+  const webhook = page
+    .locator('dl > div')
+    .filter({ has: page.getByText('回调交付', { exact: true }) })
+  await expect(webhook.getByText('不可用', { exact: true })).toBeVisible()
 }
 
 async function capture(page: Page, info: TestInfo, name: string) {

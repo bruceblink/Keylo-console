@@ -3,6 +3,62 @@ import { expect, type Request } from '@playwright/test'
 import { test } from './org-contract-cases'
 import { orgLogin } from './org-contract-ui'
 
+test('health diagnostics shows scoped inbox counts and clears them after permission changes', async ({
+  page,
+  orgApi,
+}) => {
+  orgApi.modules = ['organization-management', 'resources']
+  orgApi.platformPermissions = ['platform.audit.read', 'platform.announcements.read']
+  let organizationDelivery = true
+  const delivery = {
+    basis: 'inbox_recipient_records',
+    window_start: '2026-12-20T12:00:00Z',
+    recorded_publications: 2,
+    recipient_records: 7,
+  }
+  const common = {
+    observed_at: '2026-12-27T12:00:00Z',
+    webhook_delivery: 'unavailable',
+  }
+  orgApi.override('GET', '/organizations/org-first/dashboard/health', () => ({
+    status: 200,
+    json: {
+      ...common,
+      scope: 'organization',
+      organization_id: 'org-first',
+      members: { active: 3, total: 4, activation_rate: 0.75 },
+      notification_reach: organizationDelivery ? delivery : 'unavailable',
+    },
+  }))
+  orgApi.override('GET', '/platform/dashboard/health', () => ({
+    status: 200,
+    json: {
+      ...common,
+      scope: 'platform',
+      database: 'ready',
+      cache: 'disabled',
+      notification_reach: { ...delivery, recorded_publications: 0, recipient_records: 0 },
+    },
+  }))
+  await orgLogin(page)
+  await page.getByText('健康诊断', { exact: true }).click()
+  const inbox = page.getByRole('region', { name: '近 7 天站内通知写入' })
+  await expect(inbox.getByText('7', { exact: true })).toBeVisible()
+  const webhook = page
+    .locator('dl > div')
+    .filter({ has: page.getByText('回调交付', { exact: true }) })
+  await expect(webhook.getByText('不可用', { exact: true })).toBeVisible()
+  organizationDelivery = false
+  await page.getByRole('button', { name: '刷新诊断', exact: true }).click()
+  await expect(inbox.getByText('不可用', { exact: true })).toBeVisible()
+  await expect(inbox.getByText('7', { exact: true })).toHaveCount(0)
+
+  await page.getByRole('button', { name: '平台', exact: true }).click()
+  await expect(inbox.getByText('近 7 天没有已记录的公告发布。')).toBeVisible()
+  await expect(inbox.getByText('0', { exact: true })).toHaveCount(2)
+  await expect(inbox.getByText('7', { exact: true })).toHaveCount(0)
+})
+
 // 两个时间段各有两条成功记录，验证并列峰值选择较早的时间段。
 function trendMetrics(request: Request) {
   const url = new URL(request.url())
