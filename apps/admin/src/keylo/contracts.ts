@@ -13,6 +13,7 @@ const platformPermissionSchema = z.enum([
   'platform.dictionaries.read',
   'platform.dictionaries.write',
   'platform.identity_sources.read',
+  'platform.private_ca.certificates.read',
   'platform.login_statistics.read',
   'platform.parameters.read',
   'platform.parameters.write',

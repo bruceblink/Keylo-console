@@ -6,6 +6,7 @@ import {
   ClipboardCheck,
   FileText,
   IdCard,
+  BadgeCheck,
   ListTodo,
   Megaphone,
   Settings2,
@@ -124,6 +125,14 @@ export const consoleRoutes = {
     permission: 'platform.accounts.read',
     title: m.keylo_platform_accounts_page,
     icon: UserRound,
+    resources: true,
+  },
+  '/platform/certificates': {
+    group: 'platform',
+    scope: 'platform',
+    permission: 'platform.private_ca.certificates.read',
+    title: m.keylo_certificates_page,
+    icon: BadgeCheck,
     resources: true,
   },
   '/platform/identity-sources': {

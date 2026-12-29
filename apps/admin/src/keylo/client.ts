@@ -55,6 +55,11 @@ import {
   type PlatformAccountParams,
   type PlatformAccountStatusUpdate,
 } from './platform-account-contracts'
+import {
+  platformCertificatePageSchema,
+  platformCertificateParamsSchema,
+  type PlatformCertificateParams,
+} from './platform-certificate-contracts'
 import { platformIdentitySourcePageSchema } from './platform-identity-source-contracts'
 
 function organizationRolePath(org: string, role: string) {
@@ -304,6 +309,30 @@ export class KeyloClient extends InboxClient {
   async logout() {
     await this.request('/session', z.undefined(), 'DELETE', undefined, 45000, [204])
     this.clear()
+  }
+
+  async listPlatformCertificates(params: PlatformCertificateParams, signal?: AbortSignal) {
+    const { page, page_size, status } = inputValue(platformCertificateParamsSchema, params)
+    const query = new URLSearchParams()
+    if (page !== undefined) {
+      query.set('page', String(page))
+    }
+    if (page_size !== undefined) {
+      query.set('page_size', String(page_size))
+    }
+    if (status) {
+      query.set('status', status)
+    }
+    const { data } = await this.request(
+      '/platform/certificates' + (query.size ? '?' + query : ''),
+      platformCertificatePageSchema,
+      'GET',
+      undefined,
+      45000,
+      [200],
+      { signal },
+    )
+    return data
   }
 
   async listPlatformIdentitySources(params: PlatformDirectoryParams, signal?: AbortSignal) {

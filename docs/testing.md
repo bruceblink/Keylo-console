@@ -73,3 +73,15 @@ KEYLO_E2E_REAL=1 KEYLO_E2E_INBOX_HEALTH=1 pnpm --filter @likanug-console/admin e
 KEYLO_E2E_REAL=1 pnpm --filter @likanug-console/admin exec playwright \
   test -c playwright.keylo.config.ts --project=real --grep 'real platform identity sources list and filter'
 ```
+
+### 平台证书目录真实验收
+
+平台证书目录真实专项使用空库安装 Keylo 和 Console，再在隔离库准备合成的签发记录。
+平台账号须持有 `platform.private_ca.certificates.read`。`KEYLO_E2E_CERTIFICATE_SERIAL`
+指定唯一一条已撤销的平台证书序列号。可以加入组织范围的已撤销记录核对隔离。
+使用同源代理和以下真实浏览器用例验证筛选与授权。
+
+```bash
+KEYLO_E2E_REAL=1 pnpm --filter @likanug-console/admin exec playwright \
+  test -c playwright.keylo.config.ts --project=real --grep 'real platform certificate metadata and permissions'
+```

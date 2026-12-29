@@ -13,6 +13,6 @@ Node.js 使用 24 LTS（最低 24.11.0），pnpm 固定为 12.30.1。CI、开发
 | React / React Compiler          | `19.3.1` / `1.0.0`                         | 管理台界面和编译优化                |
 | TanStack Router / Query / Table | workspace catalog 中的锁定版本             | 路由、服务状态和列表                |
 | Paraglide JS                    | `3.5.1`                                    | 中文和英文界面文案                  |
-| Keylo OpenAPI 配对规格          | `fed927d7265bacc21a4444720c55eecbb57b7b9d` | 客户端、mock 与接口定义同步校验     |
+| Keylo OpenAPI 配对规格          | `5f52103e316f8b83da7c0d5bff9e5611c1a58256` | 客户端、mock 与接口定义同步校验     |
 
 版本以 `pnpm-workspace.yaml` 和 `pnpm-lock.yaml` 为准。Keylo 是独立服务，本仓库不带服务端运行时、数据库、Redis 或 Worker 依赖。

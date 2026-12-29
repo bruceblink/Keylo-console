@@ -23,6 +23,11 @@ const MembersPage = lazy(() =>
 const PlatformAccountsPage = lazy(() =>
   import('./platform-accounts').then((module) => ({ default: module.PlatformAccountsPage })),
 )
+const PlatformCertificatesPage = lazy(() =>
+  import('./platform-certificates').then((module) => ({
+    default: module.PlatformCertificatesPage,
+  })),
+)
 const PlatformIdentitySourcesPage = lazy(() =>
   import('./platform-identity-sources').then((module) => ({
     default: module.PlatformIdentitySourcesPage,
@@ -152,6 +157,9 @@ function ResourceArea({ path, organizationId }: { path: ConsolePath; organizatio
   switch (path) {
     case '/platform/accounts':
       page = <PlatformAccountsPage />
+      break
+    case '/platform/certificates':
+      page = <PlatformCertificatesPage />
       break
     case '/platform/identity-sources':
       page = <PlatformIdentitySourcesPage />
