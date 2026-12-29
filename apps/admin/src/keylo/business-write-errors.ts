@@ -8,7 +8,11 @@ export async function handleBusinessWriteError(
   error: unknown,
   handleError: (error: unknown) => Promise<void>,
 ) {
-  if (resource === 'identity-sources' && error instanceof KeyloError && error.status === 403) {
+  if (
+    (resource === 'identity-sources' || resource === 'certificate-revocation') &&
+    error instanceof KeyloError &&
+    error.status === 403
+  ) {
     try {
       await refreshSession(true)
       return

@@ -63,7 +63,7 @@ export function buildAuditFilters(
     hasControl(draft.action) ||
     (action && !auditActionFilterSchema.safeParse(action).success) ||
     (scope === 'organization' &&
-      ['identity_source.enable', 'identity_source.disable'].includes(action))
+      ['identity_source.enable', 'identity_source.disable', 'certificate.revoke'].includes(action))
   ) {
     return { invalid: 'action' }
   }

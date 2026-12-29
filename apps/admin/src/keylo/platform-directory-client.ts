@@ -18,9 +18,13 @@ import {
   type PlatformAccountStatusUpdate,
 } from './platform-account-contracts'
 import {
+  platformCertificateIdSchema,
   platformCertificatePageSchema,
   platformCertificateParamsSchema,
+  platformCertificateRevocationSchema,
+  platformCertificateSchema,
   type PlatformCertificateParams,
+  type PlatformCertificateRevocation,
 } from './platform-certificate-contracts'
 import {
   platformCertificateProfilePageSchema,
@@ -100,6 +104,52 @@ export abstract class PlatformDirectoryClient extends InboxClient {
       { signal },
     )
     return data
+  }
+
+  async getPlatformCertificate(certificateId: string, signal?: AbortSignal) {
+    if (!platformCertificateIdSchema.safeParse(certificateId).success) {
+      throw localError('invalid_path')
+    }
+    const { data, headers } = await this.request(
+      '/platform/certificates/' + segment(certificateId),
+      platformCertificateSchema,
+      'GET',
+      undefined,
+      45000,
+      [200],
+      { signal },
+    )
+    if (data.id !== certificateId) {
+      throw localError('invalid_response')
+    }
+    return { data, etag: strongEtag(headers) }
+  }
+
+  async revokePlatformCertificate(
+    certificateId: string,
+    input: PlatformCertificateRevocation,
+    etag: string,
+    operationId: string,
+    proof?: string,
+  ) {
+    if (!platformCertificateIdSchema.safeParse(certificateId).success) {
+      throw localError('invalid_path')
+    }
+    const body = inputValue(platformCertificateRevocationSchema, input)
+    const { data, headers } = await this.request(
+      '/platform/certificates/' + segment(certificateId) + '/revocation',
+      platformCertificateSchema,
+      'PUT',
+      body,
+      45000,
+      [200],
+      { headers: writeHeaders(operationId, proof, etag) },
+    )
+    const updatedEtag = strongEtag(headers)
+    if (data.id !== certificateId || data.status !== 'revoked' || updatedEtag === etag) {
+      throw localError('invalid_response')
+    }
+    return { data, etag: updatedEtag }
   }
 
   async listPlatformIdentitySources(params: PlatformDirectoryParams, signal?: AbortSignal) {

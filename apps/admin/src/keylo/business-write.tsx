@@ -29,6 +29,7 @@ import { keyloQueries, useKeylo } from './store'
 export type BusinessResource =
   | 'accounts'
   | 'identity-sources'
+  | 'certificate-revocation'
   | 'dictionaries'
   | 'dictionary-delete'
   | 'parameters'
@@ -108,6 +109,13 @@ function refreshBusiness(scope: BusinessWriteScope, resource: BusinessResource) 
       ) {
         return true
       }
+      if (
+        resource === 'certificate-revocation' &&
+        queryKey[1] === 'platform' &&
+        ['certificates', 'audit-events'].includes(String(queryKey[2]))
+      ) {
+        return true
+      }
       if (queryKey[1] === 'business') {
         const related =
           queryKey[4] === resource ||
@@ -164,6 +172,7 @@ type WriteOptions = {
 async function writeFailure(
   error: unknown,
   receiptId: string,
+  resource: BusinessResource,
   options: WriteOptions,
   handleError: (error: unknown) => Promise<void>,
   setConflict: (conflict: boolean) => void,
@@ -173,7 +182,12 @@ async function writeFailure(
     throw error.failure
   }
   useBusinessReceipts.getState().remove(receiptId)
-  if (error instanceof KeyloError && (error.status === 412 || error.code === 'version_conflict')) {
+  if (
+    error instanceof KeyloError &&
+    (error.status === 412 ||
+      error.code === 'version_conflict' ||
+      (resource === 'certificate-revocation' && error.code === 'invalid_transition'))
+  ) {
     setConflict(true)
     await options.onConflict()
   }
@@ -218,10 +232,16 @@ function businessCompletion(
 
 async function handleFailedConflict(
   result: OperationRecovery,
+  resource: BusinessResource,
   setConflict: (value: boolean) => void,
   onConflict?: WriteOptions['onConflict'],
 ) {
-  if (result.status === 'failed' && result.operation.error.code === 'version_conflict') {
+  if (
+    result.status === 'failed' &&
+    (result.operation.error.code === 'version_conflict' ||
+      (resource === 'certificate-revocation' &&
+        result.operation.error.code === 'invalid_transition'))
+  ) {
     setConflict(true)
     await onConflict?.()
   }
@@ -274,7 +294,7 @@ function useReceiptQuery(
         } else if (result.status === 'failed') {
           useBusinessReceipts.getState().remove(receiptId)
           setNotice({ id: notice.id, result })
-          await handleFailedConflict(result, setConflict, conflictAction)
+          await handleFailedConflict(result, resource, setConflict, conflictAction)
         } else {
           useBusinessReceipts.getState().put(receiptId, pendingReceipt(notice.id, result))
         }
@@ -366,7 +386,7 @@ export function useBusinessWrite(
         } else if (result.status === 'failed') {
           useBusinessReceipts.getState().remove(receiptId)
           setNotice({ id, result })
-          await handleFailedConflict(result, setConflict, options.onConflict)
+          await handleFailedConflict(result, resource, setConflict, options.onConflict)
         } else {
           useBusinessReceipts.getState().put(receiptId, pendingReceipt(id, result))
         }
@@ -374,7 +394,7 @@ export function useBusinessWrite(
         if (scopeTask.signal.aborted) {
           return
         }
-        await writeFailure(error, receiptId, options, handleWriteError, setConflict)
+        await writeFailure(error, receiptId, resource, options, handleWriteError, setConflict)
       } finally {
         setVerifying(false)
         scopeTask.end()

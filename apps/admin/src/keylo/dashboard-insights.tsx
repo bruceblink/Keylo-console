@@ -26,6 +26,7 @@ const moduleLabels: Record<DashboardModule, () => string> = {
   approval_workflows: m.keylo_approval_workflow_page,
   approvals: m.keylo_approval_page,
   announcements: m.keylo_workbench_announcements,
+  certificates: m.keylo_certificates_page,
   dictionaries: m.keylo_workbench_dictionaries,
   files: m.keylo_insights_files,
   invitations: m.keylo_insights_invitations,
@@ -42,6 +43,7 @@ const actionLabels: Record<DashboardAction, () => string> = {
   'account.profile.replace': m.keylo_profile_action,
   'identity_source.enable': m.keylo_identity_sources_action_enable,
   'identity_source.disable': m.keylo_identity_sources_action_disable,
+  'certificate.revoke': m.keylo_certificates_action_revoke,
   'approval.workflow.draft': m.keylo_insights_workflow_draft,
   'approval.workflow.publish': m.keylo_insights_workflow_publish,
   'approval.workflow.deactivate': m.keylo_insights_workflow_deactivate,
@@ -97,6 +99,7 @@ const modulePaths: Record<
   },
   platform: {
     accounts: '/platform/accounts',
+    certificates: '/platform/certificates',
     identity_sources: '/platform/identity-sources',
     announcements: '/platform/announcements',
     dictionaries: '/platform/dictionaries',

@@ -70,6 +70,8 @@ function actionLabel(action: string) {
       return m.keylo_identity_sources_action_enable()
     case 'identity_source.disable':
       return m.keylo_identity_sources_action_disable()
+    case 'certificate.revoke':
+      return m.keylo_certificates_action_revoke()
     case 'member.roles.replace':
       return m.keylo_audit_action_roles()
     case 'role.create':

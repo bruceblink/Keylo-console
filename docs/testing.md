@@ -87,6 +87,17 @@ KEYLO_E2E_REAL=1 KEYLO_E2E_PLATFORM_IDENTITY_SOURCE_STATUS=1 pnpm --filter @lika
   test -c playwright.keylo.config.ts --project=real --grep 'real platform identity source status requires TOTP and records audit'
 ```
 
+### 平台证书撤销真实验收
+
+使用隔离空库和同源 Console。合成平台账号须持有证书读写与平台审计权限，并完成本人 TOTP 注册。
+仅在测试进程中提供 `KEYLO_E2E_TOTP_SEED`。`KEYLO_E2E_CERTIFICATE_TARGET` 指定一张已签发的合成平台证书 ID。
+测试会永久撤销该证书，核对强 ETag、操作回执和审计。每次运行须准备新的合成证书。不要使用生产证书。
+
+```bash
+KEYLO_E2E_REAL=1 KEYLO_E2E_PLATFORM_CERTIFICATE_REVOCATION=1 pnpm --filter @likanug-console/admin exec playwright \
+  test -c playwright.keylo.config.ts --project=real --grep 'real platform certificate revocation requires TOTP and records audit'
+```
+
 ### 平台证书目录真实验收
 
 平台证书目录真实专项使用空库安装 Keylo 和 Console，再在隔离库准备合成的签发记录。
