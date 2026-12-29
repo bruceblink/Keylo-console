@@ -161,6 +161,51 @@ test('role list rate limit waits before retrying', async ({ page, orgApi }) => {
   await expect(page.getByText('组织管理员', { exact: true }).first()).toBeVisible()
 })
 
+test('audit action and result filters reset pagination and persist on retry', async ({
+  page,
+  orgApi,
+}) => {
+  orgApi.largeLists = true
+  await orgLogin(page)
+  await page.goto('/organization/audit')
+  await page.getByRole('button', { name: '下一页' }).click()
+  await expect.poll(() => orgApi.reads.at(-1)).toContain('page=2')
+
+  const action = page.getByRole('textbox', { name: '动作代码' })
+  await action.fill('member.*')
+  const submit = page.getByRole('button', { name: '查询', exact: true })
+  await submit.click()
+  await expect(action).toHaveAttribute('aria-invalid', 'true')
+  await expect.poll(() => orgApi.reads.at(-1)).toContain('page=2')
+
+  await action.fill('member.roles.replace')
+  const result = page.getByRole('combobox', { name: '结果', exact: true })
+  await result.selectOption('failed')
+  await submit.click()
+  const query = /page=1.*action=member\.roles\.replace&result=failed/
+  await expect.poll(() => orgApi.reads.at(-1)).toMatch(query)
+  await expect(page.getByText('没有符合条件的审计记录。')).toBeVisible()
+  await expect(page.getByRole('button', { name: '查看详情' })).toHaveCount(0)
+
+  orgApi.readFailure = { path: `${orgPath}/audit-events`, status: 503, code: 'unavailable' }
+  await submit.click()
+  await expect(page.getByRole('alert')).toBeVisible({ timeout: 15_000 })
+  orgApi.readFailure = undefined
+  await page.getByRole('button', { name: '重试', exact: true }).click()
+  await expect.poll(() => orgApi.reads.at(-1)).toMatch(query)
+  await expect(page.getByText('没有符合条件的审计记录。')).toBeVisible()
+
+  await result.selectOption('success')
+  await submit.click()
+  await expect(page.getByRole('button', { name: '查看详情' }).first()).toBeVisible()
+  orgApi.permissions = orgApi.permissions.filter(
+    (permission) => permission !== 'organization.audit.read',
+  )
+  await submit.click()
+  await expect(page.getByRole('button', { name: '刷新会话' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '查看详情' })).toHaveCount(0)
+})
+
 test('receipt rate limit waits and retries only the original operation', async ({
   page,
   orgApi,

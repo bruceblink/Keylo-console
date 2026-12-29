@@ -102,7 +102,8 @@ const calls: Record<string, (client: KeyloClient) => Promise<unknown>> = {
       operationId,
       proof,
     ),
-  listPlatformAuditEvents: (c) => c.listPlatformAuditEvents(page),
+  listPlatformAuditEvents: (c) =>
+    c.listPlatformAuditEvents({ ...page, action: 'dictionary.create', result: 'success' }),
   listPlatformDictionaries: (c) => c.listPlatformDictionaries(page),
   listOrganizationDictionaries: (c) => c.listOrganizationDictionaries(org, page),
   createPlatformDictionary: (c) =>
@@ -136,7 +137,13 @@ describe.skipIf(!specification)('业务接口配对规格', () => {
     )
     const query =
       path.endsWith('s') && method === 'get' && operation.parameters?.length
-        ? { page: '2', page_size: '37' }
+        ? {
+            page: '2',
+            page_size: '37',
+            ...(name === 'listPlatformAuditEvents'
+              ? { action: 'dictionary.create', result: 'success' }
+              : {}),
+          }
         : undefined
     const headers =
       method !== 'get'

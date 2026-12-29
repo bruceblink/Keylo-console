@@ -519,7 +519,9 @@ export class OrgContractServer extends ContractServer {
           (!url.searchParams.has('operation_id') ||
             item.operation_id === url.searchParams.get('operation_id')) &&
           (!url.searchParams.has('target_id') ||
-            item.target_id === url.searchParams.get('target_id')),
+            item.target_id === url.searchParams.get('target_id')) &&
+          (!url.searchParams.has('action') || item.action === url.searchParams.get('action')) &&
+          (!url.searchParams.has('result') || item.result === url.searchParams.get('result')),
       )
       return {
         status: 200,

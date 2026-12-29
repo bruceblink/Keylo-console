@@ -1,14 +1,20 @@
 import { expect, it } from 'vitest'
 
-import { buildAuditFilters, initialAuditOperation } from './audit-logic'
-
-const empty = { operation: '', request: '', actor: '', target: '', from: '', to: '' }
+import { buildAuditFilters, emptyAuditDraft as empty, initialAuditOperation } from './audit-logic'
 
 it('深链只接受一个有效操作 ID，不读取其他参数', () => {
   const id = 'operation-1234567890123'
   expect(initialAuditOperation(`?operation_id=${id}&password=secret`)).toBe(id)
   expect(initialAuditOperation(`?operation_id=${id}&operation_id=${id}`)).toBe('')
   expect(initialAuditOperation('?operation_id=short')).toBe('')
+})
+
+it('按审计动作代码和结果筛选并拒绝无效值', () => {
+  expect(buildAuditFilters({ ...empty, action: ' approval.execute ', result: 'failed' })).toEqual({
+    params: { action: 'approval.execute', result: 'failed' },
+  })
+  expect(buildAuditFilters({ ...empty, action: 'approval.*' })).toEqual({ invalid: 'action' })
+  expect(buildAuditFilters({ ...empty, result: 'missing' })).toEqual({ invalid: 'result' })
 })
 
 it('筛选值按接口字段发送，空值不发送', () => {

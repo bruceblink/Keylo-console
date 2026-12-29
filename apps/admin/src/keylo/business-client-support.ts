@@ -91,6 +91,8 @@ export function queryString(params: AuditParams) {
     'request_id',
     'actor_id',
     'target_id',
+    'action',
+    'result',
     'from',
     'to',
   ] as const) {

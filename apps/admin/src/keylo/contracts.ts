@@ -186,6 +186,11 @@ export const acceptedInvitationSchema = z.strictObject({
   member_id: text,
   user_id: text,
 })
+export const auditResultSchema = z.enum(['success', 'denied', 'failed'])
+export const auditActionFilterSchema = z
+  .string()
+  .max(80)
+  .regex(/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/)
 const auditEventSchema = z.strictObject({
   id: z.string(),
   organization_id: z.string(),
@@ -193,7 +198,7 @@ const auditEventSchema = z.strictObject({
   action: z.string(),
   target_type: z.string(),
   target_id: z.string(),
-  result: z.enum(['success', 'denied', 'failed']),
+  result: auditResultSchema,
   occurred_at: timestamp,
   request_id: z.string(),
   operation_id: operationIdSchema,
@@ -242,6 +247,8 @@ export type AuditParams = PageParams & {
   request_id?: string
   actor_id?: string
   target_id?: string
+  action?: string
+  result?: z.infer<typeof auditResultSchema>
   from?: string
   to?: string
 }
@@ -256,6 +263,8 @@ export const auditParamsSchema = pageParamsSchema.extend({
   request_id: text.optional(),
   actor_id: text.optional(),
   target_id: text.optional(),
+  action: auditActionFilterSchema.optional(),
+  result: auditResultSchema.optional(),
   from: utcQueryTime.optional(),
   to: utcQueryTime.optional(),
 })

@@ -329,6 +329,8 @@ describe.skipIf(!specification)('组织接口配对流程', () => {
       request_id: 'req-1',
       actor_id: 'user-1',
       target_id: member,
+      action: 'approval.execute',
+      result: 'failed' as const,
       from: '2026-12-26T00:00:00Z',
       to: '2026-12-27T00:00:00Z',
     }

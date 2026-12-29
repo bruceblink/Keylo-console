@@ -1,11 +1,18 @@
 import { hasControl } from './account-validation'
-import { operationIdSchema, type AuditParams } from './contracts'
+import {
+  auditActionFilterSchema,
+  auditResultSchema,
+  operationIdSchema,
+  type AuditParams,
+} from './contracts'
 
 export type AuditDraft = {
   operation: string
   request: string
   actor: string
   target: string
+  action: string
+  result: string
   from: string
   to: string
 }
@@ -15,6 +22,8 @@ export const emptyAuditDraft: AuditDraft = {
   request: '',
   actor: '',
   target: '',
+  action: '',
+  result: '',
   from: '',
   to: '',
 }
@@ -47,6 +56,20 @@ export function buildAuditFilters(
     if (value) {
       params[key] = value
     }
+  }
+  const action = draft.action.trim()
+  if (hasControl(draft.action) || (action && !auditActionFilterSchema.safeParse(action).success)) {
+    return { invalid: 'action' }
+  }
+  if (action) {
+    params.action = action
+  }
+  if (draft.result) {
+    const result = auditResultSchema.safeParse(draft.result)
+    if (!result.success) {
+      return { invalid: 'result' }
+    }
+    params.result = result.data
   }
   for (const field of ['from', 'to'] as const) {
     if (draft[field]) {

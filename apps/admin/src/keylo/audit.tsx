@@ -22,7 +22,7 @@ import {
 import { type PlatformAuditEvent } from './business-contracts'
 import { readBusinessScope } from './business-read'
 import { keyloClient } from './client'
-import { type AuditEvent, type AuditParams } from './contracts'
+import { auditResultSchema, type AuditEvent, type AuditParams } from './contracts'
 import { ErrorNotice, useRetrySeconds } from './feedback'
 import {
   ListBody,
@@ -125,7 +125,7 @@ function AuditFilters({
         onSearch()
       }}
     >
-      <div className="grid min-w-0 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid min-w-0 gap-2 sm:grid-cols-2 xl:grid-cols-4">
         {fields.map(([field, label, type]) => (
           <div key={field} className="grid min-w-0 gap-1">
             <label htmlFor={`audit-${field}`} className="text-sm font-medium">
@@ -142,6 +142,40 @@ function AuditFilters({
             />
           </div>
         ))}
+        <div className="grid min-w-0 gap-1">
+          <label htmlFor="audit-action" className="text-sm font-medium">
+            {m.keylo_audit_action_code()}
+          </label>
+          <Input
+            id="audit-action"
+            className="min-w-0"
+            placeholder="approval.execute"
+            value={draft.action}
+            aria-invalid={invalid === 'action'}
+            aria-describedby={invalid === 'action' ? 'audit-invalid' : undefined}
+            onChange={(event) => setDraft({ ...draft, action: event.target.value })}
+          />
+        </div>
+        <div className="grid min-w-0 gap-1">
+          <label htmlFor="audit-result" className="text-sm font-medium">
+            {m.keylo_audit_result()}
+          </label>
+          <select
+            id="audit-result"
+            className="border-input bg-background focus-visible:ring-ring h-9 min-w-0 rounded-md border px-3 text-sm focus-visible:ring-2"
+            value={draft.result}
+            aria-invalid={invalid === 'result'}
+            aria-describedby={invalid === 'result' ? 'audit-invalid' : undefined}
+            onChange={(event) => setDraft({ ...draft, result: event.target.value })}
+          >
+            <option value="">{m.keylo_audit_all_results()}</option>
+            {auditResultSchema.options.map((result) => (
+              <option key={result} value={result}>
+                {resultLabel(result)}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
       {invalid && (
         <p id="audit-invalid" role="alert" className="text-destructive text-sm">

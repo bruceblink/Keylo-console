@@ -2720,6 +2720,8 @@
   "keylo_audit_query": "Search",
   "keylo_audit_clear": "Clear filters",
   "keylo_audit_action": "Action",
+  "keylo_audit_action_code": "Action code",
+  "keylo_audit_all_results": "All results",
   "keylo_audit_actor_label": "Actor",
   "keylo_audit_target_label": "Target",
   "keylo_audit_time": "Time",

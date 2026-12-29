@@ -2720,6 +2720,8 @@
   "keylo_audit_query": "查询",
   "keylo_audit_clear": "清除筛选",
   "keylo_audit_action": "动作",
+  "keylo_audit_action_code": "动作代码",
+  "keylo_audit_all_results": "全部结果",
   "keylo_audit_actor_label": "操作者",
   "keylo_audit_target_label": "目标",
   "keylo_audit_time": "时间",
