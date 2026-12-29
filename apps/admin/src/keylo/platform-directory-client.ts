@@ -39,9 +39,13 @@ import {
   type PlatformIdentitySourceStatus,
 } from './platform-identity-source-contracts'
 import {
+  platformTrustDomainIdSchema,
   platformTrustDomainPageSchema,
   platformTrustDomainParamsSchema,
+  platformTrustDomainSchema,
+  platformTrustDomainStatusUpdateSchema,
   type PlatformTrustDomainParams,
+  type PlatformTrustDomainStatusUpdate,
 } from './platform-trust-domain-contracts'
 import {
   platformWorkloadIdentityPageSchema,
@@ -73,6 +77,52 @@ export abstract class PlatformDirectoryClient extends InboxClient {
       { signal },
     )
     return data
+  }
+
+  async getPlatformTrustDomain(id: string, signal?: AbortSignal) {
+    if (!platformTrustDomainIdSchema.safeParse(id).success) {
+      throw localError('invalid_path')
+    }
+    const { data, headers } = await this.request(
+      '/platform/trust-domains/' + segment(id),
+      platformTrustDomainSchema,
+      'GET',
+      undefined,
+      45000,
+      [200],
+      { signal },
+    )
+    if (data.id !== id) {
+      throw localError('invalid_response')
+    }
+    return { data, etag: strongEtag(headers) }
+  }
+
+  async disablePlatformTrustDomain(
+    id: string,
+    input: PlatformTrustDomainStatusUpdate,
+    etag: string,
+    operationId: string,
+    proof?: string,
+  ) {
+    if (!platformTrustDomainIdSchema.safeParse(id).success) {
+      throw localError('invalid_path')
+    }
+    const body = inputValue(platformTrustDomainStatusUpdateSchema, input)
+    const { data, headers } = await this.request(
+      '/platform/trust-domains/' + segment(id) + '/status',
+      platformTrustDomainSchema,
+      'PUT',
+      body,
+      45000,
+      [200],
+      { headers: writeHeaders(operationId, proof, etag) },
+    )
+    const updatedEtag = strongEtag(headers)
+    if (data.id !== id || data.status !== 'disabled' || updatedEtag === etag) {
+      throw localError('invalid_response')
+    }
+    return { data, etag: updatedEtag }
   }
 
   async listPlatformCertificateProfiles(

@@ -1,22 +1,18 @@
-import { DetailDrawerShell } from '@/components/shells/detail-drawer-shell'
 import { Button } from '@/components/ui/button'
 import { formatDateTime } from '@/lib/format-date'
 import { m } from '@/paraglide/messages.js'
-import { skipToken, useQuery } from '@tanstack/react-query'
-import { RefreshCw } from 'lucide-react'
 import { useRef, useState } from 'react'
 
-import { BusinessWriteNotice, type useBusinessWrite } from './business-write'
-import { KeyloError, keyloClient } from './client'
-import { ErrorNotice, useRetrySeconds } from './feedback'
+import { type useBusinessWrite } from './business-write'
+import { keyloClient } from './client'
 import { ListStatus } from './list-panel'
-import { useOrgAccess } from './org-access'
 import {
   type PlatformCertificate,
   type PlatformCertificateRevocation,
 } from './platform-certificate-contracts'
 import { certificateStatusLabels } from './platform-certificate-labels'
 import { CertificateRevocationForm } from './platform-certificate-revocation-form'
+import { PlatformChangeDrawer } from './platform-change-drawer'
 import { useKeylo } from './store'
 
 type Writer = ReturnType<typeof useBusinessWrite>
@@ -152,90 +148,32 @@ export function PlatformCertificateDrawer({
   onSubmitTarget: (id: string) => void
   onRefreshList: () => void
 }) {
-  const { handleError } = useOrgAccess()
-  const version = useKeylo((state) => state.scopeVersion)
-  const query = useQuery({
-    queryKey: ['keylo', 'platform', 'certificates', version, 'detail', id],
-    queryFn: id
-      ? async ({ signal }) => {
-          try {
-            return await keyloClient.getPlatformCertificate(id, signal)
-          } catch (error) {
-            if (!signal.aborted) {
-              await handleError(error)
-            }
-            throw error
-          }
-        }
-      : skipToken,
-    gcTime: 0,
-    retry: false,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-  })
-  const seconds = useRetrySeconds(query.error, query.errorUpdatedAt)
-  const unavailable = query.error instanceof KeyloError && query.error.status === 404
-  async function refresh() {
-    const result = await query.refetch()
-    if (result.isSuccess) {
-      onRefreshList()
-    }
-  }
-  if (!id) {
-    return null
-  }
   return (
-    <DetailDrawerShell
-      open={!writer.verifying}
-      onOpenChange={(open) => {
-        if (!open && !writer.feedback.busy) {
-          onClose()
-        }
-      }}
+    <PlatformChangeDrawer
+      id={id}
+      resource="certificates"
       title={m.keylo_certificates_detail()}
       description={m.keylo_certificates_description()}
-      footer={
-        <Button
-          variant="outline"
-          disabled={query.isFetching || Boolean(seconds)}
-          onClick={() => {
-            if (unavailable) {
-              onRefreshList()
-              onClose()
-            } else {
-              void refresh()
-            }
-          }}
-        >
-          <RefreshCw aria-hidden="true" />
-          {unavailable
-            ? m.keylo_platform_accounts_refresh_list()
-            : m.keylo_platform_accounts_refresh_detail()}
-        </Button>
-      }
+      unavailableText={m.keylo_certificates_unavailable()}
+      read={(target, signal) => keyloClient.getPlatformCertificate(target, signal)}
+      writer={writer}
+      operationTarget={operationTarget}
+      onClose={onClose}
+      onRefreshList={onRefreshList}
     >
-      <div className="grid gap-4">
-        {(operationTarget === id || writer.blocked) && <BusinessWriteNotice writer={writer} />}
-        {query.isPending ? (
-          <p role="status">{m.keylo_loading()}</p>
-        ) : unavailable ? (
-          <p role="status">{m.keylo_certificates_unavailable()}</p>
-        ) : query.isError ? (
-          <ErrorNotice error={query.error} seconds={seconds} />
-        ) : (
-          <>
-            <CertificateFacts certificate={query.data.data} />
-            <RevocationActions
-              key={`${id}:${query.data.etag}`}
-              certificate={query.data.data}
-              etag={query.data.etag}
-              writer={writer}
-              refresh={refresh}
-              onSubmitTarget={onSubmitTarget}
-            />
-          </>
-        )}
-      </div>
-    </DetailDrawerShell>
+      {(certificate, etag, refresh) => (
+        <>
+          <CertificateFacts certificate={certificate} />
+          <RevocationActions
+            key={`${id}:${etag}`}
+            certificate={certificate}
+            etag={etag}
+            writer={writer}
+            refresh={refresh}
+            onSubmitTarget={onSubmitTarget}
+          />
+        </>
+      )}
+    </PlatformChangeDrawer>
   )
 }

@@ -4,6 +4,7 @@ import { type BusinessWriteScope } from './business-access'
 import { type BusinessResource } from './business-write'
 import { KeyloError } from './client'
 import { type Session } from './contracts'
+import { isPlatformChangeResource, platformChangeResources } from './platform-change-resources'
 import { useKeylo } from './store'
 
 export type PendingReceipt = {
@@ -40,19 +41,12 @@ export function receiptOwner(session?: Session) {
   return session.user.id
 }
 
-type PlatformStatusResource = 'accounts' | 'identity-sources' | 'certificate-revocation'
-const platformStatusPermissions: Record<PlatformStatusResource, string> = {
-  accounts: 'platform.accounts',
-  'identity-sources': 'platform.identity_sources',
-  'certificate-revocation': 'platform.private_ca.certificates',
-}
-
 function platformStatusReceipt(
   session: Session,
   scope: BusinessWriteScope,
-  resource: PlatformStatusResource,
+  resource: keyof typeof platformChangeResources,
 ) {
-  const prefix = platformStatusPermissions[resource]
+  const prefix = platformChangeResources[resource].permissionPrefix
   const permissions = [`${prefix}.read`, `${prefix}.write`]
   return scope.type === 'platform' &&
     permissions.every((permission) =>
@@ -84,11 +78,7 @@ export function receiptKey(
   }
   const prefix = scope.type === 'platform' ? 'platform' : 'organization'
   const permissions = scope.type === 'platform' ? session.platform_permissions : session.permissions
-  if (
-    resource === 'accounts' ||
-    resource === 'identity-sources' ||
-    resource === 'certificate-revocation'
-  ) {
+  if (isPlatformChangeResource(resource)) {
     return platformStatusReceipt(session, scope, resource)
   }
   if (scope.type === 'organization') {

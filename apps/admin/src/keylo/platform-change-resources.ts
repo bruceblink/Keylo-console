@@ -1,0 +1,52 @@
+export type PlatformChangeResource =
+  | 'accounts'
+  | 'identity-sources'
+  | 'certificate-revocation'
+  | 'trust-domain-disable'
+
+export const platformChangeResources: Record<
+  PlatformChangeResource,
+  {
+    permissionPrefix: string
+    queryKeys: readonly string[]
+    refreshOnInvalidTransition: boolean
+    refreshSessionOnForbidden: boolean
+  }
+> = {
+  accounts: {
+    permissionPrefix: 'platform.accounts',
+    queryKeys: ['accounts'],
+    refreshOnInvalidTransition: false,
+    refreshSessionOnForbidden: false,
+  },
+  'identity-sources': {
+    permissionPrefix: 'platform.identity_sources',
+    queryKeys: ['identity-sources', 'audit-events'],
+    refreshOnInvalidTransition: false,
+    refreshSessionOnForbidden: true,
+  },
+  'certificate-revocation': {
+    permissionPrefix: 'platform.private_ca.certificates',
+    queryKeys: ['certificates', 'audit-events'],
+    refreshOnInvalidTransition: true,
+    refreshSessionOnForbidden: true,
+  },
+  'trust-domain-disable': {
+    permissionPrefix: 'platform.private_ca.trust_domains',
+    queryKeys: ['trust-domains', 'audit-events'],
+    refreshOnInvalidTransition: true,
+    refreshSessionOnForbidden: true,
+  },
+}
+
+export function isPlatformChangeResource(resource: string): resource is PlatformChangeResource {
+  return Object.hasOwn(platformChangeResources, resource)
+}
+
+export function refreshOnInvalidTransition(resource: string, code: string) {
+  return (
+    code === 'invalid_transition' &&
+    isPlatformChangeResource(resource) &&
+    platformChangeResources[resource].refreshOnInvalidTransition
+  )
+}

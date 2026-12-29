@@ -181,6 +181,7 @@ const activity = z.strictObject({
     'identity_source.enable',
     'identity_source.disable',
     'certificate.revoke',
+    'trust_domain.disable',
     'dictionary.create',
     'dictionary.replace',
     'dictionary.delete',
@@ -208,6 +209,7 @@ const activity = z.strictObject({
     'account',
     'identity_source',
     'certificate',
+    'trust_domain',
     'dictionary',
     'parameter',
     'announcement',
@@ -255,11 +257,14 @@ export const workbenchSchema = z
           item.action,
         )
         const certificateAction = item.action === 'certificate.revoke'
+        const trustDomainAction = item.action === 'trust_domain.disable'
         return (
           accountAction === (item.target_type === 'account') &&
           sourceAction === (item.target_type === 'identity_source') &&
           certificateAction === (item.target_type === 'certificate') &&
-          (!(accountAction || sourceAction || certificateAction) || value.scope === 'platform')
+          trustDomainAction === (item.target_type === 'trust_domain') &&
+          (!(accountAction || sourceAction || certificateAction || trustDomainAction) ||
+            value.scope === 'platform')
         )
       }),
   )

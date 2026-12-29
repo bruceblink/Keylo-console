@@ -72,6 +72,8 @@ function actionLabel(action: string) {
       return m.keylo_identity_sources_action_disable()
     case 'certificate.revoke':
       return m.keylo_certificates_action_revoke()
+    case 'trust_domain.disable':
+      return m.keylo_trust_domains_action_disable()
     case 'member.roles.replace':
       return m.keylo_audit_action_roles()
     case 'role.create':

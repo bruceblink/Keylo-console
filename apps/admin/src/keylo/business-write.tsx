@@ -24,12 +24,16 @@ import {
   type OperationRecovery,
 } from './operation'
 import { useOrgAccess } from './org-access'
+import {
+  isPlatformChangeResource,
+  platformChangeResources,
+  refreshOnInvalidTransition,
+  type PlatformChangeResource,
+} from './platform-change-resources'
 import { keyloQueries, useKeylo } from './store'
 
 export type BusinessResource =
-  | 'accounts'
-  | 'identity-sources'
-  | 'certificate-revocation'
+  | PlatformChangeResource
   | 'dictionaries'
   | 'dictionary-delete'
   | 'parameters'
@@ -99,22 +103,8 @@ function refreshBusiness(scope: BusinessWriteScope, resource: BusinessResource) 
           'audit-events',
         ].includes(String(queryKey[3]))
       }
-      if (resource === 'accounts' && queryKey[1] === 'platform' && queryKey[2] === 'accounts') {
-        return true
-      }
-      if (
-        resource === 'identity-sources' &&
-        queryKey[1] === 'platform' &&
-        ['identity-sources', 'audit-events'].includes(String(queryKey[2]))
-      ) {
-        return true
-      }
-      if (
-        resource === 'certificate-revocation' &&
-        queryKey[1] === 'platform' &&
-        ['certificates', 'audit-events'].includes(String(queryKey[2]))
-      ) {
-        return true
+      if (isPlatformChangeResource(resource) && queryKey[1] === 'platform') {
+        return platformChangeResources[resource].queryKeys.includes(String(queryKey[2]))
       }
       if (queryKey[1] === 'business') {
         const related =
@@ -186,7 +176,7 @@ async function writeFailure(
     error instanceof KeyloError &&
     (error.status === 412 ||
       error.code === 'version_conflict' ||
-      (resource === 'certificate-revocation' && error.code === 'invalid_transition'))
+      refreshOnInvalidTransition(resource, error.code))
   ) {
     setConflict(true)
     await options.onConflict()
@@ -239,8 +229,7 @@ async function handleFailedConflict(
   if (
     result.status === 'failed' &&
     (result.operation.error.code === 'version_conflict' ||
-      (resource === 'certificate-revocation' &&
-        result.operation.error.code === 'invalid_transition'))
+      refreshOnInvalidTransition(resource, result.operation.error.code))
   ) {
     setConflict(true)
     await onConflict?.()

@@ -110,6 +110,17 @@ KEYLO_E2E_REAL=1 pnpm --filter @likanug-console/admin exec playwright \
   test -c playwright.keylo.config.ts --project=real --grep 'real platform certificate metadata and permissions'
 ```
 
+### 平台信任域停用真实验收
+
+使用隔离空库和同源 Console。合成平台账号须持有信任域读写和平台审计权限，并完成本人 TOTP 注册。
+`KEYLO_E2E_TOTP_SEED` 只在测试进程中提供。`KEYLO_E2E_TRUST_DOMAIN_TARGET` 指定已启用的合成平台信任域 ID。
+测试会永久停用该域，核对强 ETag、操作回执和审计。每次运行准备新的合成域，禁止使用生产信任域。
+
+```bash
+KEYLO_E2E_REAL=1 KEYLO_E2E_PLATFORM_TRUST_DOMAIN_DISABLE=1 pnpm --filter @likanug-console/admin exec playwright \
+  test -c playwright.keylo.config.ts --project=real --grep 'real platform trust domain disable requires TOTP and records audit'
+```
+
 ### 平台信任域目录真实验收
 
 使用隔离 Keylo 和本机 Console 同源代理。平台账号须持有 `platform.private_ca.trust_domains.read`，
