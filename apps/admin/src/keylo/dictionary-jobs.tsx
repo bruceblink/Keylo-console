@@ -15,6 +15,7 @@ import {
 } from './business-ui'
 import { BusinessWriteNotice, useBusinessWrite } from './business-write'
 import { keyloClient } from './client'
+import { DictionaryJobCatalog } from './dictionary-job-catalog'
 import { JobResultDeleteAction, useJobResultDeletion } from './dictionary-job-deletion'
 import { ErrorNotice } from './feedback'
 import { ListStatus } from './list-panel'
@@ -351,21 +352,24 @@ function OrganizationJobs({ scope, org }: { scope: BusinessScope; org: string })
       title={m.keylo_transfer_jobs()}
       description={m.keylo_transfer_jobs_intro()}
       actions={
-        <Button
-          variant="outline"
-          disabled={list.query.isFetching}
-          onClick={() => void list.query.refetch()}
-        >
-          {m.keylo_transfer_refresh()}
-        </Button>
+        <>
+          <DictionaryJobCatalog scope={scope} org={org} />
+          <Button
+            variant="outline"
+            disabled={list.query.isFetching}
+            onClick={() => void list.query.refetch()}
+          >
+            {m.keylo_transfer_refresh()}
+          </Button>
+        </>
       }
     >
       {!id && <BusinessWriteNotice writer={writer} />}
       {!id && <BusinessWriteNotice writer={deletion.writer} />}
       <DictionaryJobFilters
         filters={filters}
-        importAllowed={access.importAllowed}
-        exportAllowed={access.exportAllowed}
+        importAllowed={access.can('organization.dictionaries.import')}
+        exportAllowed={access.can('organization.dictionaries.export')}
         onChange={(next) => {
           setFilters(next)
           list.setPage(1)

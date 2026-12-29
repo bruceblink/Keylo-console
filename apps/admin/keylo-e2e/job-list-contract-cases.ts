@@ -12,6 +12,47 @@ const test = base.extend<{ jobsApi: JobsContractServer }>({
   },
 })
 
+test('job catalog shows retention and reads current permissions when reopened', async ({
+  page,
+  jobsApi,
+}) => {
+  await orgLogin(page)
+  await page.goto('/organization/dictionary-jobs')
+  const trigger = page.getByRole('button', { name: '任务目录' })
+  const catalog = page.getByRole('dialog', { name: '任务目录' })
+  await expect(trigger).toBeVisible()
+  expect(jobsApi.catalogRequests).toBe(0)
+  await trigger.click()
+  await expect(catalog.getByRole('heading', { name: '导出 CSV' })).toBeVisible()
+  await expect(catalog.getByRole('heading', { name: '导入 CSV' })).toBeVisible()
+  await expect(catalog.getByText('导出结果不会自动清理。', { exact: false })).toBeVisible()
+  await expect(catalog.getByText('导入不生成可下载结果。', { exact: false })).toBeVisible()
+  await expect(catalog.getByText('可以在本人成功的导出任务详情中清理 CSV。')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(catalog).toHaveCount(0)
+  jobsApi.permissions = ['organization.dictionaries.export']
+
+  await trigger.click()
+  await expect(catalog.getByText('无权创建此类任务')).toBeVisible()
+  await expect(catalog.getByText('无权清理导出结果。')).toBeVisible()
+  await expect(catalog.getByRole('heading', { name: '导入 CSV' })).toHaveCount(0)
+  expect(jobsApi.catalogRequests).toBe(2)
+})
+
+test('job catalog can retry after a failed response', async ({ page, jobsApi }) => {
+  jobsApi.failNextCatalog = true
+  await orgLogin(page)
+  await page.goto('/organization/dictionary-jobs')
+  await page.getByRole('button', { name: '任务目录' }).click()
+  const catalog = page.getByRole('dialog', { name: '任务目录' })
+  await expect(catalog.getByRole('alert')).toBeVisible()
+  await expect(catalog.getByRole('list')).toHaveCount(0)
+  await catalog.getByRole('button', { name: '重试' }).click()
+  await expect(catalog.getByRole('heading', { name: '导出 CSV' })).toBeVisible()
+  await expect(catalog.getByRole('alert')).toHaveCount(0)
+  expect(jobsApi.catalogRequests).toBe(2)
+})
+
 test('delete export content while retaining the job record', async ({ page, jobsApi }) => {
   await orgLogin(page)
   await page.goto('/organization/dictionary-jobs')
@@ -74,13 +115,7 @@ test('job type filter only offers kinds permitted by the current session', async
   page,
   jobsApi,
 }) => {
-  jobsApi.permissions = [
-    'organization.dictionaries.read',
-    'organization.dictionaries.write',
-    'organization.dictionaries.import',
-    'organization.files.read',
-    'organization.files.download',
-  ]
+  jobsApi.permissions = ['organization.dictionaries.import']
   await orgLogin(page)
   await page.goto('/organization/dictionary-jobs')
   const kind = page.getByRole('combobox', { name: '任务类型' })

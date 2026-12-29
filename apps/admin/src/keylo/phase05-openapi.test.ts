@@ -75,6 +75,7 @@ const calls: Record<string, (client: KeyloClient) => Promise<unknown>> = {
   getOrganizationFile: (c) => c.getOrganizationFile(org, id),
   deleteOrganizationFile: (c) => c.deleteOrganizationFile(org, id, etag, operation, proof),
   downloadOrganizationFile: (c) => c.downloadOrganizationFile(org, id),
+  getOrganizationJobCatalog: (c) => c.getOrganizationJobCatalog(org),
   listOrganizationJobs: (c) =>
     c.listOrganizationJobs(org, {
       ...page,

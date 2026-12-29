@@ -31,6 +31,33 @@ const json = (value: unknown, status = 200, headers?: HeadersInit) =>
   Response.json(value, { status, headers })
 
 describe('阶段 05 文件和审批接口边界', () => {
+  it.each([
+    ['空目录', {}],
+    [
+      '未知任务',
+      {
+        dictionary_csv_import: { can_create: false, result_retention: 'no_export_result' },
+        arbitrary_script: {},
+      },
+    ],
+    [
+      '无法识别的保留规则',
+      {
+        dictionary_csv_import: { can_create: true, result_retention: 'manual_cleanup' },
+      },
+    ],
+  ])('任务目录拒绝%s', async (_name, catalog) => {
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(json(bootstrap))
+      .mockResolvedValueOnce(json(catalog))
+    const client = new KeyloClient(fetcher)
+    await client.bootstrap()
+    await expect(client.getOrganizationJobCatalog('org')).rejects.toMatchObject({
+      code: 'invalid_response',
+    })
+  })
+
   it('文件详情和删除校验强版本、目标及操作头', async () => {
     const fetcher = vi
       .fn<typeof fetch>()

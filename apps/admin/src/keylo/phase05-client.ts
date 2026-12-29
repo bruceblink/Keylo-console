@@ -23,6 +23,7 @@ import {
   organizationFileDeletionSchema,
   organizationFileSchema,
   organizationFileUploadSchema,
+  organizationJobCatalogSchema,
   organizationJobCreateSchema,
   organizationJobQuerySchema,
   organizationJobPageSchema,
@@ -213,6 +214,14 @@ export abstract class Phase05Client {
     )
     match(data.name === body.name && data.media_type === body.media_type)
     return data
+  }
+
+  async getOrganizationJobCatalog(org: string, signal?: AbortSignal) {
+    return this.phaseRead(
+      organizationPath(org) + '/jobs/catalog',
+      organizationJobCatalogSchema,
+      signal,
+    )
   }
 
   async listOrganizationJobs(org: string, params: OrganizationJobQuery, signal?: AbortSignal) {

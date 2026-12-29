@@ -71,6 +71,24 @@ export const organizationFileDeletionSchema = z.strictObject({
   deleted: z.literal(true),
 })
 export const organizationJobKindSchema = z.enum(['dictionary_csv_export', 'dictionary_csv_import'])
+export const organizationJobCatalogSchema = z
+  .strictObject({
+    dictionary_csv_export: z
+      .strictObject({
+        can_create: z.boolean(),
+        can_delete_result: z.boolean(),
+        result_retention: z.literal('manual_cleanup'),
+      })
+      .optional(),
+    dictionary_csv_import: z
+      .strictObject({
+        can_create: z.boolean(),
+        result_retention: z.literal('no_export_result'),
+      })
+      .optional(),
+  })
+  .refine((catalog) => Boolean(catalog.dictionary_csv_export || catalog.dictionary_csv_import))
+
 export const organizationJobStatusSchema = z.enum([
   'queued',
   'running',

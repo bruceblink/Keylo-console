@@ -43,6 +43,8 @@ function makeJob(index: number, kind: JobKind, status: JobStatus, dictionaryCode
 /** Fixed mock responses for the job list's filter and pagination contract. */
 export class JobsContractServer extends OrgContractServer {
   failNextList = false
+  failNextCatalog = false
+  catalogRequests = 0
   queries: URLSearchParams[] = []
   responses: {
     query: URLSearchParams
@@ -77,6 +79,7 @@ export class JobsContractServer extends OrgContractServer {
       'organization.files.download',
       'organization.dictionary_job_results.delete',
     ]
+    this.override('GET', `${orgPath}/jobs/catalog`, () => this.catalog())
     this.override('GET', `${orgPath}/jobs`, (request) => this.listJobs(request))
     for (const job of this.jobs) {
       this.override('GET', `${orgPath}/jobs/${job.id}`, () => ({
@@ -98,6 +101,48 @@ export class JobsContractServer extends OrgContractServer {
         return { status: 200, json: { id: job.id, result_deleted_at: job.result_deleted_at } }
       })
     }
+  }
+
+  private catalog(): Reply {
+    this.catalogRequests += 1
+    if (!this.signedIn) {
+      return failure(401, 'unauthenticated')
+    }
+    if (this.failNextCatalog) {
+      this.failNextCatalog = false
+      return failure(400, 'validation_failed')
+    }
+    const allowed = (...permissions: string[]) =>
+      permissions.every((permission) => this.permissions.includes(permission))
+    const read = allowed('organization.dictionaries.read')
+    const data = {
+      ...(allowed('organization.dictionaries.export')
+        ? {
+            dictionary_csv_export: {
+              can_create: read,
+              can_delete_result: read && allowed('organization.dictionary_job_results.delete'),
+              result_retention: 'manual_cleanup',
+            },
+          }
+        : {}),
+      ...(allowed('organization.dictionaries.import')
+        ? {
+            dictionary_csv_import: {
+              can_create:
+                read &&
+                allowed(
+                  'organization.dictionaries.write',
+                  'organization.files.read',
+                  'organization.files.download',
+                ),
+              result_retention: 'no_export_result',
+            },
+          }
+        : {}),
+    }
+    return Object.keys(data).length
+      ? { status: 200, json: data }
+      : failure(403, 'permission_denied')
   }
 
   private listJobs(request: Request): Reply {
