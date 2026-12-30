@@ -508,7 +508,7 @@ const plugin = {
         if (
           node.callee.name !== 'fetch' &&
           !(
-            ['redis', 'sse', 'sseHub', 'storage', 'mailer', 'hatchet'].includes(receiver) ||
+            ['sse', 'sseHub', 'storage', 'mailer', 'hatchet'].includes(receiver) ||
             (receiver === 'globalThis' && memberName(member) === 'fetch')
           )
         ) {
@@ -698,7 +698,7 @@ const plugin = {
               context.report({
                 node,
                 message:
-                  'Never use concurrency: "unbounded" / Infinity; set an explicit numeric limit to protect DB/Redis pools.',
+                  'Never use concurrency: "unbounded" / Infinity; set an explicit numeric limit to protect resource pools.',
               })
             }
           },

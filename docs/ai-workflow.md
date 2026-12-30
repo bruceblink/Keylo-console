@@ -23,5 +23,5 @@ pnpm build
 
 - 前端契约以 Keylo OpenAPI 为准，不在 Console 内维护服务端路由或数据库模型。
 - 权限检查由 Keylo 负责；前端状态只控制可见性和交互反馈。
-- 不引入 Redis、PostgreSQL、Worker 或服务器端依赖来完成前端验收。
+- 不引入 PostgreSQL、Worker 或服务器端依赖来完成前端验收。
 - 变更 Node、pnpm、依赖版本或 CI 时，同步更新版本文档和静态构建检查。

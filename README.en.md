@@ -8,6 +8,8 @@ Keylo Console is a modern web administration platform for [Keylo](https://github
 
 Console [v1.0.0](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.0) is paired with [Keylo v3.0.0](https://github.com/bruceblink/Keylo/releases/tag/v3.0.0). See the [changelog](CHANGELOG.md) for the version and API digest.
 
+See the [version baseline](docs/versions.md) for the Keylo commit and API digest paired with the current development branch.
+
 ## Features
 
 - Installation and sessions, organizations and members, roles and permissions, invitations, and audit.
@@ -44,7 +46,7 @@ Open `http://localhost:5173`. Run `pnpm build` to build static assets in `apps/a
 
 ## Documentation
 
-[Keylo development plan](https://github.com/bruceblink/Keylo/blob/main/docs/plans/01-keylo-development-plan.md) · [Brand guidelines](docs/brand-spec.md) · [Local development](docs/local-development.md) · [Testing](docs/testing.md) · [Paired Keylo OpenAPI](https://github.com/bruceblink/Keylo/blob/fac6f29a9cb350f1ade98c185d0ee0f64e0f586c/docs/design/keylo.openapi.json)
+[Keylo development plan](https://github.com/bruceblink/Keylo/blob/main/docs/plans/01-keylo-development-plan.md) · [Brand guidelines](docs/brand-spec.md) · [Local development](docs/local-development.md) · [Testing](docs/testing.md) · [Paired Keylo OpenAPI](https://github.com/bruceblink/Keylo/blob/499eccb150c2167205618847684591c10dd1966a/docs/design/keylo.openapi.json)
 
 ## License
 

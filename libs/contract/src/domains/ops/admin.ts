@@ -37,7 +37,7 @@ export const contract = {
       contractRoute({
         method: 'GET',
         path: '/ops/cache/overview',
-        summary: '获取 Redis 缓存概览（运行模式、版本、内存、键总数、命中率与全局权限缓存版本）',
+        summary: '获取缓存概览（运行模式、条目数与全局权限缓存版本）',
         tags: ['系统运维'],
       }),
     )
@@ -48,7 +48,7 @@ export const contract = {
       contractRoute({
         method: 'GET',
         path: '/ops/cache/keys',
-        summary: '基于 SCAN 游标按受控命名空间分页浏览 Redis 缓存键（严禁回显原始敏感值）',
+        summary: '按受控命名空间分页浏览缓存键，禁止回显原始敏感值',
         tags: ['系统运维'],
       }),
     )
@@ -61,7 +61,7 @@ export const contract = {
         contractRoute({
           method: 'POST',
           path: '/ops/cache/invalidate-authz',
-          summary: '递增全局权限缓存版本号（authz:ver）一键刷新全站权限缓存',
+          summary: '递增全局权限缓存版本号以刷新全站权限缓存',
           tags: ['系统运维'],
         }),
       )
@@ -76,7 +76,7 @@ export const contract = {
         contractRoute({
           method: 'POST',
           path: '/ops/cache/purge',
-          summary: '在受控白名单命名空间内按单键或前缀分批 UNLINK 清理缓存',
+          summary: '在受控白名单命名空间内按单键或前缀分批清理缓存',
           tags: ['系统运维'],
         }),
       )

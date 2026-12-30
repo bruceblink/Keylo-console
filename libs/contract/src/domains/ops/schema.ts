@@ -9,18 +9,18 @@ import {
 } from '#core/primitives'
 import { WebhookEventStatusSchema } from '#enums'
 
-/** 运维台可见的受控 Redis 命名空间前缀白名单 */
+/** 运维台可见的受控缓存命名空间前缀白名单 */
 export const OPS_CACHE_NAMESPACES = ['authz:', 'ratelimit:', 'captcha:', 'cache:'] as const
 export const OpsCacheNamespaceSchema = z
   .enum(OPS_CACHE_NAMESPACES)
-  .meta({ description: '受控 Redis 缓存命名空间前缀' })
+  .meta({ description: '受控缓存命名空间前缀' })
 export type OpsCacheNamespace = z.infer<typeof OpsCacheNamespaceSchema>
 
-/** 允许执行按前缀清理的受控 Redis 白名单（严禁包含 authz:，权限缓存一律走全局版本号递增失效） */
+/** 允许按前缀清理的缓存白名单，权限缓存通过全局版本号递增失效。 */
 export const OPS_PURGEABLE_PREFIXES = ['cache:', 'captcha:', 'ratelimit:'] as const
 export const OpsPurgeablePrefixSchema = z
   .enum(OPS_PURGEABLE_PREFIXES)
-  .meta({ description: '允许清理的受控 Redis 命名空间前缀白名单' })
+  .meta({ description: '允许清理的受控缓存命名空间前缀白名单' })
 export type OpsPurgeablePrefix = z.infer<typeof OpsPurgeablePrefixSchema>
 
 export const OPS_HEALTH_STATUSES = ['ok', 'degraded', 'draining'] as const
@@ -35,12 +35,12 @@ export const OpsProbeStatusSchema = z
   .meta({ description: '单依赖健康探针状态' })
 export type OpsProbeStatus = z.infer<typeof OpsProbeStatusSchema>
 
-export const OPS_CACHE_MODES = ['redis', 'postgres', 'stub'] as const
+export const OPS_CACHE_MODES = ['postgres', 'stub'] as const
 export const OpsCacheModeSchema = z.enum(OPS_CACHE_MODES).meta({ description: '共享状态后端' })
 export type OpsCacheMode = z.infer<typeof OpsCacheModeSchema>
 
 export const OpsHealthProbeSchema = z.object({
-  name: NonEmptyStringSchema.max(64).meta({ description: '探针名称（如 postgres / redis）' }),
+  name: NonEmptyStringSchema.max(64).meta({ description: '探针名称（如 postgres）' }),
   status: OpsProbeStatusSchema,
   latencyMs: z.number().min(0).meta({ description: '探针耗时（毫秒）' }),
   detail: z.string().max(256).nullable().meta({ description: '探针异常或超时说明' }),
@@ -99,14 +99,13 @@ export const OpsCacheOverviewOutputSchema = z.object({
     .nonnegative()
     .optional()
     .meta({ description: '已过期等待清理的状态条目数' }),
-  redisVersion: z.string().max(64).nullable().meta({ description: 'Redis 服务端版本号' }),
   usedMemoryBytes: z.int().min(0).nullable().meta({ description: '已用内存（字节）' }),
   usedMemoryHuman: z.string().max(32).nullable().meta({ description: '已用内存可读字符串' }),
-  totalKeys: z.int().min(0).meta({ description: '缓存条目数，Redis 返回当前逻辑库总数' }),
+  totalKeys: z.int().min(0).meta({ description: '缓存条目数' }),
   keyspaceHits: z.int().min(0).nullable().meta({ description: '累计缓存命中次数' }),
   keyspaceMisses: z.int().min(0).nullable().meta({ description: '累计缓存未命中次数' }),
   hitRatePercent: z.number().min(0).max(100).nullable().meta({ description: '缓存命中率（%）' }),
-  authzVersion: z.int().min(0).meta({ description: '当前全局权限缓存版本号（authz:ver）' }),
+  authzVersion: z.int().min(0).meta({ description: '当前全局权限缓存版本号' }),
   namespaces: z.array(OpsCacheNamespaceInfoSchema).meta({ description: '受控命名空间清单' }),
 })
 export type OpsCacheOverviewOutput = z.infer<typeof OpsCacheOverviewOutputSchema>
@@ -116,7 +115,7 @@ export const ListOpsCacheKeysInputSchema = z.object({
     description: '按受控命名空间前缀扫描（严禁全库无前缀扫描）',
   }),
   keyword: z.string().trim().max(128).optional().meta({ description: '键名关键字过滤' }),
-  cursor: z.string().trim().max(64).default('0').meta({ description: 'SCAN 分页游标（首页传 0）' }),
+  cursor: z.string().trim().max(64).default('0').meta({ description: '分页游标（首页传 0）' }),
   limit: z.coerce
     .number()
     .int()
@@ -128,9 +127,9 @@ export const ListOpsCacheKeysInputSchema = z.object({
 export type ListOpsCacheKeysInput = z.infer<typeof ListOpsCacheKeysInputSchema>
 
 export const OpsCacheKeyItemSchema = z.object({
-  key: NonEmptyStringSchema.max(512).meta({ description: 'Redis 键名' }),
+  key: NonEmptyStringSchema.max(512).meta({ description: '缓存键名' }),
   namespace: OpsCacheNamespaceSchema,
-  type: NonEmptyStringSchema.max(32).meta({ description: 'Redis 数据类型（string / hash 等）' }),
+  type: NonEmptyStringSchema.max(32).meta({ description: '缓存数据类型' }),
   ttlSeconds: z.int().min(-2).meta({ description: '剩余过期秒数（-1 永不过期，-2 不存在）' }),
   sizeBytes: z.int().min(0).nullable().meta({ description: '占用内存或字节长度估算' }),
   preview: z.string().max(128).nullable().meta({
@@ -141,11 +140,7 @@ export type OpsCacheKeyItem = z.infer<typeof OpsCacheKeyItemSchema>
 
 export const ListOpsCacheKeysOutputSchema = z.object({
   items: z.array(OpsCacheKeyItemSchema),
-  nextCursor: z
-    .string()
-    .max(64)
-    .nullable()
-    .meta({ description: '下一页 SCAN 游标（null 表示已结束）' }),
+  nextCursor: z.string().max(64).nullable().meta({ description: '下一页游标（null 表示已结束）' }),
   hasMore: z.boolean().meta({ description: '是否还有后续键可扫描' }),
   scannedCount: z.int().min(0).meta({ description: '本次实际检查的键数量' }),
 })

@@ -6,7 +6,7 @@
 - Clean source: yes (verluma.lock sourceDirty=false).
 - Official generator: pnpm template create --out ../keylo-console --preset full
 - The upstream rename generator is not included; this repository keeps its own package name and frontend workspace.
-- The generated TypeScript API and its database, worker, Redis, and deployment runtime are not part of the Console product. Current delivery is the static admin frontend that calls Keylo directly.
+- The generated TypeScript API and its database, worker, and deployment runtime are not part of the Console product. Current delivery is the static admin frontend that calls Keylo directly.
 - Upstream Node engine was >=26; this workspace standardizes on Node.js 24 LTS (>=24.11.0) and pnpm 12.30.1. Initialization used Node 26.15.1.
 - Upstream MIT and third-party notices unchanged. No production credentials, private repository code or internal research material copied.
 

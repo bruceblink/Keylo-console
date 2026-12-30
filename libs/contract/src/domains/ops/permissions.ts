@@ -2,7 +2,7 @@ import type { ActionMetadata } from '#permissions'
 
 export const permissions = {
   'ops:read': {
-    label: '查看运行态监控、Redis 缓存概况与 Webhook 回调记录',
+    label: '查看运行态监控、缓存概况与 Webhook 回调记录',
     group: '系统运维',
     mutating: false,
   },

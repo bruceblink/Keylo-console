@@ -58,7 +58,7 @@ function OverviewMetric({
 }
 
 /**
- * Redis 缓存治理工作区：总览指标、全站权限缓存刷新、受控前缀清理与 SCAN 游标键名浏览。
+ * 缓存管理区展示总览指标，支持权限缓存刷新、前缀清理和分页浏览。
  */
 export function CacheSection() {
   const queryClient = useQueryClient()
@@ -228,10 +228,6 @@ export function CacheSection() {
                 </>
               ) : (
                 <>
-                  <OverviewMetric
-                    label={m.ops_cache_engine_version()}
-                    value={overview.redisVersion ?? '—'}
-                  />
                   <OverviewMetric label={m.ops_cache_key_total()} value={overview.totalKeys} />
                   <OverviewMetric
                     label={m.ops_cache_memory_usage()}

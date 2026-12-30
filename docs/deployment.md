@@ -3,7 +3,7 @@
 ## 下载与校验
 
 配对的 Keylo 3.0 是不兼容的全新设计，必须使用独立空库及新部署配置完成首次安装。
-禁止复用旧版本数据库、Redis 状态或旧数据卷作为新部署数据。旧版备份仅用于独立恢复原版本。
+禁止复用旧版本数据库或旧数据卷作为新部署数据。旧版备份仅用于独立恢复原版本。
 版本是否已发布以及离线文件是否可用，以实际 GitHub Release 为准。
 
 Console [v1.0.0](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.0) 配对 Keylo v3.0.0。先从 GitHub Release 下载镜像和校验清单。镜像支持 linux/amd64 和 linux/arm64。

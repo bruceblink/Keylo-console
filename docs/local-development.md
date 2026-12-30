@@ -9,7 +9,7 @@ pnpm dev
 
 打开 http://localhost:5173。开发服务器提供 Console 静态页面，并把允许的 API 请求代理到独立 Keylo 服务。默认来源为 `http://127.0.0.1:2345`，可设置 `KEYLO_API_ORIGIN` 指向其他无路径、无凭据的 HTTP 或 HTTPS 来源。
 
-Console 不启动或依赖自有后端、PostgreSQL、Redis 或 Worker。Keylo 服务及其基础设施按 [Keylo 部署手册](https://github.com/bruceblink/Keylo/blob/main/docs/operations/DEPLOYMENT.md)单独管理。首次访问通过 `/api/v1/bootstrap` 读取 Keylo 的安装状态。
+Console 不启动或依赖自有后端、PostgreSQL 或 Worker。Keylo 服务及其基础设施按 [Keylo 部署手册](https://github.com/bruceblink/Keylo/blob/main/docs/operations/DEPLOYMENT.md)单独管理。首次访问通过 `/api/v1/bootstrap` 读取 Keylo 的安装状态。
 
 OIDC 和账户恢复页面也由 5173 提供。代理转发 `/api/v1`、OIDC 和账户恢复协议路径；页面路由由 Console 处理。按[同源部署](deployment.md)配置公开 issuer、回调和邮件链接。
 

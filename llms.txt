@@ -1,12 +1,12 @@
 # Keylo Console
 
-> React frontend for Keylo. This repository contains no Console API server, database, worker, or Redis service.
+> React frontend for Keylo. This repository contains no Console API server, database, or worker.
 
 ## Product
 
 - `apps/admin` is the static web app. Keylo owns the Rust API and authorization.
 - The client contract is the paired Keylo OpenAPI. Requests go through `apps/admin/src/keylo/client.ts` and the same-origin proxy.
-- Production publishes static assets. Local development does not require a database or Redis.
+- Production publishes static assets. Local development does not require a database.
 
 ## Development
 
