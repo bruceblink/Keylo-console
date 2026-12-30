@@ -96,6 +96,7 @@ class ReleaseImageTests(unittest.TestCase):
         pair = {"commit": "e" * 40, "sha256": "f" * 64}
         metadata = release.image_metadata("v1.0.0", sha, 12, digest, manifest, pair)
         self.assertEqual(metadata["source_commit"], sha)
+        self.assertEqual(metadata["keylo"]["release"], "v3.0.1")
         self.assertEqual(metadata["keylo"]["openapi_source_commit"], "e" * 40)
         self.assertNotIn("source_commit", metadata["keylo"])
         self.assertEqual(metadata["platform_digests"]["linux/arm64"], "sha256:" + "d" * 64)

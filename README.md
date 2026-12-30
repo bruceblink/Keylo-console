@@ -6,7 +6,7 @@
 
 Keylo Console 是 [Keylo](https://github.com/bruceblink/Keylo) 的现代化 Web 管理平台。提供统一管理界面、多语言和主题支持，直接连接 Keylo 的业务服务。两个项目独立维护、按版本配对交付。
 
-Console [v1.0.0](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.0) 配对 [Keylo v3.0.0](https://github.com/bruceblink/Keylo/releases/tag/v3.0.0)。版本与接口摘要见[更新记录](CHANGELOG.md)。
+已发布的 Console [v1.0.0](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.0) 配对 [Keylo v3.0.0](https://github.com/bruceblink/Keylo/releases/tag/v3.0.0)。当前 Console 1.0.1 候选配对 [Keylo v3.0.1](https://github.com/bruceblink/Keylo/releases/tag/v3.0.1)。版本与接口摘要见[更新记录](CHANGELOG.md)。
 
 当前开发分支的 Keylo 配对提交与接口摘要见[版本基线](docs/versions.md)。
 
