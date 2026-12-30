@@ -41,6 +41,11 @@ import {
   type ReplaceRolesRequest,
   type Role,
 } from './contracts'
+import {
+  applicationParamsSchema,
+  organizationApplicationPageSchema,
+  type ApplicationParams,
+} from './organization-application-contracts'
 import { PlatformDirectoryClient } from './platform-directory-client'
 
 function organizationRolePath(org: string, role: string) {
@@ -296,6 +301,30 @@ export class KeyloClient extends PlatformDirectoryClient {
     const { data } = await this.request(
       `${organizationPath(org)}/members${queryString(params)}`,
       memberPageSchema,
+      'GET',
+      undefined,
+      45000,
+      [200],
+      { signal },
+    )
+    return data
+  }
+
+  async listOrganizationApplications(org: string, params: ApplicationParams, signal?: AbortSignal) {
+    if (/[\p{Cc}]/u.test(org)) {
+      throw localError('invalid_path')
+    }
+    const input = inputValue(applicationParamsSchema, params)
+    const query = new URLSearchParams()
+    for (const key of ['q', 'status', 'page', 'page_size'] as const) {
+      const value = input[key]
+      if (value !== undefined) {
+        query.set(key, String(value))
+      }
+    }
+    const { data } = await this.request(
+      `${organizationPath(org)}/applications${query.size ? `?${query}` : ''}`,
+      organizationApplicationPageSchema,
       'GET',
       undefined,
       45000,

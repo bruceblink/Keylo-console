@@ -263,3 +263,41 @@ KEYLO_E2E_REAL=1 pnpm --filter @likanug-console/admin exec playwright test -c pl
 KEYLO_E2E_REAL=1 KEYLO_E2E_PLATFORM_WORKLOAD_IDENTITY_STATUS=1 pnpm --filter @likanug-console/admin exec playwright \
   test -c playwright.keylo.config.ts --project=real --grep 'real platform workload identity status requires TOTP and records audit'
 ```
+
+### 组织应用目录真实验收
+
+使用独立的本机 Keylo、Console 同源代理和全新 PostgreSQL 测试库。库名必须匹配
+`keylo_console_applications_browser_[a-z0-9_]+`。启用组织管理和资源模块。首次安装时使用
+组织名 `Browser applications primary` 和管理员用户名
+`browser-applications-admin-acceptance-keylo-01`。仅在测试进程中安全提供账号密码。
+
+在 Keylo 仓库使用 `tests/fixtures/keylo-console-applications/seed.sql`，通过 psql 传入
+`organization_id`，为该组织创建 24 条 `Browser application 01` 至 `24`。标识为
+`browser-app-01` 至 `browser-app-24`，类型和状态按顺序循环。脚本还创建
+`Browser applications secondary` 组织及两条 `Browser secondary 01` 至 `02`。脚本只接受
+符合前缀的空测试库。记录首组织 ID，供权限脚本使用。
+
+设置 `KEYLO_E2E_BASE_URL` 为本机 Console 代理地址，`KEYLO_E2E_ORGANIZATION` 为首组织名称，
+并安全提供 `KEYLO_E2E_USERNAME`、`KEYLO_E2E_PASSWORD`。将
+`KEYLO_E2E_APPLICATIONS_SIGNAL_DIR` 指向本次测试专用的空目录。使用 Keylo 提供的本机监测脚本。
+在 Keylo 仓库运行以下命令。变量分别指定首组织 ID、隔离库名、信号目录和本次 Compose 项目名。
+
+```bash
+bash tests/fixtures/keylo-console-applications/watch-permission.sh \
+  "$ORGANIZATION_ID" "$TEST_DATABASE" "$KEYLO_E2E_APPLICATIONS_SIGNAL_DIR" "$COMPOSE_PROJECT_NAME"
+```
+
+监测脚本仅连接本机 Docker，完成一次撤权和恢复后退出。超时或提前退出时，脚本尝试恢复权限。
+启动监测后，在另一个终端运行以下命令。
+
+```bash
+KEYLO_E2E_REAL=1 corepack pnpm --filter @likanug-console/admin test:e2e:keylo \
+  --grep 'real organization applications'
+```
+
+浏览器在该目录写入 `revoke.request` 或 `restore.request` 后，监测进程使用同一隔离测试库运行
+Keylo 的 `permission.sql`。通过 psql 传入 `organization_id` 和对应的 `action=revoke` 或
+`action=restore`。SQL 成功提交后创建对应的 `.done` 文件，浏览器最多等待 30 秒。测试结束时确认
+权限已恢复。SQL 失败时不得创建 `.done` 文件，应检查隔离库并执行恢复。每次运行使用新的信号目录。
+
+用例核对分页、名称或标识搜索、状态筛选、空态、窄屏、组织切换和撤权后的数据清除。

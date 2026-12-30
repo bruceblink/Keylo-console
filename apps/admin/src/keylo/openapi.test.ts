@@ -30,6 +30,7 @@ const expectedOperations = [
   'inviteMember',
   'acceptInvitation',
   'listOrganizationMembers',
+  'listOrganizationApplications',
   'getOrganizationMember',
   'listOrganizationRoles',
   'listOrganizationRolePermissions',

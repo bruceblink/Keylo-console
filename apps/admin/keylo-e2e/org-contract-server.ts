@@ -176,6 +176,7 @@ type Write = { path: string; key: string; match?: string; proof?: string; body: 
 // 仅模拟组织接口。写入记录保留在测试内，用于核对复验和回执的请求约定。
 export class OrgContractServer extends ContractServer {
   permissions = [...orgPermissions]
+  secondPermissions: string[] = []
   platformPermissions: string[] = []
   revokePlatformDashboard = false
   insightsSample = false
@@ -203,7 +204,7 @@ export class OrgContractServer extends ContractServer {
     const session = super.session()
     return {
       ...session,
-      permissions: this.selected === 'org-first' ? this.permissions : [],
+      permissions: this.selected === 'org-first' ? this.permissions : this.secondPermissions,
       platform_permissions: this.platformPermissions,
       csrf_token: `csrf-${this.selected}`,
     }
