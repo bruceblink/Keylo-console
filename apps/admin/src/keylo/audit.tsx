@@ -22,7 +22,12 @@ import {
 import { type PlatformAuditEvent } from './business-contracts'
 import { readBusinessScope } from './business-read'
 import { keyloClient } from './client'
-import { auditResultSchema, type AuditEvent, type AuditParams } from './contracts'
+import {
+  auditResultSchema,
+  organizationPermissionSchema,
+  type AuditEvent,
+  type AuditParams,
+} from './contracts'
 import { ErrorNotice, useRetrySeconds } from './feedback'
 import {
   ListBody,
@@ -39,7 +44,7 @@ import {
 import { organizationKey } from './member-queries'
 import { navigate } from './navigation'
 import { useOrgAccess } from './org-access'
-import { PageHeader, Pagination, roleLabel } from './org-ui'
+import { PageHeader, Pagination, permissionLabel, roleLabel } from './org-ui'
 import { useKeylo } from './store'
 import { usePageTitle } from './title'
 
@@ -216,20 +221,59 @@ function AuditFilters({
   )
 }
 
-function RoleList({ roles }: { roles: string[] }) {
-  return roles.length ? (
+function AuditChangeList({ values, permissions }: { values: string[]; permissions: boolean }) {
+  return values.length ? (
     <ul className="grid gap-1">
-      {roles.map((role) => (
-        <li key={role}>{roleLabel(role)}</li>
-      ))}
+      {values.map((value) => {
+        if (!permissions) {
+          return <li key={value}>{roleLabel(value)}</li>
+        }
+        const permission = organizationPermissionSchema.safeParse(value)
+        return <li key={value}>{permission.success ? permissionLabel(permission.data) : value}</li>
+      })}
     </ul>
   ) : (
     <span className="text-muted-foreground">{m.keylo_audit_none()}</span>
   )
 }
 
+function AuditChangeSummary({
+  change,
+  permissions = false,
+}: {
+  change: { before: string[]; after: string[] }
+  permissions?: boolean
+}) {
+  const rows = [
+    [permissions ? m.keylo_audit_permissions_before() : m.keylo_audit_before(), change.before],
+    [permissions ? m.keylo_audit_permissions_after() : m.keylo_audit_after(), change.after],
+    [
+      permissions ? m.keylo_role_edit_added() : m.keylo_audit_added(),
+      change.after.filter((value) => !change.before.includes(value)),
+    ],
+    [
+      permissions ? m.keylo_role_edit_removed() : m.keylo_audit_removed(),
+      change.before.filter((value) => !change.after.includes(value)),
+    ],
+  ] as const
+  return rows.map(([label, values]) => (
+    <div key={label} className="grid gap-1 sm:grid-cols-[8rem_1fr]">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 wrap-anywhere">
+        <AuditChangeList values={values} permissions={permissions} />
+      </dd>
+    </div>
+  ))
+}
+
 function AuditDetails({ event }: { event: AuditEvent | PlatformAuditEvent }) {
   const change = 'role_change' in event ? event.role_change : undefined
+  const permissionChange =
+    event.action === 'role.replace' &&
+    event.result === 'success' &&
+    'role_definition_change' in event
+      ? event.role_definition_change
+      : undefined
   const details = [
     [m.keylo_audit_action(), event.action],
     [m.keylo_audit_actor_label(), event.actor_id],
@@ -256,31 +300,8 @@ function AuditDetails({ event }: { event: AuditEvent | PlatformAuditEvent }) {
               <dd className="min-w-0 wrap-anywhere tabular-nums">{value || '—'}</dd>
             </div>
           ))}
-          {change && (
-            <>
-              {(
-                [
-                  [m.keylo_audit_before(), change.before],
-                  [m.keylo_audit_after(), change.after],
-                  [
-                    m.keylo_audit_added(),
-                    change.after.filter((role) => !change.before.includes(role)),
-                  ],
-                  [
-                    m.keylo_audit_removed(),
-                    change.before.filter((role) => !change.after.includes(role)),
-                  ],
-                ] as const
-              ).map(([label, roles]) => (
-                <div key={label} className="grid gap-1 sm:grid-cols-[8rem_1fr]">
-                  <dt className="text-muted-foreground">{label}</dt>
-                  <dd className="min-w-0 wrap-anywhere">
-                    <RoleList roles={roles} />
-                  </dd>
-                </div>
-              ))}
-            </>
-          )}
+          {change && <AuditChangeSummary change={change} />}
+          {permissionChange && <AuditChangeSummary change={permissionChange} permissions />}
         </dl>
       </DialogContent>
     </Dialog>

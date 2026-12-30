@@ -49,7 +49,7 @@ Open `http://localhost:5173`. Run `pnpm build` to build static assets in `apps/a
 
 ## Documentation
 
-[Keylo development plan](https://github.com/bruceblink/Keylo/blob/main/docs/plans/01-keylo-development-plan.md) · [Brand guidelines](docs/brand-spec.md) · [Local development](docs/local-development.md) · [Testing](docs/testing.md) · [Paired Keylo OpenAPI](https://github.com/bruceblink/Keylo/blob/a16903f464769b55ad39d26b07b40cb2783e2315/docs/design/keylo.openapi.json)
+[Keylo development plan](https://github.com/bruceblink/Keylo/blob/main/docs/plans/01-keylo-development-plan.md) · [Brand guidelines](docs/brand-spec.md) · [Local development](docs/local-development.md) · [Testing](docs/testing.md) · [Paired Keylo OpenAPI](https://github.com/bruceblink/Keylo/blob/d875782c374ace899f33a4aebd103e927160d8b5/docs/design/keylo.openapi.json)
 
 ## License
 

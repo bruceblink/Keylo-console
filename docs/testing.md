@@ -302,6 +302,20 @@ Keylo 的 `permission.sql`。通过 psql 传入 `organization_id` 和对应的 `
 
 用例核对分页、名称或标识搜索、状态筛选、空态、窄屏、组织切换和撤权后的数据清除。
 
+### 角色权限变更审计真实验收
+
+在独立测试库中准备具有角色创建、编辑和审计读取权限的合成管理员，并配置
+`KEYLO_E2E_BASE_URL`、`KEYLO_E2E_ORGANIZATION`、`KEYLO_E2E_USERNAME` 和
+`KEYLO_E2E_PASSWORD`。如服务要求验证码复验，还需在测试进程中提供
+`KEYLO_E2E_TOTP_SEED`。测试通过页面创建角色、修改权限、查询审计并核对详情，结束时停用测试角色。
+测试在 1647px 和 320px 视口核对对话框完整显示、页面无横向溢出，并检查四组权限标题可滚动到达。
+测试不保存登录凭据或验证码。使用本机同源代理和无头 Chromium 执行。
+
+```bash
+KEYLO_E2E_REAL=1 KEYLO_E2E_ROLE_PERMISSION_AUDIT=1 pnpm --filter @likanug-console/admin exec playwright \
+  test -c playwright.keylo.config.ts --project=real --grep 'real organization role permission audit'
+```
+
 ### 首次安装与验证器登录
 
 准备独立的空 PostgreSQL 数据库和 Keylo、Console 同源代理。普通安装用例使用

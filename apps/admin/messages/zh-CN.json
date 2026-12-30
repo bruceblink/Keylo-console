@@ -2821,6 +2821,8 @@
   "keylo_audit_details": "查看详情",
   "keylo_audit_detail_title": "审计详情",
   "keylo_audit_before": "变更前角色",
+  "keylo_audit_permissions_before": "变更前权限",
+  "keylo_audit_permissions_after": "变更后权限",
   "keylo_audit_after": "变更后角色",
   "keylo_audit_added": "新增角色",
   "keylo_audit_removed": "移除角色",

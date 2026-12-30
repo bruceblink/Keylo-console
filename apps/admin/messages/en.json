@@ -2821,6 +2821,8 @@
   "keylo_audit_details": "View details",
   "keylo_audit_detail_title": "Audit details",
   "keylo_audit_before": "Roles before",
+  "keylo_audit_permissions_before": "Permissions before",
+  "keylo_audit_permissions_after": "Permissions after",
   "keylo_audit_after": "Roles after",
   "keylo_audit_added": "Added roles",
   "keylo_audit_removed": "Removed roles",

@@ -248,6 +248,7 @@ const auditEventSchema = z.strictObject({
   request_id: z.string(),
   operation_id: operationIdSchema,
   role_change: z.strictObject({ before: uniqueIds, after: uniqueIds }).optional(),
+  role_definition_change: z.strictObject({ before: uniqueIds, after: uniqueIds }).optional(),
 })
 export const auditPageSchema = z.strictObject({
   items: z.array(auditEventSchema),
