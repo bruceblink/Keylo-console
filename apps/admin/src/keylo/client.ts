@@ -41,12 +41,12 @@ import {
   type ReplaceRolesRequest,
   type Role,
 } from './contracts'
+import { OrganizationApplicationClient } from './organization-application-client'
 import {
   applicationParamsSchema,
   organizationApplicationPageSchema,
   type ApplicationParams,
 } from './organization-application-contracts'
-import { PlatformDirectoryClient } from './platform-directory-client'
 
 function organizationRolePath(org: string, role: string) {
   if (/[\p{Cc}]/u.test(org) || /[\p{Cc}]/u.test(role)) {
@@ -66,7 +66,7 @@ function requireRoleOrganization(organization: string, roles: readonly Role[]) {
 }
 
 /** 同源请求只使用内存中的防伪令牌；会话 Cookie 由浏览器管理。 */
-export class KeyloClient extends PlatformDirectoryClient {
+export class KeyloClient extends OrganizationApplicationClient {
   private csrf: string | undefined
 
   constructor(private readonly fetcher: typeof fetch = (...args) => fetch(...args)) {

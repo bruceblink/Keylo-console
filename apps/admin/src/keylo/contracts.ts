@@ -34,6 +34,7 @@ export const organizationPermissionSchema = z.enum([
   'organization.approvals.manage',
   'organization.approvals.review',
   'organization.applications.read',
+  'organization.applications.write',
   'organization.audit.read',
   'organization.departments.read',
   'organization.departments.write',

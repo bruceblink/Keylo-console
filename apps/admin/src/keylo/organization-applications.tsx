@@ -2,9 +2,10 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { m } from '@/paraglide/messages.js'
 import { useQuery } from '@tanstack/react-query'
-import { RefreshCw } from 'lucide-react'
+import { Plus, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 
+import { BusinessWriteNotice, useBusinessWrite } from './business-write'
 import { keyloClient } from './client'
 import { ErrorNotice, useRetrySeconds } from './feedback'
 import {
@@ -20,28 +21,22 @@ import {
   ListTable,
 } from './list-panel'
 import { organizationKey, readOrganization } from './member-queries'
-import { useOrgAccess } from './org-access'
+import { Can, useOrgAccess } from './org-access'
 import { PageHeader, Pagination } from './org-ui'
 import {
   applicationSearchSchema,
   applicationStatusSchema,
   type Application,
-  type ApplicationKind,
   type ApplicationStatus,
 } from './organization-application-contracts'
+import { ApplicationDetailDrawer } from './organization-application-detail'
+import { ApplicationDialog, type ApplicationDialogState } from './organization-application-dialog'
+import {
+  applicationKindLabels as kindLabels,
+  applicationStatusLabels as statusLabels,
+} from './organization-application-labels'
 import { useKeylo } from './store'
 import { usePageTitle } from './title'
-
-const kindLabels: Record<ApplicationKind, () => string> = {
-  web: m.keylo_applications_web,
-  api: m.keylo_applications_api,
-  worker: m.keylo_applications_worker,
-}
-const statusLabels: Record<ApplicationStatus, () => string> = {
-  active: m.keylo_applications_active,
-  disabled: m.keylo_applications_disabled,
-  archived: m.keylo_applications_archived,
-}
 
 function ApplicationStatusBadge({ status }: { status: ApplicationStatus }) {
   return (
@@ -139,7 +134,27 @@ function ApplicationFilters({
   )
 }
 
-function ApplicationList({ items }: { items: Application[] }) {
+function ApplicationList({
+  items,
+  onOpen,
+}: {
+  items: Application[]
+  onOpen?: (id: string) => void
+}) {
+  function name(item: Application) {
+    return onOpen ? (
+      <Button
+        type="button"
+        variant="link"
+        className="h-auto p-0 text-start wrap-anywhere"
+        onClick={() => onOpen(item.id)}
+      >
+        {item.name}
+      </Button>
+    ) : (
+      item.name
+    )
+  }
   return (
     <>
       <div className="hidden @sm/list-panel:block">
@@ -156,7 +171,7 @@ function ApplicationList({ items }: { items: Application[] }) {
             {items.map((item) => (
               <ListRow key={item.id}>
                 <ListCell className="font-medium wrap-anywhere whitespace-normal">
-                  {item.name}
+                  {name(item)}
                 </ListCell>
                 <ListCell className="wrap-anywhere whitespace-normal">{item.slug}</ListCell>
                 <ListCell>{kindLabels[item.kind]()}</ListCell>
@@ -172,7 +187,7 @@ function ApplicationList({ items }: { items: Application[] }) {
         {items.map((item) => (
           <li key={item.id} className="grid min-w-0 gap-2 px-4 py-3 wrap-anywhere">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <span className="font-medium">{item.name}</span>
+              <span className="font-medium">{name(item)}</span>
               <ApplicationStatusBadge status={item.status} />
             </div>
             <dl className="text-muted-foreground grid gap-1 text-sm">
@@ -192,12 +207,35 @@ function ApplicationList({ items }: { items: Application[] }) {
   )
 }
 
-function ApplicationsContent({ organizationId }: { organizationId: string }) {
+function useApplicationsPage(organizationId: string) {
   const { can, handleError } = useOrgAccess()
   const version = useKeylo((state) => state.scopeVersion)
   const [page, setPage] = useState(1)
   const [q, setQ] = useState<string>()
   const [status, setStatus] = useState<ApplicationStatus>()
+  const [selected, setSelected] = useState<string>()
+  const [dialog, setDialog] = useState<ApplicationDialogState>()
+  const writer = useBusinessWrite(
+    { type: 'organization', organizationId },
+    'applications',
+    (id) => {
+      setDialog(undefined)
+      if (id) {
+        setSelected(id)
+      }
+    },
+  )
+  const canManage = can('organization.applications.read') && can('organization.applications.write')
+  function open(next: ApplicationDialogState) {
+    writer.clear()
+    setDialog(next)
+  }
+  function done(id?: string) {
+    setDialog(undefined)
+    if (id) {
+      setSelected(id)
+    }
+  }
   const params = { page, page_size: 20, q, status }
   const query = useQuery({
     queryKey: [...organizationKey(organizationId), 'applications', version, params],
@@ -211,6 +249,39 @@ function ApplicationsContent({ organizationId }: { organizationId: string }) {
     refetchOnReconnect: false,
   })
   const seconds = useRetrySeconds(query.error, query.errorUpdatedAt)
+  return {
+    canManage,
+    selected,
+    setSelected,
+    dialog,
+    setDialog,
+    writer,
+    open,
+    done,
+    query,
+    seconds,
+    setQ,
+    setStatus,
+    setPage,
+  }
+}
+
+function ApplicationsContent({ organizationId }: { organizationId: string }) {
+  const {
+    canManage,
+    selected,
+    setSelected,
+    dialog,
+    setDialog,
+    writer,
+    open,
+    done,
+    query,
+    seconds,
+    setQ,
+    setStatus,
+    setPage,
+  } = useApplicationsPage(organizationId)
   return (
     <div className="min-w-0 md:flex md:flex-1 md:flex-col">
       <ListPanel fill>
@@ -220,17 +291,30 @@ function ApplicationsContent({ organizationId }: { organizationId: string }) {
             title={m.keylo_applications_page()}
             description={m.keylo_applications_description()}
             actions={
-              <Button
-                variant="outline"
-                disabled={query.isFetching || Boolean(seconds)}
-                onClick={() => void query.refetch()}
-              >
-                <RefreshCw aria-hidden="true" />
-                {m.keylo_data_refresh()}
-              </Button>
+              <>
+                <Button
+                  variant="outline"
+                  disabled={query.isFetching || Boolean(seconds)}
+                  onClick={() => void query.refetch()}
+                >
+                  <RefreshCw aria-hidden="true" />
+                  {m.keylo_data_refresh()}
+                </Button>
+                <Can permission="organization.applications.write">
+                  <Button
+                    type="button"
+                    disabled={!canManage || writer.blocked}
+                    onClick={() => open({ kind: 'create' })}
+                  >
+                    <Plus aria-hidden="true" />
+                    {m.keylo_applications_create()}
+                  </Button>
+                </Can>
+              </>
             }
           />
         </ListPanelToolbar>
+        {!dialog && (!selected || !canManage) && <BusinessWriteNotice writer={writer} />}
         <ApplicationFilters
           onChange={(nextQ, nextStatus) => {
             setQ(nextQ)
@@ -256,7 +340,10 @@ function ApplicationsContent({ organizationId }: { organizationId: string }) {
         ) : (
           <>
             {query.data.items.length ? (
-              <ApplicationList items={query.data.items} />
+              <ApplicationList
+                items={query.data.items}
+                onOpen={canManage ? setSelected : undefined}
+              />
             ) : (
               <p className="text-muted-foreground py-16 text-center text-sm">
                 {m.keylo_applications_empty()}
@@ -272,6 +359,26 @@ function ApplicationsContent({ organizationId }: { organizationId: string }) {
           </>
         )}
       </ListPanel>
+      {selected && canManage && (
+        <ApplicationDetailDrawer
+          organizationId={organizationId}
+          id={selected}
+          blocked={writer.blocked}
+          notice={<BusinessWriteNotice writer={writer} />}
+          onClose={() => setSelected(undefined)}
+          onEdit={(version) => open({ kind: 'edit', version })}
+          onStatus={(version, intent) => open({ kind: 'status', version, intent })}
+        />
+      )}
+      {dialog && canManage && (
+        <ApplicationDialog
+          organizationId={organizationId}
+          dialog={dialog}
+          writer={writer}
+          onClose={() => setDialog(undefined)}
+          onDone={done}
+        />
+      )}
     </div>
   )
 }

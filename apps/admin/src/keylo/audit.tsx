@@ -98,6 +98,14 @@ function actionLabel(action: string) {
       return m.keylo_department_action_disable()
     case 'department.enable':
       return m.keylo_department_action_enable()
+    case 'application.create':
+      return m.keylo_applications_action_create()
+    case 'application.replace':
+      return m.keylo_applications_action_edit()
+    case 'application.enable':
+      return m.keylo_applications_action_enable()
+    case 'application.disable':
+      return m.keylo_applications_action_disable()
     case 'invitation.create':
       return m.keylo_audit_action_invite()
     case 'invitation.accept':

@@ -453,3 +453,4 @@ test('unknown logout remains restricted across account navigation until session 
   expect(api.calls.filter((call) => call === 'DELETE /api/v1/session')).toHaveLength(1)
   expect(api.calls).not.toContain('PUT /api/v1/session/organization')
 })
+import './application-lifecycle-contract-cases'

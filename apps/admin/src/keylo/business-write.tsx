@@ -46,6 +46,7 @@ export type BusinessResource =
   | 'approval-workflow'
   | 'roles'
   | 'role-edit'
+  | 'applications'
   | 'departments'
   | 'profile'
   | 'inbox'
@@ -79,14 +80,16 @@ function refreshBusiness(scope: BusinessWriteScope, resource: BusinessResource) 
         )
       }
       if (
-        resource === 'departments' &&
+        (resource === 'departments' || resource === 'applications') &&
         scope.type === 'organization' &&
         queryKey[1] === 'organization' &&
         queryKey[2] === scope.organizationId
       ) {
-        return ['departments', 'department', 'department-parents', 'audit-events'].includes(
-          String(queryKey[3]),
-        )
+        return (
+          resource === 'applications'
+            ? ['applications', 'application', 'audit-events']
+            : ['departments', 'department', 'department-parents', 'audit-events']
+        ).includes(String(queryKey[3]))
       }
       if (
         (resource === 'roles' || resource === 'role-edit') &&
