@@ -103,6 +103,29 @@ GHCR 镜像标签和签名。Actions 产物并不是 GitHub Release 附件。发
 
 这些命令不代表真实 Keylo 服务联调。真实服务集成测试可以另行安排；本地前端验收无需 PostgreSQL、Redis、容器或服务凭据。
 
+### P0 字典任务、审计和公告归档审批真实验收
+
+使用独立空 PostgreSQL 数据库及配对 Keylo、Console 同源服务。完成真实首次安装后，
+以 Keylo 中已有的 `prepare_keylo_console_business_fixture` 合成账户准备入口创建平台账号、
+普通成员和启用 TOTP 的审批人。管理员、普通成员和审批人必须属于本次隔离测试。
+不要连接生产或复用正在使用的数据库。
+
+以下测试不需要额外的字典或审计记录种子；测试通过真实角色创建和成员授权产生必要记录。
+临时角色绑定在每个测试结束时恢复，归档审批流程在测试结束时停用。
+测试核对字典目录的实际能力与保留规则、按动作及结果查询审计、公告直接归档拒绝、
+具名审批人的 TOTP、执行前撤权、恢复后的执行、操作回执和审计。
+只含审计读取权限的成员不得读取角色创建记录。
+使用无头 Chromium，在隔离服务完成首次安装及合成账号准备后运行：
+
+```bash
+KEYLO_E2E_REAL=1 pnpm --filter @likanug-console/admin exec playwright \
+  test -c playwright.keylo.config.ts --project=real --grep 'real P0'
+```
+
+复用 `KEYLO_E2E_BASE_URL`、`KEYLO_E2E_ORGANIZATION`、`KEYLO_E2E_USERNAME`、
+`KEYLO_E2E_PASSWORD`、`KEYLO_E2E_MEMBER_*`、`KEYLO_E2E_MFA_*` 和 `KEYLO_E2E_TOTP_SEED`
+合成环境变量。测试结束后清理本轮独立数据库及服务，不将其作为生产验收。
+
 ### 站内收件统计真实验收
 
 用同源代理连接静态构建和隔离的 Keylo 实例。使用已有真实业务测试的合成账户变量
