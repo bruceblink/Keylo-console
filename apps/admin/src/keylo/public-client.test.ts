@@ -2,57 +2,67 @@ import { randomUUID } from 'node:crypto'
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { accountRequest, loginOidc, readOidc, PublicRequestError } from './public-client'
+import { accountRequest, readOidc, PublicRequestError } from './public-client'
 
 const fields: [string, string][] = [
   ['client_id', 'client'],
   ['scope', 'openid profile'],
 ]
-const consent = { step: 'consent', client_name: 'Example', scope: 'openid profile' }
+const consent = {
+  step: 'consent',
+  client_name: 'Example',
+  scope: 'openid profile',
+  console_csrf_token: 'consent-csrf',
+}
 
 afterEach(() => vi.unstubAllGlobals())
 
 describe('公共协议请求', () => {
-  it('按原路径读取并使用表单提交登录，禁用缓存和重定向', async () => {
-    const password = `Aa1!${randomUUID()}`
+  it('通过 Console 会话读取授权状态，禁用缓存和重定向', async () => {
     const fetcher = vi.fn<typeof fetch>().mockImplementation(async () => Response.json(consent))
     vi.stubGlobal('fetch', fetcher)
     await expect(readOidc(fields, new AbortController().signal)).resolves.toEqual(consent)
-    await expect(loginOidc(fields, 'user', password)).resolves.toEqual(consent)
     expect(fetcher.mock.calls[0][0]).toBe(
       '/v1/oidc/authorize?client_id=client&scope=openid+profile',
     )
     expect(fetcher.mock.calls[0][1]).toMatchObject({
       method: 'GET',
-      headers: { Accept: 'application/json' },
+      headers: { Accept: 'application/json', 'X-Keylo-Oidc-Console': '1' },
       cache: 'no-store',
       redirect: 'error',
     })
-    const [url, options] = fetcher.mock.calls[1]
-    expect(url).toBe('/v1/oidc/login')
-    const body = options?.body
-    if (!(body instanceof URLSearchParams)) {
-      throw new Error('Expected URLSearchParams')
-    }
-    expect(body.get('password') === password).toBe(true)
-    expect(body.get('username')).toBe('user')
-    expect(options).toMatchObject({
-      method: 'POST',
-      credentials: 'same-origin',
-      referrerPolicy: 'no-referrer',
-    })
+    expect(fetcher).toHaveBeenCalledTimes(1)
   })
 
-  it('拒绝异常响应和登录失败，不自动重试写入', async () => {
-    const password = `Aa1!${randomUUID()}`
+  it('拒绝未绑定会话的授权响应和异常字段', async () => {
     const fetcher = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(Response.json({}, { status: 401 }))
       .mockResolvedValueOnce(Response.json({ ...consent, redirect: 'https://evil.example' }))
+      .mockResolvedValueOnce(Response.json({ ...consent, console_csrf_token: undefined }))
+      .mockResolvedValueOnce(Response.json({ ...consent, step: 'login' }))
     vi.stubGlobal('fetch', fetcher)
-    await expect(loginOidc(fields, 'user', password)).rejects.toBeInstanceOf(PublicRequestError)
+    await expect(readOidc(fields, new AbortController().signal)).rejects.toBeInstanceOf(
+      PublicRequestError,
+    )
     await expect(readOidc(fields, new AbortController().signal)).rejects.toThrow('invalid')
-    expect(fetcher).toHaveBeenCalledTimes(2)
+    await expect(readOidc(fields, new AbortController().signal)).rejects.toThrow('invalid')
+    await expect(readOidc(fields, new AbortController().signal)).rejects.toThrow('invalid')
+    expect(fetcher).toHaveBeenCalledTimes(4)
+  })
+
+  it('只接受登录步骤的显式重新验证标记', async () => {
+    const login = { step: 'login', client_name: 'Example', scope: 'openid' }
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json({ ...login, console_reauthentication_required: true }))
+      .mockResolvedValueOnce(Response.json({ ...login, console_reauthentication_required: false }))
+      .mockResolvedValueOnce(Response.json({ ...consent, console_reauthentication_required: true }))
+    vi.stubGlobal('fetch', fetcher)
+    const read = () => readOidc(fields, new AbortController().signal)
+    await expect(read()).resolves.toEqual({ ...login, console_reauthentication_required: true })
+    await expect(read()).rejects.toThrow('invalid')
+    await expect(read()).rejects.toThrow('invalid')
   })
 
   it('仅向指定账户接口发送 JSON', async () => {

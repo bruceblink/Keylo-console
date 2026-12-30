@@ -3,6 +3,8 @@ import { isDeepStrictEqual } from 'node:util'
 
 import { expect, test, type Page } from '@playwright/test'
 
+import { ContractServer, failure } from './contract-server'
+
 const fields = new URLSearchParams({
   response_type: 'code',
   client_id: 'example-client',
@@ -32,11 +34,35 @@ async function switchLanguages(page: Page) {
   await expect(page.getByRole('button', { name: '切换语言' })).toBeVisible()
 }
 
-test('public OIDC login requires an explicit consent decision', async ({ page }) => {
+test('public OIDC login verifies MFA before an explicit consent decision', async ({ page }) => {
   const password = `Aa1!${randomUUID()}`
-  const sessionCalls = await blockConsoleSession(page)
+  const api = new ContractServer()
   const calls: { path: string; method: string; body: string; accept: string }[] = []
   let login = 0
+  let verified = false
+  await page.route('**/api/v1/**', async (route) => {
+    const request = route.request()
+    const path = new URL(request.url()).pathname
+    if (path === '/api/v1/bootstrap') {
+      await route.fulfill({ json: api.bootstrap() })
+    } else if (path === '/api/v1/session') {
+      expect(request.headers()['x-csrf-token']).toBe('bootstrap-csrf')
+      login++
+      await route.fulfill(
+        login === 1
+          ? failure(401, 'invalid_credentials')
+          : { status: 202, json: { verification_id: 'test-verification', method: 'totp' } },
+      )
+    } else if (path === '/api/v1/session/verification') {
+      expect(request.headers()['x-csrf-token']).toBe('bootstrap-csrf')
+      const body = request.postDataJSON() as { verification_id: string; code: string }
+      expect(body).toEqual({ verification_id: 'test-verification', code: '123456' })
+      verified = true
+      await route.fulfill({ json: api.session() })
+    } else {
+      await route.abort()
+    }
+  })
   await page.route(/\/v1\/oidc\/(authorize|login|consent)(?:\?|$)/, async (route) => {
     const request = route.request()
     const path = new URL(request.url()).pathname
@@ -47,17 +73,19 @@ test('public OIDC login requires an explicit consent decision', async ({ page })
       accept: request.headers().accept,
     })
     if (path === '/v1/oidc/authorize') {
+      expect(request.headers()['x-keylo-oidc-console']).toBe('1')
       await route.fulfill({
-        json: { step: 'login', client_name: 'Example client', scope: 'openid profile' },
+        json: {
+          step: verified ? 'consent' : 'login',
+          client_name: 'Example client',
+          scope: 'openid profile',
+          ...(verified ? { console_csrf_token: 'session-csrf' } : {}),
+        },
       })
     } else if (path === '/v1/oidc/login') {
-      login++
-      await route.fulfill(
-        login === 1
-          ? { status: 401, json: { error: 'wrong_credentials' } }
-          : { json: { step: 'consent', client_name: 'Example client', scope: 'openid profile' } },
-      )
+      throw new Error('OIDC 登录必须使用 Console 会话')
     } else {
+      expect(request.headers().origin).toBe(new URL(request.url()).origin)
       await route.fulfill({ status: 303, headers: { location: '/oidc/callback-test' } })
     }
   })
@@ -75,21 +103,65 @@ test('public OIDC login requires an explicit consent decision', async ({ page })
   await expect(page.getByLabel('密码', { exact: true })).toHaveValue('')
   await page.getByLabel('密码', { exact: true }).fill(password)
   await page.getByRole('button', { name: '登录', exact: true }).click()
+  await expect(page.getByRole('heading', { name: '验证登录' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '同意授权' })).toHaveCount(0)
+  await page.getByLabel('验证码', { exact: true }).fill('123456')
+  await page.getByRole('button', { name: '验证并登录' }).click()
   await expect(page.getByRole('button', { name: '同意授权' })).toBeVisible()
   expect(calls.filter((call) => call.path === '/v1/oidc/consent')).toHaveLength(0)
   await page.getByRole('button', { name: '拒绝' }).click()
   await expect(page).toHaveURL(/\/oidc\/callback-test$/)
   const consent = calls.find((call) => call.path === '/v1/oidc/consent')
   expect(consent?.method).toBe('POST')
-  expect([...new URLSearchParams(consent?.body)]).toEqual([...fields, ['decision', 'deny']])
-  const loginBody = new URLSearchParams(calls.find((call) => call.path === '/v1/oidc/login')?.body)
-  expect(loginBody.get('password') === password).toBe(true)
-  expect(loginBody.get('username')).toBe('synthetic-user')
-  expect(loginBody.get('client_id')).toBe('example-client')
+  expect([...new URLSearchParams(consent?.body)]).toEqual([
+    ...fields,
+    ['console_csrf_token', 'session-csrf'],
+    ['decision', 'deny'],
+  ])
+  expect(calls.filter((call) => call.path === '/v1/oidc/login')).toHaveLength(0)
+  expect(login).toBe(2)
+  expect(verified).toBe(true)
   expect(calls.find((call) => call.path === '/v1/oidc/authorize')?.accept).toContain(
     'application/json',
   )
-  expect(sessionCalls()).toBe(0)
+})
+
+test('public OIDC ends a previous session only after the user confirms reauthentication', async ({
+  page,
+}) => {
+  const api = new ContractServer()
+  let ended = false
+  let logoutCalls = 0
+  await page.route('**/api/v1/**', async (route) => {
+    const request = route.request()
+    const path = new URL(request.url()).pathname
+    if (path === '/api/v1/bootstrap') {
+      await route.fulfill({ json: api.bootstrap() })
+    } else if (path === '/api/v1/session' && request.method() === 'DELETE') {
+      expect(request.headers()['x-csrf-token']).toBe('bootstrap-csrf')
+      logoutCalls++
+      ended = true
+      await route.fulfill({ status: 204 })
+    } else {
+      await route.abort()
+    }
+  })
+  await page.route('**/v1/oidc/authorize?**', (route) =>
+    route.fulfill({
+      json: {
+        step: 'login',
+        client_name: 'Example client',
+        scope: 'openid profile',
+        ...(!ended ? { console_reauthentication_required: true } : {}),
+      },
+    }),
+  )
+  await page.goto(`/oidc/authorize#${fields}`)
+  await expect(page.getByText('当前会话需要重新验证。继续将结束当前管理台会话。')).toBeVisible()
+  expect(logoutCalls).toBe(0)
+  await page.getByRole('button', { name: '重新验证' }).click()
+  await expect(page.getByLabel('用户名')).toBeVisible()
+  expect(logoutCalls).toBe(1)
 })
 
 test('public recovery requests and confirmation use only their designated APIs', async ({

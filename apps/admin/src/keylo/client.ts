@@ -209,8 +209,18 @@ export class KeyloClient extends OrganizationApplicationClient {
     }
   }
 
-  async bootstrap() {
-    const { data } = await this.request('/bootstrap', bootstrapSchema)
+  async bootstrap(signal?: AbortSignal) {
+    const { data } = await this.request(
+      '/bootstrap',
+      bootstrapSchema,
+      'GET',
+      undefined,
+      45000,
+      [200],
+      {
+        signal,
+      },
+    )
     this.csrf = data.csrf_token
     return data
   }

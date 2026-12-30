@@ -6,12 +6,16 @@ Keylo Console 1.0.1
 
 对比范围：`v1.0.0..v1.0.1` 发布日期：2026-12-30（UTC，拟定）
 
-本版本候选配对 [Keylo v3.0.1](https://github.com/bruceblink/Keylo/releases/tag/v3.0.1)。实际发布状态以 GitHub Release 和 Tag 为准。
+本版本候选配对 [Keylo 3.0.2 候选](https://github.com/bruceblink/Keylo/commit/c2bc43acaf8703ddc31741ae3b88b38fb5856b4e)。实际发布状态以 GitHub Release 和 Tag 为准。
+
+### 🐛 问题修复 / Bug Fixes
+
+- OIDC 授权登录使用 Console 会话。需要双因素认证的账号完成验证后才能继续授权。
 
 ### 🧰 维护、文档与测试 / Maintenance, Docs & Tests
 
-- 将配对的 [Keylo OpenAPI 来源](https://github.com/bruceblink/Keylo/blob/601d289c389d52c79fbbd14a3ca53e75d5156002/docs/design/keylo.openapi.json)固定到 v3.0.1 提交。接口版本仍为 `1.16.1`，共 135 个操作，SHA-256 为 `b9c54345718d117ea93d0ce52e248395b92c8a82ae3ad0deb87eabdb7bd9df05`。
-- 发布镜像元数据记录 Keylo v3.0.1 配对信息，版本源码与许可入口使用 Console 1.0.1。
+- 将配对的 [Keylo OpenAPI 来源](https://github.com/bruceblink/Keylo/blob/c2bc43acaf8703ddc31741ae3b88b38fb5856b4e/docs/design/keylo.openapi.json)固定到 3.0.2 候选提交。接口版本仍为 `1.16.1`，共 135 个操作，SHA-256 为 `b9c54345718d117ea93d0ce52e248395b92c8a82ae3ad0deb87eabdb7bd9df05`。
+- 发布镜像元数据记录 Keylo 3.0.2 配对信息，版本源码与许可入口使用 Console 1.0.1。
 
 ---
 

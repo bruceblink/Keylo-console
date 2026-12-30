@@ -1,4 +1,11 @@
-export type OidcStep = { step: 'login' | 'consent'; client_name: string; scope: string }
+export type OidcStep =
+  | {
+      step: 'login'
+      client_name: string
+      scope: string
+      console_reauthentication_required?: true
+    }
+  | { step: 'consent'; client_name: string; scope: string; console_csrf_token: string }
 
 function stepValue(value: unknown): OidcStep {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
@@ -6,7 +13,16 @@ function stepValue(value: unknown): OidcStep {
   }
   const data = value as Record<string, unknown>
   if (
-    Object.keys(data).some((key) => !['step', 'client_name', 'scope'].includes(key)) ||
+    Object.keys(data).some(
+      (key) =>
+        ![
+          'step',
+          'client_name',
+          'scope',
+          'console_csrf_token',
+          'console_reauthentication_required',
+        ].includes(key),
+    ) ||
     (data.step !== 'login' && data.step !== 'consent') ||
     typeof data.client_name !== 'string' ||
     !data.client_name ||
@@ -14,7 +30,34 @@ function stepValue(value: unknown): OidcStep {
   ) {
     throw new Error('invalid')
   }
-  return { step: data.step, client_name: data.client_name, scope: data.scope }
+  if (data.step === 'consent') {
+    if (
+      typeof data.console_csrf_token !== 'string' ||
+      !data.console_csrf_token ||
+      data.console_reauthentication_required !== undefined
+    ) {
+      throw new Error('invalid')
+    }
+    return {
+      step: 'consent',
+      client_name: data.client_name,
+      scope: data.scope,
+      console_csrf_token: data.console_csrf_token,
+    }
+  }
+  if (
+    data.console_csrf_token !== undefined ||
+    (data.console_reauthentication_required !== undefined &&
+      data.console_reauthentication_required !== true)
+  ) {
+    throw new Error('invalid')
+  }
+  return {
+    step: 'login',
+    client_name: data.client_name,
+    scope: data.scope,
+    ...(data.console_reauthentication_required ? { console_reauthentication_required: true } : {}),
+  }
 }
 
 const options = {
@@ -43,36 +86,17 @@ async function checked(response: Response) {
   return response
 }
 
-export async function readOidc(fields: [string, string][], signal: AbortSignal) {
+export async function readOidc(fields: [string, string][], signal?: AbortSignal) {
   const query = new URLSearchParams(fields)
   const response = await checked(
     await fetch(`/v1/oidc/authorize?${query}`, {
       ...options,
       method: 'GET',
-      headers: { Accept: 'application/json' },
+      headers: { Accept: 'application/json', 'X-Keylo-Oidc-Console': '1' },
       signal,
     }),
   )
   return stepValue(await response.json())
-}
-
-export async function loginOidc(fields: [string, string][], username: string, password: string) {
-  const form = new URLSearchParams(fields)
-  form.append('username', username)
-  form.append('password', password)
-  const response = await checked(
-    await fetch('/v1/oidc/login', {
-      ...options,
-      method: 'POST',
-      headers: { Accept: 'application/json' },
-      body: form,
-    }),
-  )
-  const result = stepValue(await response.json())
-  if (result.step !== 'consent') {
-    throw new Error('invalid')
-  }
-  return result
 }
 
 type AccountPath =

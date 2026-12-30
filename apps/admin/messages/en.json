@@ -3332,6 +3332,8 @@
   "keylo_public_credentials": "Incorrect username or password.",
   "keylo_public_unavailable": "The request could not be completed. Try again later.",
   "keylo_public_sign_in": "Sign in",
+  "keylo_public_reauthentication": "Your current session needs verification. Continuing ends the current Console session.",
+  "keylo_public_reauthenticate": "Verify again",
   "keylo_public_forgot": "Forgot your password?",
   "keylo_public_consent": "Choose whether to allow this application to access the information above.",
   "keylo_public_approve": "Approve",

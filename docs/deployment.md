@@ -6,7 +6,7 @@
 禁止复用旧版本数据库或旧数据卷作为新部署数据。旧版备份仅用于独立恢复原版本。
 版本是否已发布以及离线文件是否可用，以实际 GitHub Release 为准。
 
-已发布的 Console [v1.0.0](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.0) 配对 Keylo v3.0.0。Console 1.0.1 候选配对 Keylo v3.0.1。先从对应 GitHub Release 下载镜像和校验清单。镜像支持 linux/amd64 和 linux/arm64。
+已发布的 Console [v1.0.0](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.0) 配对 Keylo v3.0.0。Console 1.0.1 候选配对 [Keylo 3.0.2 候选](https://github.com/bruceblink/Keylo/commit/c2bc43acaf8703ddc31741ae3b88b38fb5856b4e)。部署正式版本时，先从对应 GitHub Release 下载镜像和校验清单。镜像支持 linux/amd64 和 linux/arm64。
 
 ```bash
 set -euo pipefail
@@ -112,8 +112,15 @@ location / {
 原生同意表单由 Keylo 验证请求后重定向至已注册回调。启用 `form-action` 时，应验证浏览器允许这些回调。
 代理访问日志不得记录授权查询、凭据、Cookie 或请求体。仅信任受控代理传入的转发头。
 
-OIDC 页面从地址片段读取授权字段后立即清除片段。登录使用表单提交至 `/v1/oidc/login`。
-用户明确选择同意或拒绝后，浏览器向 `/v1/oidc/consent` 提交原生表单。
+OIDC 页面从地址片段读取授权字段后立即清除片段。
+Console 登录通过 `/api/v1/bootstrap` 获取防伪令牌，再通过 `/api/v1/session`
+提交密码。Keylo 要求第二因素时，Console 通过 `/api/v1/session/verification`
+提交验证码。完成登录后，Console 重新读取 OIDC 授权状态。
+用户明确选择同意或拒绝后，浏览器向 `/v1/oidc/consent` 提交原生表单及防伪令牌。
+如果 Keylo 要求当前会话重新验证，页面先说明操作影响。用户确认后，Console 结束当前
+会话并重新获取匿名防伪令牌，再开始登录。
+原生 `/v1/oidc/login` 仍供符合密码登录策略的旧客户端使用。需要第二因素的账号须通过
+Console 完成登录。
 忘记密码链接在独立标签打开 `/account/password-reset`，不携带授权参数。
 邮件中的恢复和验证链接使用 `#token=`。Console 清除片段后只在内存中使用该凭据。
 

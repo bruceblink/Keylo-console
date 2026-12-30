@@ -3332,6 +3332,8 @@
   "keylo_public_credentials": "用户名或密码错误。",
   "keylo_public_unavailable": "暂时无法完成请求，请稍后重试。",
   "keylo_public_sign_in": "登录",
+  "keylo_public_reauthentication": "当前会话需要重新验证。继续将结束当前管理台会话。",
+  "keylo_public_reauthenticate": "重新验证",
   "keylo_public_forgot": "忘记密码？",
   "keylo_public_consent": "请选择是否允许此应用访问以上信息。",
   "keylo_public_approve": "同意授权",

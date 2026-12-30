@@ -126,7 +126,7 @@ def image_metadata(tag, sha, run_id, digest, manifest, pair):
     require(set(platforms) == set(PLATFORMS), "镜像必须包含两个 Linux 平台")
     return {"schema_version": 1, "tag": tag, "version": tag[1:], "source_commit": sha,
             "ci_run_id": run_id, "image": IMAGE, "digest": digest, "platform_digests": platforms,
-            "keylo": {"release": "v3.0.1", "openapi_source_commit": pair["commit"],
+            "keylo": {"release": "v3.0.2", "openapi_source_commit": pair["commit"],
                       "openapi_sha256": pair["sha256"]}}
 
 

@@ -94,17 +94,17 @@ class ReleaseImageTests(unittest.TestCase):
             {"platform": {"os": "linux", "architecture": "arm64", "variant": "v8"},
              "digest": "sha256:" + "d" * 64}]}
         pair = {"commit": "e" * 40, "sha256": "f" * 64}
-        metadata = release.image_metadata("v1.0.0", sha, 12, digest, manifest, pair)
+        metadata = release.image_metadata("v1.0.1", sha, 12, digest, manifest, pair)
         self.assertEqual(metadata["source_commit"], sha)
-        self.assertEqual(metadata["keylo"]["release"], "v3.0.1")
+        self.assertEqual(metadata["keylo"]["release"], "v3.0.2")
         self.assertEqual(metadata["keylo"]["openapi_source_commit"], "e" * 40)
         self.assertNotIn("source_commit", metadata["keylo"])
         self.assertEqual(metadata["platform_digests"]["linux/arm64"], "sha256:" + "d" * 64)
         self.assertEqual(metadata["keylo"]["openapi_sha256"], "f" * 64)
         with self.assertRaises(ValueError):
-            release.image_metadata("v1.0.0", sha, 12, digest, {"manifests": manifest["manifests"][:1]}, pair)
+            release.image_metadata("v1.0.1", sha, 12, digest, {"manifests": manifest["manifests"][:1]}, pair)
         with self.assertRaises(ValueError):
-            release.image_metadata("v1.0.0", sha, 12, digest,
+            release.image_metadata("v1.0.1", sha, 12, digest,
                                    {"manifests": manifest["manifests"] + [manifest["manifests"][0]]}, pair)
         names = ["keylo-console-1.0.0-linux-amd64.docker.tar.gz",
                  "keylo-console-1.0.0-linux-arm64.docker.tar.gz", "image-metadata.json"]
