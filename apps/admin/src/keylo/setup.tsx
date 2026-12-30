@@ -1,239 +1,72 @@
 import { Button } from '@/components/ui/button'
 import { m } from '@/paraglide/messages.js'
-import { useForm } from '@tanstack/react-form'
-import { useState, type InputHTMLAttributes } from 'react'
+import { useState } from 'react'
 
-import { validPassword, validUsername, hasControl } from './account-validation'
-import { KeyloError, keyloClient } from './client'
-import { ErrorNotice, Field, usernameProps, useFeedback, useFieldFocus } from './feedback'
-import { navigate } from './navigation'
-import { installAndCheck } from './recovery'
+import { ErrorNotice } from './feedback'
+import { createTotpSecret, invalidSetupFields, type SetupStep } from './setup-contract'
+import { useSetupForm } from './setup-form'
+import { useSetupInstallation } from './setup-installation'
+import { SetupStepFields } from './setup-step'
 import { useKeylo } from './store'
 import { usePageTitle } from './title'
 
-type SetupField = 'installation_credential' | 'organization_name' | 'username' | 'password'
-
-function validateStep(step: number, value: Record<SetupField, string>) {
-  const issues: Partial<Record<SetupField, string>> = {}
-  if (step === 1) {
-    if (!value.installation_credential) {
-      issues.installation_credential = m.keylo_required()
-    }
-    if (!value.organization_name.trim()) {
-      issues.organization_name = m.keylo_required()
-    } else if (
-      Array.from(value.organization_name).length > 200 ||
-      hasControl(value.organization_name)
-    ) {
-      issues.organization_name = m.keylo_invalid_input()
-    }
-  } else {
-    if (!value.username) {
-      issues.username = m.keylo_required()
-    } else if (!validUsername(value.username)) {
-      issues.username = m.keylo_invalid_input()
-    }
-    if (!value.password) {
-      issues.password = m.keylo_required()
-    } else if (!validPassword(value.password)) {
-      issues.password = m.keylo_password_hint()
-    }
-  }
-  return issues
-}
-
-function applySetupIssues(
-  error: KeyloError,
-  setIssue: (name: SetupField, message?: string) => void,
-) {
-  let first: SetupField | undefined
-  for (const issue of error.issues ?? []) {
-    const name = issue.path.at(-1)
-    if (
-      name === 'installation_credential' ||
-      name === 'organization_name' ||
-      name === 'username' ||
-      name === 'password'
-    ) {
-      setIssue(name, m.keylo_invalid_input())
-      first ??= name
-    }
-  }
-  return first
-}
-
-function useSetup() {
-  const setBootstrap = useKeylo((state) => state.setBootstrap)
-  const feedback = useFeedback()
-  const focusField = useFieldFocus()
-  const [step, setStep] = useState(1)
+export function SetupPage() {
+  const bootstrap = useKeylo((state) => state.bootstrap!)
+  const form = useSetupForm(bootstrap)
+  const [step, setStep] = useState<SetupStep>('site')
+  const [secret, setSecret] = useState('')
   const [unknown, setUnknown] = useState(false)
   const [notInstalled, setNotInstalled] = useState(false)
-  usePageTitle(`${m.keylo_setup_title()} · ${m.keylo_step({ step })}`)
-  const form = useForm({
-    defaultValues: {
-      installation_credential: '',
-      organization_name: '',
-      username: '',
-      password: '',
-    },
-    onSubmit: async ({ value }) => {
-      await feedback.run(async () => {
-        try {
-          const result = await installAndCheck(keyloClient, {
-            installation_credential: value.installation_credential,
-            organization_name: value.organization_name,
-            administrator: { username: value.username, password: value.password },
-          })
-          setBootstrap(result.bootstrap)
-          clearSecrets()
-          if (result.bootstrap.installation === 'ready') {
-            navigate('/sign-in', true)
-          } else if (result.bootstrap.installation === 'unavailable') {
-            setUnknown(true)
-          } else {
-            setNotInstalled(true)
-            setStep(1)
-          }
-        } catch (error) {
-          if (error instanceof KeyloError) {
-            const first = applySetupIssues(error, setIssue)
-            if (first === 'organization_name' || first === 'installation_credential') {
-              setStep(1)
-            }
-            if (first) {
-              focusField(first)
-            }
-            if (error.code === 'installation_unknown') {
-              setUnknown(true)
-              clearSecrets()
-            }
-            if (error.status === 403) {
-              clearSecrets()
-              setStep(1)
-              const refreshed = await keyloClient.bootstrap()
-              setBootstrap(refreshed)
-              focusField('installation_credential')
-              if (refreshed.installation === 'ready') {
-                navigate('/sign-in', true)
-              }
-            }
-          }
-          throw error
-        }
-      })
-    },
+  const { feedback, check, install } = useSetupInstallation({
+    bootstrap,
+    form,
+    secret,
+    clearSecret: () => setSecret(''),
+    setStep,
+    setUnknown,
+    setNotInstalled,
   })
+  const steps: SetupStep[] =
+    bootstrap.mode === 'saas-platform'
+      ? ['site', 'administrator', 'organization', 'mfa']
+      : ['site', 'administrator', 'mfa']
+  const index = steps.indexOf(step)
+  const blocked = bootstrap.mfa_setup_required && !bootstrap.mfa_setup_available
+  usePageTitle(
+    `${m.keylo_setup_title()} · ${m.keylo_setup_step({ step: index + 1, total: steps.length })}`,
+  )
 
-  function setIssue(name: SetupField, message?: string) {
-    form.setFieldMeta(name, (meta) => ({
-      ...meta,
-      errorMap: { ...meta.errorMap, onMount: message },
-    }))
-  }
-  function clearSecrets() {
-    form.setFieldValue('installation_credential', '')
-    form.setFieldValue('password', '')
-  }
-  function submitStep() {
-    const issues = validateStep(step, form.state.values)
-    const names = Object.keys(issues) as SetupField[]
-    for (const name of names) {
-      setIssue(name, issues[name])
+  function next() {
+    if (blocked) {
+      return
     }
-    if (names.length) {
-      return focusField(names[0])
+    const invalid = invalidSetupFields(step, form.values, Boolean(secret))
+    form.markInvalid(invalid)
+    if (invalid.length) {
+      return form.focus(invalid[0])
     }
     feedback.clear()
     setNotInstalled(false)
-    if (step === 1) {
-      setStep(2)
-      focusField('username')
-    } else {
-      void form.handleSubmit()
+    if (index === steps.length - 1) {
+      return install()
+    }
+    const nextStep = steps[index + 1]
+    if (nextStep === 'mfa' && bootstrap.mfa_setup_required && !secret) {
+      setSecret(createTotpSecret())
+    }
+    setStep(nextStep)
+    if (nextStep === 'administrator') {
+      form.focus('username')
     }
   }
-  function check() {
-    void feedback.run(async () => {
-      const refreshed = await keyloClient.bootstrap()
-      setBootstrap(refreshed)
-      if (refreshed.installation === 'ready') {
-        navigate('/sign-in', true)
-      } else if (refreshed.installation === 'setup_required') {
-        setUnknown(false)
-        setStep(1)
-      }
-    })
-  }
-  return {
-    step,
-    setStep,
-    unknown,
-    notInstalled,
-    feedback,
-    submitStep,
-    check,
-    form,
-    setIssue,
-    focusField,
-  }
-}
-
-export function SetupPage() {
-  const model = useSetup()
-  return <SetupView model={model} />
-}
-
-function SetupView({ model }: { model: ReturnType<typeof useSetup> }) {
-  const {
-    step,
-    setStep,
-    unknown,
-    notInstalled,
-    feedback,
-    submitStep,
-    check,
-    form,
-    setIssue,
-    focusField,
-  } = model
-  function field(name: SetupField, label: string, props: InputHTMLAttributes<HTMLInputElement>) {
-    return (
-      <form.Field name={name}>
-        {(control) => {
-          const issue = control.state.meta.errors[0]
-          return (
-            <Field
-              {...props}
-              name={name}
-              label={label}
-              value={control.state.value}
-              error={typeof issue === 'string' ? issue : undefined}
-              onChange={(event) => {
-                control.handleChange(event.target.value)
-                const stepForField =
-                  name === 'installation_credential' || name === 'organization_name' ? 1 : 2
-                if (
-                  !validateStep(stepForField, { ...form.state.values, [name]: event.target.value })[
-                    name
-                  ]
-                ) {
-                  setIssue(name)
-                }
-              }}
-              onBlur={control.handleBlur}
-            />
-          )
-        }}
-      </form.Field>
-    )
+  function enableMfa(enabled: boolean) {
+    setSecret(enabled ? createTotpSecret() : '')
+    form.clearCode()
   }
   return (
     <div className="grid gap-5">
       <header className="grid gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight focus:outline-none">
-          {m.keylo_setup_title()}
-        </h1>
+        <h1 className="text-3xl font-semibold tracking-tight">{m.keylo_setup_title()}</h1>
         <p className="text-muted-foreground text-sm">{m.keylo_setup_intro()}</p>
       </header>
       <ErrorNotice error={feedback.error} seconds={feedback.seconds} />
@@ -251,66 +84,50 @@ function SetupView({ model }: { model: ReturnType<typeof useSetup> }) {
           noValidate
           onSubmit={(event) => {
             event.preventDefault()
-            submitStep()
+            next()
           }}
         >
           <fieldset disabled={feedback.busy || Boolean(feedback.seconds)} className="grid gap-4">
             <legend className="text-muted-foreground mb-3 text-sm" aria-live="polite">
-              {m.keylo_step({ step })}
+              {m.keylo_setup_step({ step: index + 1, total: steps.length })}
             </legend>
-            {step === 1 ? (
-              <>
-                {field('installation_credential', m.keylo_credential(), {
-                  type: 'password',
-                  autoComplete: 'off',
-                  required: true,
-                })}
-                {field('organization_name', m.keylo_organization_name(), {
-                  autoComplete: 'organization',
-                  required: true,
-                })}
-                <Button type="submit" className="h-11">
-                  {m.keylo_next()}
-                </Button>
-              </>
-            ) : (
-              <>
-                {field('username', m.keylo_admin_username(), { ...usernameProps, required: true })}
-                {field('password', m.keylo_admin_password(), {
-                  type: 'password',
-                  autoComplete: 'new-password',
-                  required: true,
-                  'aria-describedby': 'keylo-password-hint',
-                })}
-                <p id="keylo-password-hint" className="text-muted-foreground text-xs">
-                  {m.keylo_password_hint()}
-                </p>
-                <SetupActions
-                  busy={feedback.busy}
-                  onBack={() => {
+            <SetupStepFields
+              step={step}
+              bootstrap={bootstrap}
+              form={form}
+              secret={secret}
+              onEnable={enableMfa}
+            />
+            <div className="flex flex-wrap gap-2">
+              {index > 0 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
                     feedback.clear()
-                    setStep(1)
-                    focusField('installation_credential')
+                    setStep(steps[index - 1])
                   }}
-                />
-              </>
-            )}
+                >
+                  {m.keylo_back()}
+                </Button>
+              )}
+              {blocked ? (
+                <Button type="button" onClick={check}>
+                  {m.keylo_check()}
+                </Button>
+              ) : (
+                <Button type="submit" className="h-11">
+                  {feedback.busy
+                    ? m.keylo_working()
+                    : index === steps.length - 1
+                      ? m.keylo_install()
+                      : m.keylo_next()}
+                </Button>
+              )}
+            </div>
           </fieldset>
         </form>
       )}
-    </div>
-  )
-}
-
-function SetupActions({ busy, onBack }: { busy: boolean; onBack: () => void }) {
-  return (
-    <div className="flex gap-2">
-      <Button type="button" variant="outline" onClick={onBack}>
-        {m.keylo_back()}
-      </Button>
-      <Button type="submit" className="h-11">
-        {busy ? m.keylo_working() : m.keylo_install()}
-      </Button>
     </div>
   )
 }

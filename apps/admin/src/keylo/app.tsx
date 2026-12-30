@@ -99,17 +99,25 @@ function AuthFailure({
   siteName,
   error,
   unavailable,
+  mfaUnavailable,
   retry,
 }: {
   siteName: string
   error: unknown
   unavailable: boolean
+  mfaUnavailable: boolean
   retry: () => void
 }) {
   return (
     <AuthFrame siteName={siteName}>
       <div className="grid gap-4">
-        {unavailable ? <p role="alert">{m.keylo_unavailable()}</p> : <ErrorNotice error={error} />}
+        {unavailable ? (
+          <p role="alert">
+            {mfaUnavailable ? m.keylo_setup_mfa_unavailable() : m.keylo_unavailable()}
+          </p>
+        ) : (
+          <ErrorNotice error={error} />
+        )}
         <Button onClick={retry}>{m.keylo_retry()}</Button>
       </div>
     </AuthFrame>
@@ -309,6 +317,7 @@ export function KeyloApp() {
           checking={phase === 'idle' || phase === 'loading'}
           error={phase === 'error' ? error : undefined}
           unavailable={phase === 'ready' && bootstrap?.installation === 'unavailable'}
+          mfaUnavailable={Boolean(bootstrap?.mfa_setup_required && !bootstrap.mfa_setup_available)}
           retry={() => void reload()}
         />
       </AuthFrame>
@@ -324,6 +333,7 @@ export function KeyloApp() {
         siteName={siteName}
         error={error}
         unavailable={phase !== 'error'}
+        mfaUnavailable={Boolean(bootstrap?.mfa_setup_required && !bootstrap.mfa_setup_available)}
         retry={() => void reload()}
       />
     )

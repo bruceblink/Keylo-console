@@ -301,3 +301,20 @@ Keylo 的 `permission.sql`。通过 psql 传入 `organization_id` 和对应的 `
 权限已恢复。SQL 失败时不得创建 `.done` 文件，应检查隔离库并执行恢复。每次运行使用新的信号目录。
 
 用例核对分页、名称或标识搜索、状态筛选、空态、窄屏、组织切换和撤权后的数据清除。
+
+### 首次安装与验证器登录
+
+准备独立的空 PostgreSQL 数据库和 Keylo、Console 同源代理。普通安装用例使用
+`saas-platform`，并提供 `KEYLO_E2E_ORGANIZATION`。单独的验证器用例使用另一个空库，
+启用 `MFA_REQUIRE_FOR_ADMINS` 并配置 `MFA_SECRET_KEY`。只在测试进程中安全提供
+`KEYLO_E2E_INSTALLATION_CREDENTIAL`、`KEYLO_E2E_USERNAME` 和 `KEYLO_E2E_PASSWORD`。
+`KEYLO_E2E_BASE_URL` 指向本次本机代理。两个用例各执行一次，重复运行前使用新的空库。
+
+```bash
+KEYLO_E2E_REAL=1 corepack pnpm --filter @likanug-console/admin exec playwright \
+  test -c playwright.keylo.config.ts --project=real --grep 'real installation and session'
+KEYLO_E2E_REAL=1 KEYLO_E2E_MFA_INSTALLATION=1 corepack pnpm --filter @likanug-console/admin exec playwright \
+  test -c playwright.keylo.config.ts --project=real --grep 'real installation and MFA login'
+```
+
+验证器用例从页面读取本次生成的密钥，在内存中计算验证码。安装后等待下一个验证码周期，再验证登录。测试不保存密钥和验证码。

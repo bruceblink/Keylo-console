@@ -39,6 +39,7 @@ import './real-platform-workload-identities'
 import './real-platform-workload-identity-status'
 import './real-dashboard-permission-revocation'
 import './real-dashboard-platform-permission-revocation'
+import './real-installation-mfa'
 
 import { test, type Browser, type Page } from '@playwright/test'
 
@@ -219,14 +220,16 @@ test('real installation and session', async ({ browser, baseURL }) => {
       await page
         .getByLabel('初始化凭据', { exact: true })
         .fill(required('KEYLO_E2E_INSTALLATION_CREDENTIAL'))
-      await page.getByLabel('组织名称', { exact: true }).fill(required('KEYLO_E2E_ORGANIZATION'))
-      await checkInput(page, '组织名称', 'KEYLO_E2E_ORGANIZATION')
       await page.getByRole('button', { name: '下一步', exact: true }).click()
     })
     await step('完成初始化', async () => {
       await page.getByLabel('管理员用户名', { exact: true }).fill(required('KEYLO_E2E_USERNAME'))
       await page.getByLabel('管理员密码', { exact: true }).fill(required('KEYLO_E2E_PASSWORD'))
       await checkInput(page, '管理员用户名', 'KEYLO_E2E_USERNAME')
+      await page.getByRole('button', { name: '下一步', exact: true }).click()
+      await page.getByLabel('组织名称', { exact: true }).fill(required('KEYLO_E2E_ORGANIZATION'))
+      await checkInput(page, '组织名称', 'KEYLO_E2E_ORGANIZATION')
+      await page.getByRole('button', { name: '下一步', exact: true }).click()
       await requestResult(page, 'POST', '/installation', 201, async () => {
         await page.getByRole('button', { name: '完成初始化', exact: true }).click()
       })

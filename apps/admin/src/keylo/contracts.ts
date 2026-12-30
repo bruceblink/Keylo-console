@@ -63,6 +63,9 @@ export const bootstrapSchema = z.strictObject({
   installation: z.enum(['ready', 'setup_required', 'unavailable']),
   mode: z.enum(['standalone-admin', 'standalone-iam', 'saas-platform', 'standalone-pki']),
   site_name: text,
+  public_url: z.string().nullable(),
+  mfa_setup_available: z.boolean(),
+  mfa_setup_required: z.boolean(),
   modules: z.array(z.string()),
   login_methods: z.array(z.literal('password')),
   api_version: z.literal('1'),
@@ -79,7 +82,7 @@ export const sessionSchema = z.object({
 export const selectedSessionSchema = sessionSchema.required({ active_organization_id: true })
 export const pendingSchema = z.object({ verification_id: text, method: z.literal('totp') })
 export const installationResultSchema = z.strictObject({
-  organization_id: text,
+  organization_id: text.nullable(),
   administrator_id: text,
 })
 export const proofSchema = z.object({ proof: text, expires_in: z.literal(300) })
@@ -99,9 +102,18 @@ export type ApiFailure = z.infer<typeof errorSchema>
 export type LoginRequest = { username: string; password: string }
 export type InstallationRequest = {
   installation_credential: string
-  organization_name: string
+  organization_name?: string
   administrator: LoginRequest
-}
+} & (
+  | { mode?: undefined; organization_name: string }
+  | {
+      mode: 'platform'
+      deployment_mode: Bootstrap['mode']
+      site_name: string
+      public_url: string
+      totp?: { secret: string; code: string }
+    }
+)
 
 const uniqueIds = z.array(text).refine((ids) => new Set(ids).size === ids.length)
 const timestamp = z.iso.datetime({ offset: true })

@@ -17,6 +17,7 @@ Console [v1.0.0](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.0
 - 平台身份源、证书、信任域、证书签发策略和工作负载身份目录及敏感状态操作。
 - 组织公告归档审批、审计筛选和站内收件统计。
 - 按当前组织及用户权限呈现界面和操作。
+- 首次安装向导检查部署模式和公开地址，创建平台管理员，并支持绑定验证器。
 
 具体开发范围见 [Keylo 开发计划](https://github.com/bruceblink/Keylo/blob/main/docs/plans/01-keylo-development-plan.md)。Console 只包含浏览器前端，通过配对 OpenAPI 和同源代理直接访问 Keylo。
 
@@ -33,6 +34,8 @@ Console [v1.0.0](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.0
 从 [Console v1.0.0 发布页](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.0) 下载对应架构的 Docker 镜像和校验清单。核对摘要后使用 `docker load -i` 导入。
 有 GHCR 访问权限时也可拉取 `ghcr.io/bruceblink/keylo-console:1.0.0`。生产部署使用镜像摘要。网络、同源代理和回退步骤见[部署指南](docs/deployment.md)。
 
+当前开发版本的安装向导使用 Keylo 入口提供的实际部署模式。多组织平台需要填写初始组织，其他模式无需组织。公开地址已由服务配置时，页面只读展示该地址。安装完成后使用平台管理员账号登录。
+
 ## 本机开发
 
 使用 Node.js 24 LTS（24.11.0 或更高版本）和 pnpm 12.30.1。先按[本机开发指南](docs/local-development.md)启动独立 Keylo 服务：
@@ -46,7 +49,7 @@ pnpm dev
 
 ## 文档
 
-[Keylo 开发计划](https://github.com/bruceblink/Keylo/blob/main/docs/plans/01-keylo-development-plan.md) · [品牌规范](docs/brand-spec.md) · [本机开发](docs/local-development.md) · [测试指南](docs/testing.md) · [配对 Keylo OpenAPI](https://github.com/bruceblink/Keylo/blob/878b1eba83c4f06534948b7f6aaa1356d4a385e4/docs/design/keylo.openapi.json)
+[Keylo 开发计划](https://github.com/bruceblink/Keylo/blob/main/docs/plans/01-keylo-development-plan.md) · [品牌规范](docs/brand-spec.md) · [本机开发](docs/local-development.md) · [测试指南](docs/testing.md) · [配对 Keylo OpenAPI](https://github.com/bruceblink/Keylo/blob/2bfa54a37784de91d0f78e1f93901c64aadd338c/docs/design/keylo.openapi.json)
 
 ## 开源协议
 

@@ -18,6 +18,11 @@ export function failure(status: number, code: string, extra: Record<string, unkn
 // 模拟统一接口的响应。所有未列出的 API 请求都会使测试失败。
 export class ContractServer {
   installation: 'ready' | 'setup_required' | 'unavailable' = 'ready'
+  mode: 'standalone-admin' | 'standalone-iam' | 'saas-platform' | 'standalone-pki' =
+    'standalone-admin'
+  publicUrl: string | null = null
+  mfaAvailable = true
+  mfaRequired = false
   signedIn = false
   selected: string | undefined = first.id
   calls: string[] = []
@@ -52,8 +57,11 @@ export class ContractServer {
   bootstrap() {
     return {
       installation: this.installation,
-      mode: 'standalone-admin',
+      mode: this.mode,
       site_name: 'Keylo',
+      public_url: this.publicUrl,
+      mfa_setup_available: this.mfaAvailable,
+      mfa_setup_required: this.mfaRequired,
       modules: ['organization-management'],
       login_methods: ['password'],
       api_version: '1',

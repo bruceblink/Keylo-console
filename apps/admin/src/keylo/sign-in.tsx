@@ -171,12 +171,14 @@ export function SignInPage({
   checking = false,
   error,
   unavailable,
+  mfaUnavailable = false,
   retry,
 }: {
   available: boolean
   checking?: boolean
   error?: unknown
   unavailable?: boolean
+  mfaUnavailable?: boolean
   retry: () => void
 }) {
   const { pending, feedback, submit, field, backToLogin } = useSignIn(available)
@@ -196,10 +198,18 @@ export function SignInPage({
           {pending ? m.keylo_verify_hint() : m.keylo_login_intro()}
         </p>
       </header>
+      {!pending && new URLSearchParams(window.location.search).get('setup') === 'complete' && (
+        <p role="status">{m.keylo_setup_complete()}</p>
+      )}
+      {!pending && new URLSearchParams(window.location.search).get('setup') === 'mfa' && (
+        <p role="status">{m.keylo_setup_complete_mfa()}</p>
+      )}
       {Boolean(error) && <EntryError error={error} retry={retry} />}
       {unavailable && (
         <div className="grid gap-3">
-          <p role="alert">{m.keylo_unavailable()}</p>
+          <p role="alert">
+            {mfaUnavailable ? m.keylo_setup_mfa_unavailable() : m.keylo_unavailable()}
+          </p>
           <Button type="button" variant="outline" onClick={retry}>
             {m.keylo_retry()}
           </Button>

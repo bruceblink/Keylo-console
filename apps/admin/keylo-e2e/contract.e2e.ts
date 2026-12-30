@@ -30,6 +30,7 @@ import './org-contract-extra-cases'
 import './shell-contract-cases'
 import './source-links-cases'
 import './login-loading-cases'
+import './setup-contract-cases'
 
 import { expect, test as base, type Page } from '@playwright/test'
 
@@ -54,12 +55,13 @@ async function login(page: Page) {
 async function fillSetup(page: Page) {
   await page.goto('/setup')
   await page.getByLabel('初始化凭据').fill('synthetic-credential')
-  await page.getByLabel('组织名称').fill('First organization')
+  await page.getByLabel('站点名称').fill('First site')
   await page.getByRole('button', { name: '下一步' }).click()
   await page.getByLabel('管理员用户名').fill('test-user')
   await page.getByLabel('管理员密码').fill('TestPassword1!')
   expect(await page.getByLabel('管理员用户名').inputValue()).toBe('test-user')
   expect(await page.getByLabel('管理员密码').inputValue()).toBe('TestPassword1!')
+  await page.getByRole('button', { name: '下一步' }).click()
 }
 
 for (const system of ['light', 'dark'] as const) {
@@ -169,6 +171,9 @@ test('unknown installation requires an explicit check and preserves non-secret i
       installation: 'setup_required',
       mode: 'standalone-admin',
       site_name: 'Keylo',
+      public_url: null,
+      mfa_setup_available: true,
+      mfa_setup_required: false,
       modules: ['organization-management'],
       login_methods: ['password'],
       api_version: '1',
@@ -176,7 +181,7 @@ test('unknown installation requires an explicit check and preserves non-secret i
     },
   }))
   await page.getByRole('button', { name: '重新检查' }).click()
-  await expect(page.getByLabel('组织名称')).toHaveValue('First organization')
+  await expect(page.getByLabel('站点名称')).toHaveValue('First site')
   await expect(page.getByLabel('初始化凭据')).toHaveValue('')
   expect(api.calls.filter((call) => call === 'POST /api/v1/installation')).toHaveLength(1)
 })
@@ -265,7 +270,7 @@ test('keyboard, language and narrow screen keep setup usable', async ({ page, ap
   const credential = page.getByLabel('初始化凭据')
   await credential.focus()
   await page.keyboard.press('Tab')
-  await expect(page.getByLabel('组织名称')).toBeFocused()
+  await expect(page.getByLabel('站点名称')).toBeFocused()
   await expect(credential).toHaveAttribute('type', 'password')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
@@ -292,9 +297,10 @@ test('sign in accepts only a safe local return path', async ({ page, api }) => {
 test('invalid setup input is corrected before any write', async ({ page, api }) => {
   api.installation = 'setup_required'
   await page.goto('/setup')
+  await page.getByLabel('站点名称').fill('')
   await page.getByRole('button', { name: '下一步' }).click()
   await expect(page.getByLabel('初始化凭据')).toBeFocused()
-  await expect(page.getByLabel('组织名称')).toHaveAttribute('aria-invalid', 'true')
+  await expect(page.getByLabel('站点名称')).toHaveAttribute('aria-invalid', 'true')
   expect(api.calls).not.toContain('POST /api/v1/installation')
 })
 
@@ -329,7 +335,7 @@ test('denied installation clears secrets and checks bootstrap before a manual re
   await page.getByRole('button', { name: '完成初始化' }).click()
   await expect(page.getByRole('alert')).toBeVisible()
   await expect(page.getByLabel('初始化凭据')).toHaveValue('')
-  await expect(page.getByLabel('组织名称')).toHaveValue('First organization')
+  await expect(page.getByLabel('站点名称')).toHaveValue('First site')
   expect(attempts).toBe(1)
   const submitted = api.calls.indexOf('POST /api/v1/installation')
   expect(api.calls.slice(submitted + 1)).toContain('GET /api/v1/bootstrap')
@@ -337,6 +343,7 @@ test('denied installation clears secrets and checks bootstrap before a manual re
   await page.getByRole('button', { name: '下一步' }).click()
   await expect(page.getByLabel('管理员密码')).toHaveValue('')
   await page.getByLabel('管理员密码').fill('TestPassword1!')
+  await page.getByRole('button', { name: '下一步' }).click()
   await page.getByRole('button', { name: '完成初始化' }).click()
   await expect(page.getByRole('button', { name: '登录' })).toBeVisible()
   expect(attempts).toBe(2)

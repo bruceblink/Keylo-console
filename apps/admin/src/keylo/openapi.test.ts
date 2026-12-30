@@ -141,10 +141,21 @@ const expectedOperations = [
 describe.skipIf(!specification)('配对 Keylo 会话 OpenAPI', () => {
   it('列出并定位全部已实现操作', () => {
     expect(spec().openapi).toMatch(/^3\./)
-    expect(spec().info.version).toBe('1.10.0')
+    expect(spec().info.version).toBe('1.11.0')
     expect(spec()['x-implemented-operations']).toHaveLength(expectedOperations.length)
     expect(new Set(spec()['x-implemented-operations'])).toEqual(new Set(expectedOperations))
     expect(new Set(operations().keys())).toEqual(new Set(expectedOperations))
+  })
+
+  it('核对平台安装字段和入口状态', () => {
+    const schemas = spec().components.schemas
+    expect(schemas.Bootstrap.required).toEqual(
+      expect.arrayContaining(['public_url', 'mfa_setup_available', 'mfa_setup_required']),
+    )
+    expect(schemas.InstallationRequest.properties).toHaveProperty('mode')
+    expect(schemas.InstallationRequest.properties).toHaveProperty('deployment_mode')
+    expect(schemas.InstallationRequest.properties).toHaveProperty('totp')
+    expect(schemas.InstallationTotp.required).toEqual(['secret', 'code'])
   })
 })
 
