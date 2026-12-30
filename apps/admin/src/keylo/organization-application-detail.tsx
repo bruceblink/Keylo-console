@@ -3,13 +3,18 @@ import { Button } from '@/components/ui/button'
 import { m } from '@/paraglide/messages.js'
 import { useQuery } from '@tanstack/react-query'
 import { Pencil, Power, RefreshCw } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 
+import { ApplicationOidcWizard } from './application-oidc-wizard'
 import { keyloClient } from './client'
 import { ErrorNotice, useRetrySeconds } from './feedback'
 import { organizationKey, readOrganization } from './member-queries'
 import { useOrgAccess } from './org-access'
-import type { ApplicationDetail, ApplicationIntent } from './organization-application-contracts'
+import type {
+  Application,
+  ApplicationDetail,
+  ApplicationIntent,
+} from './organization-application-contracts'
 import { applicationKindLabels, applicationStatusLabels } from './organization-application-labels'
 import { useKeylo } from './store'
 
@@ -40,6 +45,7 @@ export function ApplicationFacts({ application }: { application: ApplicationDeta
 export function ApplicationDetailDrawer({
   organizationId,
   id,
+  summary,
   blocked,
   onClose,
   onEdit,
@@ -48,6 +54,7 @@ export function ApplicationDetailDrawer({
 }: {
   organizationId: string
   id: string
+  summary?: Application
   blocked: boolean
   onClose: () => void
   onEdit: (version: ApplicationVersion) => void
@@ -56,7 +63,9 @@ export function ApplicationDetailDrawer({
 }) {
   const { can, handleError } = useOrgAccess()
   const version = useKeylo((state) => state.scopeVersion)
-  const allowed = can('organization.applications.read') && can('organization.applications.write')
+  const allowed = can('organization.applications.read')
+  const detailAllowed = allowed && can('organization.applications.write')
+  const [oidcOpen, setOidcOpen] = useState(false)
   const query = useQuery({
     queryKey: [...organizationKey(organizationId), 'application', id, version],
     queryFn: ({ signal }) =>
@@ -64,7 +73,7 @@ export function ApplicationDetailDrawer({
         () => keyloClient.getOrganizationApplication(organizationId, id, signal),
         handleError,
       ),
-    enabled: allowed,
+    enabled: detailAllowed,
     retry: false,
     gcTime: 0,
     refetchOnWindowFocus: false,
@@ -75,58 +84,83 @@ export function ApplicationDetailDrawer({
   }
   const current = query.isError ? undefined : query.data
   return (
-    <DetailDrawerShell
-      open
-      title={m.keylo_applications_detail()}
-      description={m.keylo_applications_description()}
-      onOpenChange={(open) => {
-        if (!open) {
-          onClose()
+    <>
+      <DetailDrawerShell
+        open
+        title={m.keylo_applications_detail()}
+        description={m.keylo_applications_description()}
+        onOpenChange={(open) => {
+          if (!open) {
+            onClose()
+          }
+        }}
+        footer={
+          <Button
+            variant="outline"
+            disabled={query.isFetching || Boolean(seconds)}
+            onClick={() => void query.refetch()}
+          >
+            <RefreshCw aria-hidden="true" />
+            {m.keylo_data_refresh()}
+          </Button>
         }
-      }}
-      footer={
-        <Button
-          variant="outline"
-          disabled={query.isFetching || Boolean(seconds)}
-          onClick={() => void query.refetch()}
-        >
-          <RefreshCw aria-hidden="true" />
-          {m.keylo_data_refresh()}
-        </Button>
-      }
-    >
-      <div className="@container grid min-w-0 gap-4">
-        {notice}
-        {query.isPending && <p role="status">{m.keylo_loading()}</p>}
-        <ErrorNotice error={query.error} seconds={seconds} />
-        {current && (
-          <>
-            <ApplicationFacts application={current.data} />
-            {current.data.status === 'archived' ? (
-              <p>{m.keylo_applications_archived_hint()}</p>
-            ) : (
-              <div className="flex flex-wrap gap-2">
-                <Button variant="outline" disabled={blocked} onClick={() => onEdit(current)}>
-                  <Pencil aria-hidden="true" />
-                  {m.keylo_applications_edit()}
-                </Button>
-                <Button
-                  variant="outline"
-                  disabled={blocked}
-                  onClick={() =>
-                    onStatus(current, current.data.status === 'active' ? 'disabled' : 'active')
-                  }
-                >
-                  <Power aria-hidden="true" />
-                  {current.data.status === 'active'
-                    ? m.keylo_applications_disable()
-                    : m.keylo_applications_enable()}
-                </Button>
-              </div>
+      >
+        <div className="@container grid min-w-0 gap-4">
+          {notice}
+          {detailAllowed && query.isPending && <p role="status">{m.keylo_loading()}</p>}
+          {!detailAllowed && summary && <p className="font-medium">{summary.name}</p>}
+          {!detailAllowed &&
+            summary &&
+            summary.status !== 'archived' &&
+            can('organization.oidc_clients.read') && (
+              <Button variant="outline" onClick={() => setOidcOpen(true)}>
+                {m.keylo_oidc_wizard()}
+              </Button>
             )}
-          </>
-        )}
-      </div>
-    </DetailDrawerShell>
+          <ErrorNotice error={query.error} seconds={seconds} />
+          {current && (
+            <>
+              <ApplicationFacts application={current.data} />
+              {current.data.status !== 'archived' && can('organization.oidc_clients.read') && (
+                <Button variant="outline" onClick={() => setOidcOpen(true)}>
+                  {m.keylo_oidc_wizard()}
+                </Button>
+              )}
+              {current.data.status === 'archived' ? (
+                <p>{m.keylo_applications_archived_hint()}</p>
+              ) : (
+                can('organization.applications.write') && (
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="outline" disabled={blocked} onClick={() => onEdit(current)}>
+                      <Pencil aria-hidden="true" />
+                      {m.keylo_applications_edit()}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      disabled={blocked}
+                      onClick={() =>
+                        onStatus(current, current.data.status === 'active' ? 'disabled' : 'active')
+                      }
+                    >
+                      <Power aria-hidden="true" />
+                      {current.data.status === 'active'
+                        ? m.keylo_applications_disable()
+                        : m.keylo_applications_enable()}
+                    </Button>
+                  </div>
+                )
+              )}
+            </>
+          )}
+        </div>
+      </DetailDrawerShell>
+      {oidcOpen && can('organization.oidc_clients.read') && (
+        <ApplicationOidcWizard
+          organizationId={organizationId}
+          applicationId={id}
+          onClose={() => setOidcOpen(false)}
+        />
+      )}
+    </>
   )
 }

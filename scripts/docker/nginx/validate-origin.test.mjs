@@ -1,9 +1,31 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 const validator = fileURLToPath(new URL('./validate-origin.sh', import.meta.url))
+
+void test('OIDC 协议代理只开放精确路径', () => {
+  const config = readFileSync(new URL('./admin.conf', import.meta.url), 'utf8')
+  const forwarded = [
+    ...config.matchAll(/location = (\S+) \{ include \/tmp\/keylo-console-api\.conf; \}/g),
+  ].map((match) => match[1])
+  for (const path of [
+    '/v1/oidc/authorize',
+    '/v1/oidc/login',
+    '/v1/oidc/consent',
+    '/v1/oidc/token',
+    '/v1/oidc/userinfo',
+    '/.well-known/openid-configuration',
+    '/.well-known/jwks.json',
+  ]) {
+    assert.ok(forwarded.includes(path))
+  }
+  assert.match(config, /location \/v1\/ \{ return 404; \}/)
+  assert.match(config, /location \/\.well-known\/ \{ return 404; \}/)
+  assert.ok(!forwarded.includes('/v1/admin/token'))
+})
 
 function render(origin, dockerDns) {
   return spawnSync(

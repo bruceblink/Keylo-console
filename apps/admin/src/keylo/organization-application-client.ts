@@ -1,3 +1,4 @@
+import { ApplicationOidcClient } from './application-oidc-client'
 import {
   inputValue,
   localError,
@@ -16,7 +17,6 @@ import {
   type ApplicationIntent,
   type ApplicationUpdate,
 } from './organization-application-contracts'
-import { PlatformDirectoryClient } from './platform-directory-client'
 
 function applicationPath(org: string, id?: string) {
   if (/[\p{Cc}]/u.test(org) || (id !== undefined && /[\p{Cc}]/u.test(id))) {
@@ -26,7 +26,7 @@ function applicationPath(org: string, id?: string) {
 }
 
 /** 应用详情和写入结果须包含强版本。更新响应须与提交目标一致。 */
-export abstract class OrganizationApplicationClient extends PlatformDirectoryClient {
+export abstract class OrganizationApplicationClient extends ApplicationOidcClient {
   async getOrganizationApplication(org: string, id: string, signal?: AbortSignal) {
     const { data, headers } = await this.request(
       applicationPath(org, id),

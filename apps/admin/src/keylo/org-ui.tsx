@@ -12,6 +12,8 @@ const permissionLabels: Record<OrganizationPermission, () => string> = {
   'organization.approvals.review': m.keylo_perm_approvals_review,
   'organization.applications.read': m.keylo_perm_applications_read,
   'organization.applications.write': m.keylo_perm_applications_write,
+  'organization.oidc_clients.read': m.keylo_perm_oidc_read,
+  'organization.oidc_clients.write': m.keylo_perm_oidc_write,
   'organization.members.read': m.keylo_perm_members,
   'organization.departments.read': m.keylo_perm_departments_read,
   'organization.departments.write': m.keylo_perm_departments_write,

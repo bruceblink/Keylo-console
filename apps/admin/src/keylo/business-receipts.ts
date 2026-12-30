@@ -92,6 +92,15 @@ export function receiptKey(
       const has = (permission: Session['permissions'][number]) =>
         session.permissions.includes(permission)
       switch (resource) {
+        case 'oidc-create-confidential':
+        case 'oidc-create-public':
+        case 'oidc-update':
+        case 'oidc-rotate':
+          return (
+            has('organization.applications.read') &&
+            has('organization.oidc_clients.read') &&
+            has('organization.oidc_clients.write')
+          )
         case 'departments':
           return has('organization.departments.read') && has('organization.departments.write')
         case 'roles':

@@ -18,7 +18,7 @@ export function keyloApiProxy(origin: string) {
   }
   return {
     '^/api/v1(?:/|\\?|$)': { target: url.origin, changeOrigin: true },
-    '^/v1/(?:oidc/(?:authorize|login|consent)|auth/(?:password-reset/(?:request|confirm)|email-verification/confirm))(?:\\?|$)':
+    '^/(?:\\.well-known/(?:openid-configuration|jwks\\.json)|v1/(?:oidc/(?:authorize|login|consent|token|userinfo)|auth/(?:password-reset/(?:request|confirm)|email-verification/confirm)))(?:\\?|$)':
       {
         target: url.origin,
         changeOrigin: true,

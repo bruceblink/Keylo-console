@@ -251,6 +251,7 @@ function useApplicationsPage(organizationId: string) {
   const seconds = useRetrySeconds(query.error, query.errorUpdatedAt)
   return {
     canManage,
+    canViewOidc: can('organization.oidc_clients.read'),
     selected,
     setSelected,
     dialog,
@@ -269,6 +270,7 @@ function useApplicationsPage(organizationId: string) {
 function ApplicationsContent({ organizationId }: { organizationId: string }) {
   const {
     canManage,
+    canViewOidc,
     selected,
     setSelected,
     dialog,
@@ -342,7 +344,7 @@ function ApplicationsContent({ organizationId }: { organizationId: string }) {
             {query.data.items.length ? (
               <ApplicationList
                 items={query.data.items}
-                onOpen={canManage ? setSelected : undefined}
+                onOpen={canManage || canViewOidc ? setSelected : undefined}
               />
             ) : (
               <p className="text-muted-foreground py-16 text-center text-sm">
@@ -359,10 +361,11 @@ function ApplicationsContent({ organizationId }: { organizationId: string }) {
           </>
         )}
       </ListPanel>
-      {selected && canManage && (
+      {selected && (canManage || canViewOidc) && (
         <ApplicationDetailDrawer
           organizationId={organizationId}
           id={selected}
+          summary={query.data?.items.find((item) => item.id === selected)}
           blocked={writer.blocked}
           notice={<BusinessWriteNotice writer={writer} />}
           onClose={() => setSelected(undefined)}

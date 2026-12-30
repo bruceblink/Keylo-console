@@ -1,5 +1,6 @@
 import './org-contract-cases'
 import './organization-applications-contract-cases'
+import './application-oidc-contract-cases'
 import './member-detail-contract-cases'
 import './role-detail-contract-cases'
 import './role-create-contract-cases'

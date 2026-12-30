@@ -47,6 +47,10 @@ export type BusinessResource =
   | 'roles'
   | 'role-edit'
   | 'applications'
+  | 'oidc-create-confidential'
+  | 'oidc-create-public'
+  | 'oidc-update'
+  | 'oidc-rotate'
   | 'departments'
   | 'profile'
   | 'inbox'
@@ -80,15 +84,19 @@ function refreshBusiness(scope: BusinessWriteScope, resource: BusinessResource) 
         )
       }
       if (
-        (resource === 'departments' || resource === 'applications') &&
+        (resource === 'departments' ||
+          resource === 'applications' ||
+          resource.startsWith('oidc-')) &&
         scope.type === 'organization' &&
         queryKey[1] === 'organization' &&
         queryKey[2] === scope.organizationId
       ) {
         return (
-          resource === 'applications'
-            ? ['applications', 'application', 'audit-events']
-            : ['departments', 'department', 'department-parents', 'audit-events']
+          resource.startsWith('oidc-')
+            ? ['application-oidc', 'audit-events']
+            : resource === 'applications'
+              ? ['applications', 'application', 'audit-events']
+              : ['departments', 'department', 'department-parents', 'audit-events']
         ).includes(String(queryKey[3]))
       }
       if (

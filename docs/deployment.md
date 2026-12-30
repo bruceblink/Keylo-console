@@ -75,14 +75,16 @@ if [ "$status" != healthy ]; then echo '等待健康检查超时' >&2; exit 1; f
 
 ## 路径与代理
 
-| 路径                                                                        | 处理方              |
-| --------------------------------------------------------------------------- | ------------------- |
-| `/api/v1`、`/api/v1/*`                                                      | Keylo 产品 API      |
-| `/v1/oidc/authorize`、`/v1/oidc/login`、`/v1/oidc/consent`                  | Keylo OIDC 协议接口 |
-| `/v1/auth/password-reset/request`、`/v1/auth/password-reset/confirm`        | Keylo 密码恢复接口  |
-| `/v1/auth/email-verification/confirm`                                       | Keylo 邮箱验证接口  |
-| `/oidc/authorize`、`/account/password-reset`、`/account/email-verification` | Console 公共页面    |
-| `/setup`、`/sign-in`、管理台页面                                            | Console             |
+| 路径                                                                        | 处理方                   |
+| --------------------------------------------------------------------------- | ------------------------ |
+| `/api/v1`、`/api/v1/*`                                                      | Keylo 产品 API           |
+| `/v1/oidc/authorize`、`/v1/oidc/login`、`/v1/oidc/consent`                  | Keylo OIDC 协议接口      |
+| `/.well-known/openid-configuration`、`/.well-known/jwks.json`               | Keylo 发现和公钥接口     |
+| `/v1/oidc/token`、`/v1/oidc/userinfo`                                       | Keylo 令牌和用户信息接口 |
+| `/v1/auth/password-reset/request`、`/v1/auth/password-reset/confirm`        | Keylo 密码恢复接口       |
+| `/v1/auth/email-verification/confirm`                                       | Keylo 邮箱验证接口       |
+| `/oidc/authorize`、`/account/password-reset`、`/account/email-verification` | Console 公共页面         |
+| `/setup`、`/sign-in`、管理台页面                                            | Console                  |
 
 OIDC 发现、JWKS、令牌等标准接口也须按实际对外协议配置转发至 Keylo。
 产品安装使用 `/api/v1/bootstrap` 和 `/api/v1/installation`。
@@ -91,7 +93,7 @@ OIDC 发现、JWKS、令牌等标准接口也须按实际对外协议配置转�
 
 ```nginx
 client_max_body_size 2m;
-location ~ ^/(api/v1(?:/.*)?|v1/oidc/(?:authorize|login|consent)|v1/auth/(?:password-reset/(?:request|confirm)|email-verification/confirm))$ {
+location ~ ^/(api/v1(?:/.*)?|\.well-known/(?:openid-configuration|jwks\.json)|v1/oidc/(?:authorize|login|consent|token|userinfo)|v1/auth/(?:password-reset/(?:request|confirm)|email-verification/confirm))$ {
     proxy_pass http://keylo:2345;
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-Proto https;
@@ -105,7 +107,7 @@ location / {
 }
 ```
 
-此片段仅包含 Console 所需路径。按部署需要增加发现、令牌和回调等协议入口。外层代理须覆盖客户端传入的转发头，并限制 Console 内网端口的访问。
+此片段仅转发列出的产品和 OIDC 协议路径。外层代理须覆盖客户端传入的转发头，并限制 Console 内网端口的访问。将 Keylo 公布的 issuer 配置为外部 HTTPS 来源。应用使用该来源执行发现和令牌兑换。
 公共页面禁止缓存和嵌入。完整 CSP 还需按实际构建限制脚本、样式和连接来源。
 原生同意表单由 Keylo 验证请求后重定向至已注册回调。启用 `form-action` 时，应验证浏览器允许这些回调。
 代理访问日志不得记录授权查询、凭据、Cookie 或请求体。仅信任受控代理传入的转发头。
