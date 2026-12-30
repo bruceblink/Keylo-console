@@ -157,7 +157,8 @@ function RenewalAlertTable({
             </ListCell>
             {onRecover && (
               <ListCell>
-                {item.renewal_status === 'failed' &&
+                {item.severity === 'expiring' &&
+                  item.renewal_status === 'failed' &&
                   (!item.recovery_status ||
                     item.recovery_status === 'failed' ||
                     item.recovery_status === 'cancelled') && (

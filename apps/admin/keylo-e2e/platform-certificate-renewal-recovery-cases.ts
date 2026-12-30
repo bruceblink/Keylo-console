@@ -10,11 +10,12 @@ const endpoint = `${path}/cert-1/renewal-recovery`
 const read = 'platform.private_ca.certificates.read'
 const write = 'platform.private_ca.certificates.write'
 
-function install(api: OrgContractServer) {
+function install(api: OrgContractServer, severity: 'expiring' | 'expired' = 'expiring') {
   api.modules = ['organization-management', 'resources']
   api.platformPermissions = [read, write]
   let version = etag
-  let status: 'queued' | 'failed' | null = null
+  let status: 'queued' | 'failed' | null = severity === 'expired' ? 'failed' : null
+  let recoveryReads = 0
   let error: { status: number; code: string } | undefined
   api.override('GET', path, () => ({
     status: 200,
@@ -28,8 +29,8 @@ function install(api: OrgContractServer) {
           certificate_id: 'cert-1',
           subject: 'Example',
           trust_domain: 'example.test',
-          not_after: '2026-12-30T00:00:00Z',
-          severity: 'expired',
+          not_after: severity === 'expired' ? '2026-12-29T00:00:00Z' : '2027-01-05T00:00:00Z',
+          severity,
           renewal_status: 'failed',
           recovery_status: status,
         },
@@ -37,11 +38,12 @@ function install(api: OrgContractServer) {
       pagination: { page: 1, page_size: 20, total: 1, total_pages: 1 },
     },
   }))
-  api.override('GET', endpoint, () =>
-    status === 'queued'
+  api.override('GET', endpoint, () => {
+    recoveryReads += 1
+    return severity === 'expired' || status === 'queued'
       ? failure(409, 'invalid_transition')
-      : { status: 200, headers: { ETag: version }, json: { certificate_id: 'cert-1' } },
-  )
+      : { status: 200, headers: { ETag: version }, json: { certificate_id: 'cert-1' } }
+  })
   api.override('POST', endpoint, (request) => {
     const headers = request.headers()
     const body: unknown = request.postDataJSON()
@@ -62,6 +64,9 @@ function install(api: OrgContractServer) {
     ) {
       return failure(400, 'validation_failed')
     }
+    if (severity === 'expired') {
+      return failure(409, 'invalid_transition')
+    }
     if (api.stepUp && !headers['x-step-up-proof']) {
       return failure(428, 'step_up_required', { verification_id: 'verify-org' })
     }
@@ -79,11 +84,26 @@ function install(api: OrgContractServer) {
     return { status: 202, json: { certificate_id: 'cert-1', status } }
   })
   return {
+    recoveryReads: () => recoveryReads,
     fail: (value?: typeof error) => {
       error = value
     },
   }
 }
+
+test('expired certificates retain renewal history without a recovery action', async ({
+  page,
+  orgApi,
+}) => {
+  const state = install(orgApi, 'expired')
+  await alerts(page)
+  const row = page.getByRole('row').filter({ hasText: 'Example' })
+  await expect(row.getByText('已过期')).toBeVisible()
+  await expect(row.getByText('失败')).toHaveCount(2)
+  await expect(row.getByRole('button', { name: /恢复证书/ })).toHaveCount(0)
+  expect(state.recoveryReads()).toBe(0)
+  expect(orgApi.writes).toHaveLength(0)
+})
 
 async function alerts(page: Page) {
   await orgLogin(page)

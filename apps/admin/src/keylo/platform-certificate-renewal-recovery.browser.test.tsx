@@ -25,13 +25,35 @@ const alert = {
   certificate_id: 'cert-1',
   subject: 'Example subject',
   trust_domain: 'example.test',
-  not_after: '2026-12-30T00:00:00Z',
-  severity: 'expired' as const,
+  not_after: '2027-01-05T00:00:00Z',
+  severity: 'expiring' as const,
   renewal_status: 'failed' as const,
   recovery_status: null,
 }
 const pagination = { page: 1, page_size: 20, total: 1, total_pages: 1 }
 const etag = `"${'a'.repeat(64)}"`
+
+test('已过期证书保留续期和恢复历史，但不提供恢复入口', async () => {
+  const { list, read, write } = initialize()
+  list.mockResolvedValue({
+    items: [
+      {
+        ...alert,
+        not_after: '2026-12-29T00:00:00Z',
+        severity: 'expired',
+        recovery_status: 'failed',
+      },
+    ],
+    pagination,
+  })
+  await page.getByRole('radio', { name: '续期告警' }).click()
+  const row = page.getByRole('row').filter({ hasText: 'Example subject' })
+  await expect.element(row.getByText('已过期')).toBeVisible()
+  expect(row.element().textContent.match(/失败/g)).toHaveLength(2)
+  await expect.element(row.getByRole('button', { name: /恢复证书/ })).not.toBeInTheDocument()
+  expect(read).not.toHaveBeenCalled()
+  expect(write).not.toHaveBeenCalled()
+})
 
 function initialize() {
   const previous = useKeylo.getState()
