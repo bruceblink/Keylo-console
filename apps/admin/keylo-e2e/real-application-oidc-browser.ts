@@ -10,7 +10,7 @@ const rp = `http://127.0.0.1:${port}`
 export const callback = `${rp}/login/oauth2/code/keylo`
 
 /** 密钥只通过子进程环境传入。丢弃 Spring 输出，避免认证信息进入测试日志。 */
-export async function startRelyingParty(issuer: string, id: string, secret: string) {
+export async function startRelyingParty(issuer: string, id: string, secret?: string) {
   const child = spawn('java', ['-jar', required('KEYLO_E2E_SPRING_JAR')], {
     env: {
       PATH: process.env.PATH,
@@ -18,8 +18,11 @@ export async function startRelyingParty(issuer: string, id: string, secret: stri
       HOME: process.env.HOME,
       KEYLO_ISSUER: issuer,
       OIDC_CLIENT_ID: id,
-      OIDC_CLIENT_SECRET: secret,
+      ...(secret === undefined
+        ? { OIDC_CLIENT_AUTH_METHOD: 'none' }
+        : { OIDC_CLIENT_SECRET: secret }),
       SERVER_PORT: String(port),
+      SERVER_ADDRESS: '127.0.0.1',
     },
     stdio: 'ignore',
   })
@@ -65,9 +68,37 @@ export async function stopRelyingParty(child: ChildProcess) {
 }
 
 /** 每次使用独立浏览器会话，验证授权拒绝和成功登录。 */
-export async function runRelyingPartyFlow(browser: Browser, approve: boolean) {
+export async function runRelyingPartyFlow(
+  browser: Browser,
+  approve: boolean,
+  publicClient?: { issuer: string; id: string },
+) {
   const context = await browser.newContext({ locale: 'zh-CN' })
   const page = await context.newPage()
+  const observed = { pkce: false, callback: false }
+  if (publicClient) {
+    // 只保留核验结果，不记录认证地址或回调参数。
+    page.on('request', (request) => {
+      const url = new URL(request.url())
+      const query = url.searchParams
+      if (url.origin === publicClient.issuer && url.pathname === '/v1/oidc/authorize') {
+        observed.pkce =
+          query.get('client_id') === publicClient.id &&
+          query.get('redirect_uri') === callback &&
+          query.get('code_challenge_method') === 'S256' &&
+          /^[A-Za-z0-9_-]{43}$/.test(query.get('code_challenge') ?? '')
+      }
+      if (url.origin === rp && url.pathname === '/login/oauth2/code/keylo') {
+        observed.callback = Boolean(
+          query.get('state') &&
+          query.get('iss') === publicClient.issuer &&
+          (approve
+            ? query.get('code') && !query.has('error')
+            : query.get('error') === 'access_denied' && !query.has('code')),
+        )
+      }
+    })
+  }
   try {
     await page.goto(`${rp}/oauth2/authorization/keylo`)
     await page.getByLabel('用户名', { exact: true }).waitFor()
@@ -87,6 +118,9 @@ export async function runRelyingPartyFlow(browser: Browser, approve: boolean) {
       if (response.status() !== 302) {
         throw new Error('拒绝授权后建立了应用会话')
       }
+    }
+    if (publicClient && (!observed.pkce || !observed.callback)) {
+      throw new Error('公开客户端的 PKCE 或回调核验失败')
     }
   } finally {
     await context.close()
