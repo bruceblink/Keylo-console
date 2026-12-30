@@ -42,10 +42,46 @@ export function ApplicationFacts({ application }: { application: ApplicationDeta
   )
 }
 
+function ApplicationActions({
+  current,
+  blocked,
+  onEdit,
+  onStatus,
+}: {
+  current: ApplicationVersion
+  blocked: boolean
+  onEdit: (version: ApplicationVersion) => void
+  onStatus: (version: ApplicationVersion, status: ApplicationIntent) => void
+}) {
+  if (current.data.status === 'archived') {
+    return <p>{m.keylo_applications_archived_hint()}</p>
+  }
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Button variant="outline" disabled={blocked} onClick={() => onEdit(current)}>
+        <Pencil aria-hidden="true" />
+        {m.keylo_applications_edit()}
+      </Button>
+      <Button
+        variant="outline"
+        disabled={blocked}
+        onClick={() => onStatus(current, current.data.status === 'active' ? 'disabled' : 'active')}
+      >
+        <Power aria-hidden="true" />
+        {current.data.status === 'active'
+          ? m.keylo_applications_disable()
+          : m.keylo_applications_enable()}
+      </Button>
+    </div>
+  )
+}
+
 export function ApplicationDetailDrawer({
   organizationId,
   id,
   summary,
+  summaryFetching,
+  onRefreshSummary,
   blocked,
   onClose,
   onEdit,
@@ -55,6 +91,8 @@ export function ApplicationDetailDrawer({
   organizationId: string
   id: string
   summary?: Application
+  summaryFetching: boolean
+  onRefreshSummary: () => void
   blocked: boolean
   onClose: () => void
   onEdit: (version: ApplicationVersion) => void
@@ -78,11 +116,15 @@ export function ApplicationDetailDrawer({
     gcTime: 0,
     refetchOnWindowFocus: false,
   })
-  const seconds = useRetrySeconds(query.error, query.errorUpdatedAt)
-  if (!allowed) {
+  const detailError = detailAllowed ? query.error : undefined
+  const seconds = useRetrySeconds(detailError, query.errorUpdatedAt)
+  if (!allowed || (!detailAllowed && !summary)) {
     return null
   }
-  const current = query.isError ? undefined : query.data
+  const current = detailAllowed && !query.isError ? query.data : undefined
+  const oidcAvailable = detailAllowed
+    ? Boolean(current && current.data.status !== 'archived')
+    : Boolean(summary && summary.status !== 'archived')
   return (
     <>
       <DetailDrawerShell
@@ -97,8 +139,8 @@ export function ApplicationDetailDrawer({
         footer={
           <Button
             variant="outline"
-            disabled={query.isFetching || Boolean(seconds)}
-            onClick={() => void query.refetch()}
+            disabled={(detailAllowed ? query.isFetching : summaryFetching) || Boolean(seconds)}
+            onClick={() => (detailAllowed ? void query.refetch() : onRefreshSummary())}
           >
             <RefreshCw aria-hidden="true" />
             {m.keylo_data_refresh()}
@@ -109,15 +151,12 @@ export function ApplicationDetailDrawer({
           {notice}
           {detailAllowed && query.isPending && <p role="status">{m.keylo_loading()}</p>}
           {!detailAllowed && summary && <p className="font-medium">{summary.name}</p>}
-          {!detailAllowed &&
-            summary &&
-            summary.status !== 'archived' &&
-            can('organization.oidc_clients.read') && (
-              <Button variant="outline" onClick={() => setOidcOpen(true)}>
-                {m.keylo_oidc_wizard()}
-              </Button>
-            )}
-          <ErrorNotice error={query.error} seconds={seconds} />
+          {!detailAllowed && oidcAvailable && can('organization.oidc_clients.read') && (
+            <Button variant="outline" onClick={() => setOidcOpen(true)}>
+              {m.keylo_oidc_wizard()}
+            </Button>
+          )}
+          <ErrorNotice error={detailError} seconds={seconds} />
           {current && (
             <>
               <ApplicationFacts application={current.data} />
@@ -126,35 +165,17 @@ export function ApplicationDetailDrawer({
                   {m.keylo_oidc_wizard()}
                 </Button>
               )}
-              {current.data.status === 'archived' ? (
-                <p>{m.keylo_applications_archived_hint()}</p>
-              ) : (
-                can('organization.applications.write') && (
-                  <div className="flex flex-wrap gap-2">
-                    <Button variant="outline" disabled={blocked} onClick={() => onEdit(current)}>
-                      <Pencil aria-hidden="true" />
-                      {m.keylo_applications_edit()}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      disabled={blocked}
-                      onClick={() =>
-                        onStatus(current, current.data.status === 'active' ? 'disabled' : 'active')
-                      }
-                    >
-                      <Power aria-hidden="true" />
-                      {current.data.status === 'active'
-                        ? m.keylo_applications_disable()
-                        : m.keylo_applications_enable()}
-                    </Button>
-                  </div>
-                )
-              )}
+              <ApplicationActions
+                current={current}
+                blocked={blocked}
+                onEdit={onEdit}
+                onStatus={onStatus}
+              />
             </>
           )}
         </div>
       </DetailDrawerShell>
-      {oidcOpen && can('organization.oidc_clients.read') && (
+      {oidcOpen && oidcAvailable && can('organization.oidc_clients.read') && (
         <ApplicationOidcWizard
           organizationId={organizationId}
           applicationId={id}

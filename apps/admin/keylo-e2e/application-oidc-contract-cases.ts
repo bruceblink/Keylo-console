@@ -4,6 +4,126 @@ import { failure } from './contract-server'
 import { test } from './org-contract-cases'
 import { orgLogin } from './org-contract-ui'
 
+for (const oidcWrite of [false, true]) {
+  test(`应用摘要刷新使用目录权限，OIDC 写权限 ${oidcWrite}`, async ({ page, orgApi }) => {
+    orgApi.modules.push('resources')
+    orgApi.permissions = [
+      'organization.applications.read',
+      'organization.oidc_clients.read',
+      ...(oidcWrite ? ['organization.oidc_clients.write'] : []),
+    ]
+    const path = '/organizations/org-first/applications'
+    let app = { id: 'app-1', name: 'Portal', slug: 'portal', kind: 'web', status: 'active' }
+    orgApi.override('GET', path, () => ({
+      status: 200,
+      json: { items: [app], pagination: { page: 1, page_size: 20, total: 1, total_pages: 1 } },
+    }))
+    orgApi.override('GET', `${path}/app-1`, () => failure(403, 'permission_denied'))
+    const oidc = `${path}/app-1/oidc-client`
+    orgApi.override('GET', oidc, () => ({
+      status: 200,
+      json: { client: null },
+      headers: { ETag: '"0000000000000000000000000000000000000000000000000000000000000001"' },
+    }))
+    await orgLogin(page)
+    await page.goto('/organization/applications')
+    await page
+      .getByRole('button', { name: 'Portal', exact: true })
+      .filter({ visible: true })
+      .click()
+    const drawer = page.getByRole('dialog', { name: '应用详情' })
+    await expect(drawer.getByText('Portal', { exact: true })).toBeVisible()
+    app = { ...app, name: 'Updated portal', status: 'disabled' }
+    const refresh = page.waitForResponse((response) =>
+      [path, `${path}/app-1`].includes(new URL(response.url()).pathname.replace('/api/v1', '')),
+    )
+    await drawer.getByRole('button', { name: '刷新数据' }).click()
+    expect(new URL((await refresh).url()).pathname).toBe(`/api/v1${path}`)
+    await expect(drawer.getByText('Updated portal', { exact: true })).toBeVisible()
+    await expect(drawer.getByRole('button', { name: /编辑应用|启用应用|停用应用/ })).toHaveCount(0)
+    expect(orgApi.calls.filter((call) => call === `GET /api/v1${path}/app-1`)).toHaveLength(0)
+    await drawer.getByRole('button', { name: 'OIDC 接入向导' }).click()
+    const wizard = page.getByRole('dialog', { name: 'OIDC 接入向导' })
+    await expect(wizard.getByLabel('客户端 ID')).toBeVisible()
+    await expect(wizard.getByRole('checkbox', { name: 'openid' })).toBeChecked()
+    await expect(wizard.getByRole('checkbox', { name: 'openid' })).toBeDisabled()
+    await expect(wizard.getByRole('checkbox', { name: 'profile' })).toBeChecked()
+    await expect(wizard.getByRole('checkbox', { name: 'email' })).toBeChecked()
+    if (oidcWrite) {
+      await expect(wizard.getByRole('button', { name: '创建客户端' })).toBeEnabled()
+    } else {
+      await expect(wizard.getByRole('button', { name: '创建客户端' })).toBeDisabled()
+    }
+    await wizard.getByRole('button', { name: '关闭', exact: true }).first().click()
+    app = { ...app, name: 'Archived portal', status: 'archived' }
+    await drawer.getByRole('button', { name: '刷新数据' }).click()
+    await expect(drawer.getByText('Archived portal', { exact: true })).toBeVisible()
+    await expect(drawer.getByRole('button', { name: 'OIDC 接入向导' })).toHaveCount(0)
+    expect(orgApi.calls.filter((call) => call === `GET /api/v1${path}/app-1`)).toHaveLength(0)
+  })
+}
+
+test('应用摘要刷新后目录不再包含应用时关闭抽屉', async ({ page, orgApi }) => {
+  orgApi.modules.push('resources')
+  orgApi.permissions = ['organization.applications.read', 'organization.oidc_clients.read']
+  const path = '/organizations/org-first/applications'
+  let visible = true
+  orgApi.override('GET', path, () => ({
+    status: 200,
+    json: {
+      items: visible
+        ? [{ id: 'app-1', name: 'Portal', slug: 'portal', kind: 'web', status: 'active' }]
+        : [],
+      pagination: { page: 1, page_size: 20, total: visible ? 1 : 0, total_pages: visible ? 1 : 0 },
+    },
+  }))
+  orgApi.override('GET', `${path}/app-1`, () => failure(403, 'permission_denied'))
+  await orgLogin(page)
+  await page.goto('/organization/applications')
+  await page.getByLabel('应用状态').selectOption('active')
+  await page.getByRole('button', { name: 'Portal', exact: true }).filter({ visible: true }).click()
+  const drawer = page.getByRole('dialog', { name: '应用详情' })
+  await expect(drawer.getByRole('button', { name: 'OIDC 接入向导' })).toBeVisible()
+  visible = false
+  await drawer.getByRole('button', { name: '刷新数据' }).click()
+  await expect(drawer).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'OIDC 接入向导' })).toHaveCount(0)
+  expect(orgApi.calls.filter((call) => call === `GET /api/v1${path}/app-1`)).toHaveLength(0)
+})
+
+test('有应用写权限时刷新仍读取应用详情', async ({ page, orgApi }) => {
+  orgApi.modules.push('resources')
+  orgApi.permissions = [
+    'organization.applications.read',
+    'organization.applications.write',
+    'organization.oidc_clients.read',
+  ]
+  const path = '/organizations/org-first/applications'
+  const app = { id: 'app-1', name: 'Portal', slug: 'portal', kind: 'web', status: 'active' }
+  let name = 'Portal'
+  orgApi.override('GET', path, () => ({
+    status: 200,
+    json: { items: [app], pagination: { page: 1, page_size: 20, total: 1, total_pages: 1 } },
+  }))
+  orgApi.override('GET', `${path}/app-1`, () => ({
+    status: 200,
+    json: { ...app, name, description: null, contact_email: null, api_base_url: null },
+    headers: { ETag: '"0000000000000000000000000000000000000000000000000000000000000001"' },
+  }))
+  await orgLogin(page)
+  await page.goto('/organization/applications')
+  await page.getByRole('button', { name: 'Portal', exact: true }).filter({ visible: true }).click()
+  const drawer = page.getByRole('dialog', { name: '应用详情' })
+  await expect(drawer.getByRole('button', { name: '编辑应用' })).toBeVisible()
+  const listReads = orgApi.calls.filter((call) => call === `GET /api/v1${path}`).length
+  name = 'Updated detail'
+  await drawer.getByRole('button', { name: '刷新数据' }).click()
+  await expect(drawer.getByText('Updated detail', { exact: true })).toBeVisible()
+  await expect(drawer.getByRole('button', { name: '停用应用' })).toBeVisible()
+  expect(orgApi.calls.filter((call) => call === `GET /api/v1${path}`)).toHaveLength(listReads)
+  expect(orgApi.calls.filter((call) => call === `GET /api/v1${path}/app-1`)).toHaveLength(2)
+})
+
 test('应用 OIDC 配置、冲突和一次性密钥轮换', async ({ page, orgApi }) => {
   orgApi.modules.push('resources')
   orgApi.permissions = [

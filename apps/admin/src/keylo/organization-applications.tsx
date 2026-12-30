@@ -236,6 +236,11 @@ function useApplicationsPage(organizationId: string) {
       setSelected(id)
     }
   }
+  function filter(nextQ: string | undefined, nextStatus: ApplicationStatus | undefined) {
+    setQ(nextQ)
+    setStatus(nextStatus)
+    setPage(1)
+  }
   const params = { page, page_size: 20, q, status }
   const query = useQuery({
     queryKey: [...organizationKey(organizationId), 'applications', version, params],
@@ -248,6 +253,12 @@ function useApplicationsPage(organizationId: string) {
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   })
+  async function refreshSummary() {
+    const result = await query.refetch()
+    if (result.isError || !result.data?.items.some((item) => item.id === selected)) {
+      setSelected((current) => (current === selected ? undefined : current))
+    }
+  }
   const seconds = useRetrySeconds(query.error, query.errorUpdatedAt)
   return {
     canManage,
@@ -260,9 +271,10 @@ function useApplicationsPage(organizationId: string) {
     open,
     done,
     query,
+    summary: query.isError ? undefined : query.data?.items.find((item) => item.id === selected),
+    refreshSummary,
     seconds,
-    setQ,
-    setStatus,
+    filter,
     setPage,
   }
 }
@@ -279,9 +291,10 @@ function ApplicationsContent({ organizationId }: { organizationId: string }) {
     open,
     done,
     query,
+    summary,
+    refreshSummary,
     seconds,
-    setQ,
-    setStatus,
+    filter,
     setPage,
   } = useApplicationsPage(organizationId)
   return (
@@ -317,13 +330,7 @@ function ApplicationsContent({ organizationId }: { organizationId: string }) {
           />
         </ListPanelToolbar>
         {!dialog && (!selected || !canManage) && <BusinessWriteNotice writer={writer} />}
-        <ApplicationFilters
-          onChange={(nextQ, nextStatus) => {
-            setQ(nextQ)
-            setStatus(nextStatus)
-            setPage(1)
-          }}
-        />
+        <ApplicationFilters onChange={filter} />
         {query.isPending ? (
           <p role="status" className="p-4">
             {m.keylo_loading()}
@@ -365,7 +372,9 @@ function ApplicationsContent({ organizationId }: { organizationId: string }) {
         <ApplicationDetailDrawer
           organizationId={organizationId}
           id={selected}
-          summary={query.data?.items.find((item) => item.id === selected)}
+          summary={summary}
+          summaryFetching={query.isFetching}
+          onRefreshSummary={() => void refreshSummary()}
           blocked={writer.blocked}
           notice={<BusinessWriteNotice writer={writer} />}
           onClose={() => setSelected(undefined)}
