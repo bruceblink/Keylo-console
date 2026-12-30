@@ -14,13 +14,12 @@ import {
 
 import { readJson } from './organization-response'
 import { businessLogin, withBusinessPage } from './real-business-browser'
-import { required, requireStatus, responseFor } from './real-org-browser'
+import { operationId, required, requireStatus, responseFor } from './real-org-browser'
 
 type Account = { id: string; name: string; status: 'active' | 'disabled' }
 type Change = { operation: string; version: string }
 
-async function openTarget(page: Page) {
-  const name = required('KEYLO_E2E_MEMBER_USERNAME')
+async function openTarget(page: Page, name: string) {
   await page.goto('/platform/accounts')
   const search = page.getByRole('textbox', { name: '搜索账号' })
   await search.fill(name)
@@ -29,7 +28,7 @@ async function openTarget(page: Page) {
   const { items } = await readJson<{ items: Account[] }>(response)
   const account = items.find((item) => item.name === name)
   if (!account || account.status !== 'active') {
-    throw new Error('测试成员账号不可用')
+    throw new Error('测试账号不可用')
   }
   const detail = await responseFor(
     page,
@@ -38,12 +37,13 @@ async function openTarget(page: Page) {
     () => page.getByRole('button', { name: `查看账号详情 ${name}`, exact: true }).press('Enter'),
   )
   requireStatus(detail, 200)
-  if (!/^"[0-9a-f]{64}"$/.test(detail.headers().etag)) {
+  const etag = detail.headers().etag
+  if (!/^"[0-9a-f]{64}"$/.test(etag)) {
     throw new Error('账号详情缺少强版本')
   }
   const drawer = page.getByRole('dialog', { name: '账号详情' })
   await expect(drawer.getByText(account.id, { exact: true })).toBeVisible()
-  return { account, drawer }
+  return { account, drawer, etag }
 }
 
 function checkChange(response: Response, status: Account['status']): Change {
@@ -157,7 +157,7 @@ async function exercise(
 ) {
   await withBusinessPage(browser, baseURL, async (page) => {
     await businessLogin(page, 'platform')
-    const { account, drawer } = await openTarget(page)
+    const { account, drawer } = await openTarget(page, required('KEYLO_E2E_MEMBER_USERNAME'))
     try {
       let writes = 0
       const observe = (request: Request) => {
@@ -221,5 +221,191 @@ test('real platform account status revokes sessions and records audit', async ({
       throw new Error('测试成员会话不可用')
     }
     await exercise(browser, baseURL, member, info)
+  })
+})
+
+type TestSession = {
+  user: { id: string }
+  permissions: string[]
+  platform_permissions: string[]
+}
+
+async function readSession(page: Page): Promise<TestSession> {
+  const response = await page.request.get('/api/v1/session')
+  expect(response.status()).toBe(200)
+  return await readJson<TestSession>(response)
+}
+
+// 通过平台审计关联失败请求、账号和回执。失败回执不包含资源 ID。
+async function checkLastAdminAudit(
+  page: Page,
+  operation: string,
+  target: string,
+  actor: string,
+  requestId: string,
+) {
+  const response = await page.request.get('/api/v1/platform/audit-events', {
+    params: { operation_id: operation },
+  })
+  expect(response.status()).toBe(200)
+  const { items } = await readJson<{
+    items: {
+      operation_id: string
+      actor_id: string
+      target_id: string
+      target_type: string
+      action: string
+      result: string
+      request_id: string
+    }[]
+  }>(response)
+  const event = items[0]
+  if (
+    items.length !== 1 ||
+    event.operation_id !== operation ||
+    event.actor_id !== actor ||
+    event.target_id !== target ||
+    event.target_type !== 'account' ||
+    event.action !== 'account.disable' ||
+    event.result !== 'failed' ||
+    event.request_id !== requestId
+  ) {
+    throw new Error('停用失败审计与请求不一致')
+  }
+  const receipt = await page.request.get(`/api/v1/operations/${operation}`)
+  expect(receipt.status()).toBe(200)
+  const result = await readJson<{
+    operation_id: string
+    status: string
+    error: { code: string; request_id: string }
+  }>(receipt)
+  if (
+    result.operation_id !== operation ||
+    result.status !== 'failed' ||
+    result.error.code !== 'last_admin' ||
+    result.error.request_id !== requestId
+  ) {
+    throw new Error('停用失败回执与请求不一致')
+  }
+}
+
+async function denyLastAdmin(page: Page, target: Page, targetId: string) {
+  await businessLogin(page, 'platform')
+  const actor = await readSession(page)
+  if (
+    actor.user.id === targetId ||
+    actor.permissions.length !== 0 ||
+    !actor.platform_permissions.includes('platform.accounts.read') ||
+    !actor.platform_permissions.includes('platform.accounts.write') ||
+    !actor.platform_permissions.includes('platform.audit.read')
+  ) {
+    throw new Error('平台测试账号权限不符合预期')
+  }
+  const { account, drawer, etag } = await openTarget(page, required('KEYLO_E2E_USERNAME'))
+  if (account.id !== targetId) {
+    throw new Error('组织管理员账号与登录会话不一致')
+  }
+  let writes = 0
+  const observe = (request: Request) => {
+    if (request.method() === 'PUT' && new URL(request.url()).pathname.endsWith('/status')) {
+      writes++
+    }
+  }
+  page.on('request', observe)
+  try {
+    await drawer.getByRole('button', { name: '停用账号' }).click()
+    const confirm = drawer.getByRole('button', { name: '确认停用' })
+    await expect(confirm).toBeVisible()
+    const response = await responseFor(
+      page,
+      'PUT',
+      `/platform/accounts/${encodeURIComponent(account.id)}/status`,
+      () => confirm.click(),
+    )
+    requireStatus(response, 409)
+    const error = await readJson<{ code: string; request_id: string }>(response)
+    const request = response.request()
+    const headers = request.headers()
+    const operation = operationId(response)
+    if (
+      error.code !== 'last_admin' ||
+      !error.request_id ||
+      headers['if-match'] !== etag ||
+      headers['x-step-up-proof'] ||
+      request.postDataJSON().status !== 'disabled'
+    ) {
+      throw new Error('最后管理员停用请求不符合预期')
+    }
+    await expect(
+      drawer.getByText('必须保留至少一名可登录的组织管理员。', { exact: true }),
+    ).toBeVisible()
+    const detail = await page.request.get(
+      `/api/v1/platform/accounts/${encodeURIComponent(account.id)}`,
+    )
+    expect(detail.status()).toBe(200)
+    const current = await readJson<Account>(detail)
+    if (
+      current.id !== account.id ||
+      current.name !== account.name ||
+      current.status !== 'active' ||
+      detail.headers().etag !== etag
+    ) {
+      throw new Error('最后管理员账号状态或版本发生变化')
+    }
+    const session = await readSession(target)
+    if (
+      session.user.id !== targetId ||
+      !session.permissions.includes('organization.members.roles.write')
+    ) {
+      throw new Error('组织管理员现有会话或权限发生变化')
+    }
+    await checkLastAdminAudit(page, operation, account.id, actor.user.id, error.request_id)
+    if (writes !== 1) {
+      throw new Error('停用请求次数不符合预期')
+    }
+  } finally {
+    page.off('request', observe)
+    await restoreIfNeeded(page, account)
+  }
+}
+
+test('real platform account disable preserves the last organization administrator', async ({
+  browser,
+  baseURL,
+}) => {
+  test.skip(process.env.KEYLO_E2E_LAST_ADMIN_ACCOUNT !== '1', '需要隔离库的最后管理员测试入口')
+  test.setTimeout(300_000)
+  await withBusinessPage(browser, baseURL, async (target) => {
+    const login = { pending: false, verified: false }
+    const observe = (response: Response) => {
+      if (
+        response.request().method() === 'POST' &&
+        new URL(response.url()).pathname === '/api/v1/session' &&
+        response.status() === 202
+      ) {
+        login.pending = true
+      }
+      if (
+        response.request().method() === 'POST' &&
+        new URL(response.url()).pathname === '/api/v1/session/verification' &&
+        response.status() === 200
+      ) {
+        login.verified = true
+      }
+    }
+    target.on('response', observe)
+    try {
+      await businessLogin(target, 'admin')
+    } finally {
+      target.off('response', observe)
+    }
+    if (!login.pending || !login.verified) {
+      throw new Error('组织管理员未完成多因素登录')
+    }
+    const session = await readSession(target)
+    if (!session.permissions.includes('organization.members.roles.write')) {
+      throw new Error('组织管理员权限不可用')
+    }
+    await withBusinessPage(browser, baseURL, (page) => denyLastAdmin(page, target, session.user.id))
   })
 })
