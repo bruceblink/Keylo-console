@@ -4,6 +4,7 @@ import { m } from '@/paraglide/messages.js'
 import { version } from '../../package.json'
 
 const tag = `v${version}`
+const sourceRevision = import.meta.env.VITE_KEYLO_CONSOLE_PREVIEW_SOURCE_SHA || tag
 const repository = 'https://github.com/bruceblink/Keylo-console'
 const linkClass =
   'hover:text-foreground focus-visible:outline-ring rounded-sm underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2'
@@ -18,11 +19,16 @@ export function ConsoleSourceLinks({ className }: { className?: string }) {
         className,
       )}
     >
-      <a href={`${repository}/tree/${tag}`} target="_blank" rel="noreferrer" className={linkClass}>
+      <a
+        href={`${repository}/tree/${sourceRevision}`}
+        target="_blank"
+        rel="noreferrer"
+        className={linkClass}
+      >
         {m.keylo_source_code()} · {tag}
       </a>
       <a
-        href={`${repository}/blob/${tag}/LICENSE`}
+        href={`${repository}/blob/${sourceRevision}/LICENSE`}
         target="_blank"
         rel="noreferrer"
         className={linkClass}

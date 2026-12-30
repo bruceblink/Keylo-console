@@ -4,6 +4,30 @@ import test from 'node:test'
 
 import productConfig from '../../apps/admin/vite.config.ts'
 
+void test('预览源码链接只接受完整的小写提交 SHA', () => {
+  if (typeof productConfig !== 'function') {
+    throw new Error('Vite 配置必须根据启动命令选择配置')
+  }
+  const previous = process.env.VITE_KEYLO_CONSOLE_PREVIEW_SOURCE_SHA
+  const build = { command: 'build' as const, mode: 'production', isPreview: false }
+  try {
+    const sha = 'a'.repeat(40)
+    process.env.VITE_KEYLO_CONSOLE_PREVIEW_SOURCE_SHA = sha
+    assert.equal(
+      productConfig(build).define?.['import.meta.env.VITE_KEYLO_CONSOLE_PREVIEW_SOURCE_SHA'],
+      JSON.stringify(sha),
+    )
+    process.env.VITE_KEYLO_CONSOLE_PREVIEW_SOURCE_SHA = 'v1.0.1'
+    assert.throws(() => productConfig(build), /完整的 40 位小写提交 SHA/)
+  } finally {
+    if (previous === undefined) {
+      delete process.env.VITE_KEYLO_CONSOLE_PREVIEW_SOURCE_SHA
+    } else {
+      process.env.VITE_KEYLO_CONSOLE_PREVIEW_SOURCE_SHA = previous
+    }
+  }
+})
+
 void test('仅显式生产构建生成依赖许可清单', () => {
   if (typeof productConfig !== 'function') {
     throw new Error('Vite 配置必须根据启动命令选择配置')

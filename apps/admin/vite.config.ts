@@ -15,6 +15,13 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 /** Keylo Console 前端开发和构建配置。 */
 export function createAdminConfig(command: 'serve' | 'build', mode: string) {
+  const previewEnv = loadEnv(mode, __dirname, 'VITE_KEYLO_CONSOLE_PREVIEW_SOURCE_SHA')
+  const previewSourceSha = Object.hasOwn(previewEnv, 'VITE_KEYLO_CONSOLE_PREVIEW_SOURCE_SHA')
+    ? previewEnv.VITE_KEYLO_CONSOLE_PREVIEW_SOURCE_SHA
+    : undefined
+  if (previewSourceSha !== undefined && !/^[a-f0-9]{40}$/.test(previewSourceSha)) {
+    throw new Error('VITE_KEYLO_CONSOLE_PREVIEW_SOURCE_SHA 必须是完整的 40 位小写提交 SHA')
+  }
   const { KEYLO_API_ORIGIN = 'http://127.0.0.1:2345' } = loadEnv(
     mode,
     path.resolve(__dirname, '../..'),
@@ -35,6 +42,11 @@ export function createAdminConfig(command: 'serve' | 'build', mode: string) {
 
   return {
     cacheDir: path.resolve(__dirname, 'node_modules/.vite-keylo-console'),
+    define: {
+      'import.meta.env.VITE_KEYLO_CONSOLE_PREVIEW_SOURCE_SHA': JSON.stringify(
+        previewSourceSha ?? '',
+      ),
+    },
     plugins: [
       adminParaglidePlugin(productionMessages),
       tanstackRouter({

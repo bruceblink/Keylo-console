@@ -8,4 +8,15 @@ Verluma 上游代码自其原始版本取得 MIT 许可；上游代码本身可�
 
 登录页和管理台的源码与许可链接指向当前 Console 版本标签。部署者须核对链接可以访问，并与 `image-metadata.json` 中的运行版本和提交一致。镜像在 `/usr/share/doc/keylo-console/` 保留 `LICENSE`、`third-party-notices.md` 和 `DEPENDENCY-LICENSES.md`。标签 CI 使用 `KEYLO_BUILD_LICENSES=1` 在同一次生产构建中生成页面和依赖许可清单。整理镜像输入时将许可清单移出站点目录。源码通过对应版本标签提供。
 
+未发布版本的公开预览可将源码和许可链接固定到已推送的完整提交。先确认工作区干净，
+且提交可通过公开仓库访问，再在仓库根目录构建。
+
+```bash
+test -z "$(git status --porcelain)"
+KEYLO_BUILD_LICENSES=1 VITE_KEYLO_CONSOLE_PREVIEW_SOURCE_SHA="$(git rev-parse HEAD)" pnpm build
+```
+
+该变量接受 40 位小写提交 SHA。正式标签构建保持变量未设置，继续链接对应版本标签。
+公开预览须同时提供该提交的构建和安装材料，并保留第三方许可声明。
+
 品牌使用规则和商标事项独立于代码开源许可，尚未完成商标注册或法律意见。

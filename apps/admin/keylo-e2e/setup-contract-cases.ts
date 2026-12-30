@@ -1,5 +1,6 @@
 import { expect, test as base } from '@playwright/test'
 
+import adminPackage from '../package.json' with { type: 'json' }
 import { ContractServer, failure } from './contract-server'
 
 const test = base.extend<{ api: ContractServer }>({
@@ -32,6 +33,19 @@ test('多组织安装使用固定地址并绑定验证器', async ({ page, api }
   })
   await page.setViewportSize({ width: 375, height: 740 })
   await page.goto('/setup')
+  const sourceLinks = page.getByRole('navigation', { name: '源码与许可' })
+  const source = sourceLinks.getByRole('link', { name: `源代码 · v${adminPackage.version}` })
+  const license = sourceLinks.getByRole('link', { name: '许可证 · AGPL-3.0' })
+  await expect(source).toBeVisible()
+  await expect(source).toHaveAttribute(
+    'href',
+    `https://github.com/bruceblink/Keylo-console/tree/v${adminPackage.version}`,
+  )
+  await expect(license).toBeVisible()
+  await expect(license).toHaveAttribute(
+    'href',
+    `https://github.com/bruceblink/Keylo-console/blob/v${adminPackage.version}/LICENSE`,
+  )
   await expect(page.getByLabel('公开地址')).toHaveValue(api.publicUrl)
   await expect(page.getByLabel('公开地址')).toHaveAttribute('readonly', '')
   await page.getByLabel('初始化凭据').fill('synthetic-credential')
