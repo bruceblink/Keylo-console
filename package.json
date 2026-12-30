@@ -22,7 +22,7 @@
     "test": "vp test run",
     "test:browser": "pnpm --filter @likanug-console/admin test:browser",
     "test:e2e": "pnpm --filter @likanug-console/admin test:e2e:keylo",
-    "knip": "knip",
+    "knip": "pnpm --filter @likanug-console/admin i18n:compile && knip",
     "codemod": "node scripts/codegen/ast-codemod.ts",
     "mcp:ts": "node scripts/mcp/ts-lsp-mcp.mjs",
     "check:secrets": "node scripts/check-secrets.ts",

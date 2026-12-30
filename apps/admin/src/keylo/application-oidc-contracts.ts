@@ -57,7 +57,7 @@ export const oidcClientUpdate = z.strictObject({
   scopes,
   active: z.boolean(),
 })
-export const applicationOidcClient = z.strictObject({
+const applicationOidcClient = z.strictObject({
   id: z.string(),
   client_id: z.string(),
   name: z.string(),

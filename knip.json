@@ -3,6 +3,7 @@
   "ignore": ["scripts/**", ".agents/skills/**"],
   "workspaces": {
     "apps/admin": {
+      "ignoreBinaries": ["^java$"],
       "vitest": {
         "config": ["vitest.browser.config.ts"]
       }

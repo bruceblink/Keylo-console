@@ -31,63 +31,35 @@ catalog:
   '@types/node': 24.19.5
   oxlint-plugin-boundaries: 0.2.0
   knip: 6.57.0
-  knitwork: 1.3.0
   vite-plus: 1.11.1
   vitest: 5.1.2
   '@vitest/browser-playwright': 5.1.2
   '@vitest/ui': 5.1.2
   fast-check: 5.0.1
-  '@stryker-mutator/core': 10.2.0
-  '@stryker-mutator/vitest-runner': 10.2.0
   type-fest: 6.0.3
-  empathic: 2.1.0
 
   # Contract & validation
   zod: 4.6.7
-  ts-pattern: 5.9.2
   '@orpc/client': 2.0.0-beta.55
   '@orpc/contract': 2.0.0-beta.55
-  '@orpc/effect': 2.0.0-beta.55
-  '@orpc/json-schema': 2.0.0-beta.55
-  '@orpc/mcp': 2.0.0-beta.55
   '@orpc/openapi': 2.0.0-beta.55
-  '@orpc/server': 2.0.0-beta.55
   '@orpc/tanstack-query': 2.0.0-beta.55
-  '@orpc/zod': 2.0.0-beta.55
 
-  # MCP 官方 Server SDK（@orpc/mcp 的 peer，提供 createMcpHandler 与 Streamable HTTP transport）
-  '@modelcontextprotocol/server': 2.6.0
   '@modelcontextprotocol/ext-apps': 2.2.0
 
   # AI 流式生成
   ai: 7.1.15
-  '@ai-sdk/openai-compatible': 3.0.109
   # 阶段 3 新增管理端消息组件时启用。
   '@ai-sdk/react': 4.0.211
   streamdown: 2.8.3
 
-  # Effect v4 runtime & testing
+  # Effect v4 runtime
   effect: 4.2.1
-  '@effect/vitest': 4.2.1
-  '@effect/sql-pg': 4.2.1
 
-  # HTTP shell, AuthN & Object Storage
-  fastify: 5.12.10
-  '@fastify/cors': 11.4.3
-  '@fastify/helmet': 13.2.1
-  '@fastify/rate-limit': 11.3.0
+  # AuthN
   better-auth: 1.7.31
-  '@better-auth/drizzle-adapter': 1.7.31
-  '@better-auth/mcp': 1.7.31
   '@better-auth/oauth-provider': 1.7.31
   '@better-auth/passkey': 1.7.31
-  '@better-auth/utils': 0.5.3
-  '@simplewebauthn/server': 14.2.1
-  '@aws-sdk/client-s3': 3.1194.0
-  '@aws-sdk/s3-request-presigner': 3.1194.0
-
-  # Async jobs & workflows
-  '@hatchet-dev/typescript-sdk': 1.52.0
 
   # Admin frontend (satnaing/shadcn-admin + React 19 + Vite 8 + Tailwind v4)
   '@json-render/core': 0.24.0
@@ -142,36 +114,10 @@ catalog:
   '@rolldown/plugin-babel': 0.3.2
   babel-plugin-react-compiler: 1.0.0
 
-  # Cap.js 人机校验（后端服务端 + 前端 widget）
-  '@cap.js/server': 4.0.5
+  # Cap.js 前端 widget
   '@cap.js/widget': 0.1.69
 
   # TypeScript 7 原生语言服务 MCP（由 scripts/mcp/ts-lsp-mcp.mjs 封装跨平台启动）
   '@0xdeafcafe/tslsp-mcp': 0.1.0
 
-  # 迁移 DDL 静态门禁 CLI
-  squawk-cli: 2.75.0
-
-  # Fastify SSE
-  '@fastify/sse': 0.7.0
-
-  # 可观测性（OpenTelemetry SDK 3.x 线 + Effect v4 适配）
-  '@effect/opentelemetry': 4.2.1
-  '@opentelemetry/api': 1.10.0
-  # SDK 3.x 已将 sdk-trace-base/node/web 合并进 sdk-trace
-  '@opentelemetry/sdk-trace': 3.2.0
-  '@opentelemetry/sdk-logs': 3.2.0
-  '@opentelemetry/resources': 3.2.0
-  '@opentelemetry/semantic-conventions': 1.45.0
-  '@opentelemetry/exporter-trace-otlp-http': 0.303.0
-  '@opentelemetry/exporter-logs-otlp-http': 0.303.0
-
-  # 轻量工具替换项（content-disposition 3.x 自带 ESM 类型，无需 @types）
-  safe-stable-stringify: 3.0.1
-  content-disposition: 3.1.0
-  # 表格 ZIP 测试样本
-  fflate: 0.8.4
-  saxes: 6.0.0
-  string-width: 9.0.0
-  pino: 10.4.0
   watermark-js-plus: 1.6.8

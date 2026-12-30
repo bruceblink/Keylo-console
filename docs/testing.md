@@ -9,12 +9,19 @@ Node.js 24 LTS（24.11.0 或更高版本）和 pnpm 12.30.1 下，在仓库根�
 ```bash
 pnpm install --frozen-lockfile
 pnpm check:static
+pnpm knip
 pnpm test
 pnpm test:dev-config
 pnpm build
 ```
 
 `pnpm check:static` 运行类型检查、lint 和格式检查。`pnpm test` 运行管理端与共享契约的 Node 单测。
+`pnpm knip` 先生成翻译模块，再检查未使用的依赖和导出。命令参数会传给 Knip。
+
+真实 Spring OIDC 浏览器测试需要 JDK 21 或更高版本。将 `java` 加入 PATH，
+并通过 `KEYLO_E2E_SPRING_JAR` 指定 Spring 可执行包。常规测试不需要 JDK。
+本地暂存内容扫描需要 PATH 中的 Gitleaks。CI 使用 8.30.1，运行 `pnpm check:secrets`
+可检查暂存内容。本地未安装时，该命令会提示并跳过扫描。
 
 ## 浏览器 mock 测试
 

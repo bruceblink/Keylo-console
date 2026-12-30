@@ -185,10 +185,7 @@ export const approvalWorkflowKindSchema = z.enum([
   'announcement-publication',
   'announcement-archival',
 ])
-export const announcementApprovalKindSchema = z.enum([
-  'announcement_publish',
-  'announcement_archive',
-])
+const announcementApprovalKindSchema = z.enum(['announcement_publish', 'announcement_archive'])
 export type ApprovalWorkflowKind = z.infer<typeof approvalWorkflowKindSchema>
 export type AnnouncementApprovalKind = z.infer<typeof announcementApprovalKindSchema>
 

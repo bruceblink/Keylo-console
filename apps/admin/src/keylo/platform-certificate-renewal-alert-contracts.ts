@@ -5,14 +5,8 @@ import { pageParamsSchema, paginationSchema } from './contracts'
 import { platformCertificateIdSchema } from './platform-certificate-contracts'
 
 export const renewalAlertSeveritySchema = z.enum(['expired', 'expiring'])
-export const renewalTaskStatusSchema = z.enum([
-  'queued',
-  'running',
-  'succeeded',
-  'failed',
-  'cancelled',
-])
-export const platformCertificateRenewalAlertSchema = z.strictObject({
+const renewalTaskStatusSchema = z.enum(['queued', 'running', 'succeeded', 'failed', 'cancelled'])
+const platformCertificateRenewalAlertSchema = z.strictObject({
   certificate_id: platformCertificateIdSchema,
   subject: z.string(),
   trust_domain: z.string().min(1),
