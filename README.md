@@ -26,6 +26,8 @@ Console [v1.0.0](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.0
 
 ## 镜像部署
 
+配对的 Keylo 3.0 必须重新安装。不支持旧版 Keylo 的原地升级或数据库迁移；保留原版本备份仅用于独立恢复。
+
 从 [Console v1.0.0 发布页](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.0) 下载对应架构的 Docker 镜像和校验清单。核对摘要后使用 `docker load -i` 导入。
 有 GHCR 访问权限时也可拉取 `ghcr.io/bruceblink/keylo-console:1.0.0`。生产部署使用镜像摘要。网络、同源代理和回退步骤见[部署指南](docs/deployment.md)。
 

@@ -74,6 +74,31 @@ python3 -B -m unittest discover -s scripts/ci -p 'test_*.py'
 镜像验收须分别检查 linux/amd64 和 linux/arm64 的健康检查、非 root 运行、许可文件、深链、静态文件 404、API 转发和安全头。
 使用隔离网络和合成 Keylo 服务验证同源请求。未配置 `KEYLO_API_ORIGIN` 时，API 路径应返回 404。
 
+## 正式离线发行验收
+
+`release.yml` 将两个架构的归档、镜像元数据和校验清单保存为 Actions 产物，再核对
+GHCR 镜像标签和签名。Actions 产物并不是 GitHub Release 附件。发布负责人须在取得
+本次发布授权后完成单独交付，不能仅凭工作流成功即认定发行完成。
+
+1. 核对正式标签、对应 push CI 的准确提交、成功的镜像发布运行及镜像签名。
+   从该运行下载 `keylo-console-1.0.0-images` 产物至新目录。
+2. 核对产物只包含以下四个文件，并逐一核对 `SHA256SUMS` 中三个被校验文件。
+   - `keylo-console-1.0.0-linux-amd64.docker.tar.gz`
+   - `keylo-console-1.0.0-linux-arm64.docker.tar.gz`
+   - `image-metadata.json`
+   - `SHA256SUMS`
+3. 由有权发布的维护者将经过校验的原始四个文件附加到对应 GitHub Release。
+   不覆盖既有标签或同名资产。若已有不同内容的资产，停止并核查发布记录。
+4. 从新的空目录按[部署指南](deployment.md#下载与校验)实际下载四个 Release 文件。
+   核对实际标签、版本、提交、平台镜像摘要以及 Keylo 配对版本和 OpenAPI SHA-256。
+   比较下载的校验清单与 Actions 原文件，并执行完整 SHA-256 校验。
+5. 在没有 GHCR 登录凭据的隔离 Docker 环境按架构导入下载的镜像。核对本地镜像
+   架构、版本与源码提交，检查健康状态、深链、许可文件和同源代理。
+   不使用测试前已存在的镜像替代实际下载归档。镜像签名与归档字节校验分别记录。
+6. 核对 GitHub Release 已正式公开，分别记录标签、运行 ID、四个资产、下载摘要和
+   实际测试结果。两个架构的真实运行范围各自说明。未发布、附件缺失、摘要不匹配
+   或导入失败时不得宣称离线发行完成。
+
 ## 联调边界
 
 这些命令不代表真实 Keylo 服务联调。真实服务集成测试可以另行安排；本地前端验收无需 PostgreSQL、Redis、容器或服务凭据。

@@ -2,6 +2,10 @@
 
 ## 下载与校验
 
+配对的 Keylo 3.0 是不兼容的全新设计，必须使用独立空库及新部署配置完成首次安装。
+禁止复用旧版本数据库、Redis 状态或旧数据卷作为新部署数据。旧版备份仅用于独立恢复原版本。
+版本是否已发布以及离线文件是否可用，以实际 GitHub Release 为准。
+
 Console [v1.0.0](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.0) 配对 Keylo v3.0.0。先从 GitHub Release 下载镜像和校验清单。镜像支持 linux/amd64 和 linux/arm64。
 
 ```bash
@@ -58,7 +62,7 @@ if [ "$status" != healthy ]; then echo '等待健康检查超时' >&2; exit 1; f
 `KEYLO_API_ORIGIN` 仅接受可信内网 HTTP 来源，格式为 `http://主机名[:端口]`，不得包含凭据、路径、查询或片段。外层代理终止 HTTPS，并覆盖客户端传入的转发头。未设置该变量时，镜像中的 API 路径返回 404。此时外层代理须按下表直接将 Keylo 接口转发至后端。
 内网连接超时为 5 秒，仅限制建立连接。上游地址或域名解析结果变化后，重启 Console 容器以重新解析。修改 `KEYLO_API_ORIGIN` 时须用新值重新创建容器。
 
-部署前保留当前镜像摘要及配对信息。核对 Keylo 版本、HTTPS 来源和代理配置后，检查健康状态、登录、组织切换和 API 请求。回退时用先前验证的镜像摘要和配对 Keylo 版本重新启动容器，恢复对应代理配置。数据库迁移与后端恢复须按 Keylo 的升级和备份说明单独处理。
+部署前保留当前镜像摘要及配对信息。核对 Keylo 版本、HTTPS 来源和代理配置后，检查健康状态、登录、组织切换和 API 请求。回退时用先前验证的镜像摘要和配对 Keylo 版本重新启动容器，恢复对应代理配置。后端全新安装和独立恢复须按 [Keylo 部署手册](https://github.com/bruceblink/Keylo/blob/main/docs/operations/DEPLOYMENT.md) 执行。禁止将新后端连接旧库，或让旧后端连接新库。
 
 独立部署 Keylo Rust 服务和 Console 镜像。浏览器通过同一个 HTTPS 来源访问两者。
 将 Keylo 的公开 issuer 配置为该来源。镜像中的站点位于 `/usr/share/keylo-console/dist`。

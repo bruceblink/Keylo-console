@@ -26,6 +26,8 @@ See the [Keylo development plan](https://github.com/bruceblink/Keylo/blob/main/d
 
 ## Docker deployment
 
+Keylo 3.0 requires a fresh installation. In-place upgrades and data migration from older Keylo versions are not supported. Retain previous-version backups for independent recovery only.
+
 Download the Docker image for your architecture and the checksum manifest from the [Console v1.0.0 release](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.0). Verify the checksum and import the image with `docker load -i`.
 With GHCR access, you can also pull `ghcr.io/bruceblink/keylo-console:1.0.0`. Use the image digest in production. See the [deployment guide](docs/deployment.md) for networking, same-origin proxying, and rollback.
 
