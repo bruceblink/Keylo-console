@@ -49,7 +49,7 @@ pnpm dev
 
 ## 文档
 
-[Keylo 开发计划](https://github.com/bruceblink/Keylo/blob/main/docs/plans/01-keylo-development-plan.md) · [品牌规范](docs/brand-spec.md) · [本机开发](docs/local-development.md) · [测试指南](docs/testing.md) · [配对 Keylo OpenAPI](https://github.com/bruceblink/Keylo/blob/20043e832b4e335aaa256c82a763e2deedae7fa9/docs/design/keylo.openapi.json)
+[Keylo 开发计划](https://github.com/bruceblink/Keylo/blob/main/docs/plans/01-keylo-development-plan.md) · [品牌规范](docs/brand-spec.md) · [本机开发](docs/local-development.md) · [测试指南](docs/testing.md) · [配对 Keylo OpenAPI](https://github.com/bruceblink/Keylo/blob/8c338514b3dcc9610b880a0771b739005a4e694e/docs/design/keylo.openapi.json)
 
 ## 开源协议
 

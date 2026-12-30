@@ -67,6 +67,7 @@ export function buildAuditFilters(
         'identity_source.enable',
         'identity_source.disable',
         'certificate.revoke',
+        'certificate.renewal_recover',
         'trust_domain.disable',
         'certificate_profile.activate',
         'workload_identity.disable',

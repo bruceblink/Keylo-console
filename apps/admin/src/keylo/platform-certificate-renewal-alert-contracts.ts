@@ -32,6 +32,13 @@ export const platformCertificateRenewalAlertParamsSchema = pageParamsSchema.exte
   severity: renewalAlertSeveritySchema.optional(),
 })
 
+export const platformCertificateRenewalRecoverySchema = z.strictObject({
+  certificate_id: platformCertificateIdSchema,
+})
+export const platformCertificateRenewalRecoveryQueuedSchema =
+  platformCertificateRenewalRecoverySchema.extend({ status: z.literal('queued') })
+export const platformCertificateRenewalRecoveryInputSchema = z.strictObject({})
+
 export type RenewalAlertSeverity = z.infer<typeof renewalAlertSeveritySchema>
 export type RenewalTaskStatus = z.infer<typeof renewalTaskStatusSchema>
 export type PlatformCertificateRenewalAlert = z.infer<typeof platformCertificateRenewalAlertSchema>

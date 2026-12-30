@@ -38,6 +38,9 @@ import {
 import {
   platformCertificateRenewalAlertPageSchema,
   platformCertificateRenewalAlertParamsSchema,
+  platformCertificateRenewalRecoveryInputSchema,
+  platformCertificateRenewalRecoveryQueuedSchema,
+  platformCertificateRenewalRecoverySchema,
   type PlatformCertificateRenewalAlertParams,
 } from './platform-certificate-renewal-alert-contracts'
 import {
@@ -255,6 +258,50 @@ export abstract class PlatformDirectoryClient extends InboxClient {
       throw localError('invalid_response')
     }
     return { data, etag: strongEtag(headers) }
+  }
+
+  async getPlatformCertificateRenewalRecovery(certificateId: string, signal?: AbortSignal) {
+    if (!platformCertificateIdSchema.safeParse(certificateId).success) {
+      throw localError('invalid_path')
+    }
+    const { data, headers } = await this.request(
+      '/platform/certificates/' + segment(certificateId) + '/renewal-recovery',
+      platformCertificateRenewalRecoverySchema,
+      'GET',
+      undefined,
+      45000,
+      [200],
+      { signal },
+    )
+    if (data.certificate_id !== certificateId) {
+      throw localError('invalid_response')
+    }
+    return { data, etag: strongEtag(headers) }
+  }
+
+  async queuePlatformCertificateRenewalRecovery(
+    certificateId: string,
+    etag: string,
+    operationId: string,
+    proof?: string,
+  ) {
+    if (!platformCertificateIdSchema.safeParse(certificateId).success) {
+      throw localError('invalid_path')
+    }
+    const body = inputValue(platformCertificateRenewalRecoveryInputSchema, {})
+    const { data } = await this.request(
+      '/platform/certificates/' + segment(certificateId) + '/renewal-recovery',
+      platformCertificateRenewalRecoveryQueuedSchema,
+      'POST',
+      body,
+      45000,
+      [202],
+      { headers: writeHeaders(operationId, proof, etag) },
+    )
+    if (data.certificate_id !== certificateId) {
+      throw localError('invalid_response')
+    }
+    return data
   }
 
   async revokePlatformCertificate(

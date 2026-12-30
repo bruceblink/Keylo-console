@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button'
 import { formatDateTime } from '@/lib/format-date'
 import { m } from '@/paraglide/messages.js'
 
@@ -105,7 +106,15 @@ export function RenewalAlertFilters({
   )
 }
 
-function RenewalAlertTable({ items }: { items: PlatformCertificateRenewalAlert[] }) {
+function RenewalAlertTable({
+  items,
+  onRecover,
+  recoveryBlocked,
+}: {
+  items: PlatformCertificateRenewalAlert[]
+  onRecover?: (id: string, trigger: HTMLButtonElement) => void
+  recoveryBlocked?: boolean
+}) {
   return (
     <ListTable label={m.keylo_renewal_alert_title()}>
       <ListHeader>
@@ -117,6 +126,7 @@ function RenewalAlertTable({ items }: { items: PlatformCertificateRenewalAlert[]
           <ListHead>{m.keylo_renewal_alert_severity()}</ListHead>
           <ListHead>{m.keylo_renewal_alert_renewal()}</ListHead>
           <ListHead>{m.keylo_renewal_alert_recovery()}</ListHead>
+          {onRecover && <ListHead>{m.keylo_renewal_recovery_action()}</ListHead>}
         </ListRow>
       </ListHeader>
       <ListBody>
@@ -145,6 +155,24 @@ function RenewalAlertTable({ items }: { items: PlatformCertificateRenewalAlert[]
                 ? taskLabels[item.recovery_status]()
                 : m.keylo_renewal_alert_no_task()}
             </ListCell>
+            {onRecover && (
+              <ListCell>
+                {item.renewal_status === 'failed' &&
+                  (!item.recovery_status ||
+                    item.recovery_status === 'failed' ||
+                    item.recovery_status === 'cancelled') && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={recoveryBlocked}
+                      aria-label={m.keylo_renewal_recovery_target({ id: item.certificate_id })}
+                      onClick={(event) => onRecover(item.certificate_id, event.currentTarget)}
+                    >
+                      {m.keylo_renewal_recovery_action()}
+                    </Button>
+                  )}
+              </ListCell>
+            )}
           </ListRow>
         ))}
       </ListBody>
@@ -157,16 +185,20 @@ export function RenewalAlertResults({
   pagination,
   refreshing,
   onPage,
+  onRecover,
+  recoveryBlocked,
 }: {
   items: PlatformCertificateRenewalAlert[]
   pagination: Parameters<typeof Pagination>[0]['pagination']
   refreshing: boolean
   onPage: (page: number) => void
+  onRecover?: (id: string, trigger: HTMLButtonElement) => void
+  recoveryBlocked?: boolean
 }) {
   return (
     <>
       {items.length ? (
-        <RenewalAlertTable items={items} />
+        <RenewalAlertTable items={items} onRecover={onRecover} recoveryBlocked={recoveryBlocked} />
       ) : (
         <p className="text-muted-foreground py-16 text-center text-sm">
           {m.keylo_renewal_alert_empty()}

@@ -31,6 +31,7 @@ import {
   RenewalAlertFilters,
   RenewalAlertResults,
 } from './platform-certificate-renewal-alerts'
+import { PlatformCertificateRenewalRecoveryDrawer } from './platform-certificate-renewal-recovery'
 import { PlatformCertificateDrawer } from './platform-certificate-revocation'
 import { useKeylo } from './store'
 import { usePageTitle } from './title'
@@ -186,11 +187,13 @@ function QueryContent({
 
 function PlatformCertificatesContent() {
   const writer = useBusinessWrite({ type: 'platform' }, 'certificate-revocation')
+  const recoveryWriter = useBusinessWrite({ type: 'platform' }, 'certificate-renewal-recovery')
   const session = useKeylo((state) => state.session)
   const writable =
     session?.platform_permissions.includes('platform.private_ca.certificates.read') &&
     session.platform_permissions.includes('platform.private_ca.certificates.write')
   const [detailId, setDetailId] = useState<string>()
+  const [recoveryId, setRecoveryId] = useState<string>()
   const [operationTarget, setOperationTarget] = useState<string>()
   const trigger = useRef<HTMLButtonElement | null>(null)
   const {
@@ -225,9 +228,20 @@ function PlatformCertificatesContent() {
     })
   }
 
+  function closeRecovery() {
+    setRecoveryId(undefined)
+    const button = trigger.current
+    requestAnimationFrame(() => {
+      if (button?.isConnected) {
+        button.focus()
+      }
+    })
+  }
+
   return (
     <div className="min-w-0 md:flex md:flex-1 md:flex-col">
       {!detailId && <BusinessWriteNotice writer={writer} />}
+      {!recoveryId && <BusinessWriteNotice writer={recoveryWriter} />}
       <ListPanel fill>
         <ListPanelToolbar>
           <PageHeader
@@ -271,6 +285,16 @@ function PlatformCertificatesContent() {
               {...alertQuery.data}
               refreshing={refreshing}
               onPage={setAlertPage}
+              recoveryBlocked={recoveryWriter.blocked || recoveryWriter.feedback.busy}
+              onRecover={
+                writable
+                  ? (id, button) => {
+                      recoveryWriter.clear()
+                      trigger.current = button
+                      setRecoveryId(id)
+                    }
+                  : undefined
+              }
             />
           )}
           {!alerts && query.data && (
@@ -297,6 +321,12 @@ function PlatformCertificatesContent() {
         operationTarget={operationTarget}
         onSubmitTarget={setOperationTarget}
         onRefreshList={() => void query.refetch()}
+      />
+      <PlatformCertificateRenewalRecoveryDrawer
+        id={writable ? recoveryId : undefined}
+        writer={recoveryWriter}
+        onClose={closeRecovery}
+        onRefreshList={() => void alertQuery.refetch()}
       />
     </div>
   )

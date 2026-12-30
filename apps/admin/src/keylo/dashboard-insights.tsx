@@ -47,6 +47,7 @@ const actionLabels: Record<DashboardAction, () => string> = {
   'identity_source.enable': m.keylo_identity_sources_action_enable,
   'identity_source.disable': m.keylo_identity_sources_action_disable,
   'certificate.revoke': m.keylo_certificates_action_revoke,
+  'certificate.renewal_recover': m.keylo_certificates_action_renewal_recover,
   'trust_domain.disable': m.keylo_trust_domains_action_disable,
   'certificate_profile.activate': m.keylo_certificate_profiles_action_activate,
   'workload_identity.disable': m.keylo_workload_identities_action_disable,

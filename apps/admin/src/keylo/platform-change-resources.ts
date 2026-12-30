@@ -2,6 +2,7 @@ export type PlatformChangeResource =
   | 'accounts'
   | 'identity-sources'
   | 'certificate-revocation'
+  | 'certificate-renewal-recovery'
   | 'trust-domain-disable'
   | 'certificate-profile-activation'
   | 'workload-identity-status'
@@ -30,6 +31,12 @@ export const platformChangeResources: Record<
   'certificate-revocation': {
     permissionPrefix: 'platform.private_ca.certificates',
     queryKeys: ['certificates', 'audit-events'],
+    refreshOnInvalidTransition: true,
+    refreshSessionOnForbidden: true,
+  },
+  'certificate-renewal-recovery': {
+    permissionPrefix: 'platform.private_ca.certificates',
+    queryKeys: ['certificate-renewal-alerts', 'certificates', 'audit-events'],
     refreshOnInvalidTransition: true,
     refreshSessionOnForbidden: true,
   },

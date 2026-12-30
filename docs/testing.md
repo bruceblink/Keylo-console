@@ -221,6 +221,24 @@ KEYLO_E2E_REAL=1 KEYLO_E2E_RENEWAL_ALERTS=1 pnpm --filter @likanug-console/admin
   test -c playwright.keylo.config.ts --project=real --grep 'real platform certificate renewal alerts'
 ```
 
+### 平台证书续期恢复真实验收
+
+使用隔离 PostgreSQL 测试库、Keylo 和本机 Console 同源代理。先完成 SaaS 安装，并为合成平台账号
+显式授予 `platform.private_ca.certificates.read`、`platform.private_ca.certificates.write`
+和 `platform.audit.read`，完成本人 TOTP 注册。默认平台管理员不一定持有证书写权限。按 Keylo 仓库的
+`tests/fixtures/keylo-console-renewal-recovery/seed.sql` 准备合成证书和任务。
+测试使用 `renewal-recovery-ready`，会提交一次恢复任务。每次运行须重新准备隔离数据。
+测试同时检查已有恢复任务、缺少原签发记录和组织证书的访问边界。禁止使用生产数据。
+
+仅在测试进程中安全提供 `KEYLO_E2E_PLATFORM_USERNAME`、`KEYLO_E2E_PLATFORM_PASSWORD` 和
+`KEYLO_E2E_TOTP_SEED`。设置 `KEYLO_E2E_BASE_URL` 为本机代理地址。用例核对复验请求、
+强 ETag、操作回执和平台审计。
+
+```bash
+KEYLO_E2E_REAL=1 KEYLO_E2E_PLATFORM_CERTIFICATE_RENEWAL_RECOVERY=1 pnpm --filter @likanug-console/admin exec playwright \
+  test -c playwright.keylo.config.ts --project=real --grep 'real platform certificate renewal recovery'
+```
+
 ### 平台信任域停用真实验收
 
 使用隔离空库和同源 Console。合成平台账号须持有信任域读写和平台审计权限，并完成本人 TOTP 注册。

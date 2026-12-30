@@ -3350,7 +3350,7 @@
   "keylo_public_oidc_invalid": "The authorization request is missing or invalid. Start again from the original application.",
   "keylo_renewal_alert_certificates": "Certificates",
   "keylo_renewal_alert_title": "Renewal alerts",
-  "keylo_renewal_alert_description": "View certificate expiry alerts and the latest renewal and recovery task statuses. This view is read-only.",
+  "keylo_renewal_alert_description": "View certificate expiry alerts and renewal and recovery statuses. Authorized users can recover failed renewals.",
   "keylo_renewal_alert_window": "Expiry window",
   "keylo_renewal_alert_days": "{days} days",
   "keylo_renewal_alert_window_hint": "The window limits expiring certificates only. Expired certificates remain in the alerts.",
@@ -3361,6 +3361,13 @@
   "keylo_renewal_alert_expiry": "Expiry (UTC)",
   "keylo_renewal_alert_renewal": "Latest renewal task",
   "keylo_renewal_alert_recovery": "Latest recovery task",
+  "keylo_renewal_recovery_action": "Recover renewal",
+  "keylo_renewal_recovery_target": "Recover renewal for certificate {id}",
+  "keylo_renewal_recovery_confirm": "Confirm recovery",
+  "keylo_renewal_recovery_confirm_effect": "Check the certificate ID. Cancelling will not submit a recovery task.",
+  "keylo_renewal_recovery_effect": "The system will query the original signing request for its result. It will not send a new issuance request. Confirm to continue.",
+  "keylo_renewal_recovery_unavailable": "Renewal recovery is currently unavailable for this certificate. Refresh the alerts list.",
+  "keylo_certificates_action_renewal_recover": "Recover platform certificate renewal",
   "keylo_renewal_alert_empty": "No renewal alerts match the filters.",
   "keylo_renewal_alert_no_task": "No task"
 }

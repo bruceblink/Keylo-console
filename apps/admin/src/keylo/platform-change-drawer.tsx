@@ -6,6 +6,7 @@ import { RefreshCw } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { BusinessWriteNotice, type useBusinessWrite } from './business-write'
+import { handleBusinessWriteError } from './business-write-errors'
 import { KeyloError } from './client'
 import { ErrorNotice, useRetrySeconds } from './feedback'
 import { useOrgAccess } from './org-access'
@@ -49,7 +50,11 @@ export function PlatformChangeDrawer<T>({
             return await read(id, signal)
           } catch (error) {
             if (!signal.aborted) {
-              await handleError(error)
+              if (resource === 'certificate-renewal-recovery') {
+                await handleBusinessWriteError(resource, error, handleError)
+              } else {
+                await handleError(error)
+              }
             }
             throw error
           }
@@ -62,6 +67,10 @@ export function PlatformChangeDrawer<T>({
   })
   const seconds = useRetrySeconds(query.error, query.errorUpdatedAt)
   const unavailable = query.error instanceof KeyloError && query.error.status === 404
+  const ineligible =
+    resource === 'certificate-renewal-recovery' &&
+    query.error instanceof KeyloError &&
+    query.error.code === 'invalid_transition'
   async function refresh() {
     const result = await query.refetch()
     if (result.isSuccess) {
@@ -86,7 +95,7 @@ export function PlatformChangeDrawer<T>({
           variant="outline"
           disabled={query.isFetching || Boolean(seconds)}
           onClick={() => {
-            if (unavailable) {
+            if (unavailable || ineligible) {
               onRefreshList()
               onClose()
             } else {
@@ -95,7 +104,7 @@ export function PlatformChangeDrawer<T>({
           }}
         >
           <RefreshCw aria-hidden="true" />
-          {unavailable
+          {unavailable || ineligible
             ? m.keylo_platform_accounts_refresh_list()
             : m.keylo_platform_accounts_refresh_detail()}
         </Button>
@@ -105,6 +114,8 @@ export function PlatformChangeDrawer<T>({
         {(operationTarget === id || writer.blocked) && <BusinessWriteNotice writer={writer} />}
         {query.isPending ? (
           <p role="status">{m.keylo_loading()}</p>
+        ) : ineligible ? (
+          <p role="status">{m.keylo_renewal_recovery_unavailable()}</p>
         ) : unavailable ? (
           <p role="status">{unavailableText}</p>
         ) : query.isError ? (

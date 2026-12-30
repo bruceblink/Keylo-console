@@ -3350,7 +3350,7 @@
   "keylo_public_oidc_invalid": "授权请求已丢失或无效。请返回原应用重新发起授权。",
   "keylo_renewal_alert_certificates": "证书",
   "keylo_renewal_alert_title": "续期告警",
-  "keylo_renewal_alert_description": "查看证书到期告警及最近的续期和恢复任务状态。此页面仅供查看。",
+  "keylo_renewal_alert_description": "查看证书到期告警、续期和恢复任务状态，并按权限恢复失败的续期。",
   "keylo_renewal_alert_window": "到期窗口",
   "keylo_renewal_alert_days": "{days} 天",
   "keylo_renewal_alert_window_hint": "窗口仅限制即将到期的证书。已过期的证书始终包含在告警中。",
@@ -3361,6 +3361,13 @@
   "keylo_renewal_alert_expiry": "到期时间（UTC）",
   "keylo_renewal_alert_renewal": "最近续期任务",
   "keylo_renewal_alert_recovery": "最近恢复任务",
+  "keylo_renewal_recovery_action": "恢复续期",
+  "keylo_renewal_recovery_target": "恢复证书 {id} 的续期",
+  "keylo_renewal_recovery_confirm": "确认恢复",
+  "keylo_renewal_recovery_confirm_effect": "请核对证书编号。取消不会提交恢复任务。",
+  "keylo_renewal_recovery_effect": "系统将查询原签发请求的签名结果，不会发送新的签发请求。请确认后继续。",
+  "keylo_renewal_recovery_unavailable": "此证书当前无法恢复续期。请刷新告警列表。",
+  "keylo_certificates_action_renewal_recover": "恢复平台证书续期",
   "keylo_renewal_alert_empty": "没有符合条件的续期告警。",
   "keylo_renewal_alert_no_task": "无任务"
 }
