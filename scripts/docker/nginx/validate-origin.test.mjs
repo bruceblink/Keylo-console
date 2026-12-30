@@ -5,6 +5,14 @@ import { fileURLToPath } from 'node:url'
 
 const validator = fileURLToPath(new URL('./validate-origin.sh', import.meta.url))
 
+function render(origin, dockerDns) {
+  return spawnSync(
+    'sh',
+    ['-c', '. "$1"; render_keylo_api_config "$2" "$3"', 'sh', validator, origin, dockerDns],
+    { encoding: 'utf8' },
+  )
+}
+
 function validate(origin) {
   return spawnSync(
     'sh',
@@ -42,4 +50,33 @@ void test('仅允许无路径和凭据的 HTTP 来源', () => {
   ]) {
     assert.notEqual(validate(origin), 0)
   }
+})
+
+void test('仅显式启用 Docker DNS 时重新解析并保留原始请求 URI', () => {
+  const staticConfig = render('http://keylo:2345', 'false')
+  assert.equal(staticConfig.status, 0)
+  assert.match(staticConfig.stdout, /proxy_pass http:\/\/keylo:2345;/)
+  assert.doesNotMatch(staticConfig.stdout, /resolver /)
+
+  const dynamicConfig = render('http://keylo:2345', 'true')
+  assert.equal(dynamicConfig.status, 0)
+  assert.match(dynamicConfig.stdout, /resolver 127\.0\.0\.11 valid=5s;/)
+  assert.match(dynamicConfig.stdout, /set \$keylo_api_origin http:\/\/keylo:2345;/)
+  assert.match(dynamicConfig.stdout, /proxy_pass \$keylo_api_origin\$request_uri;/)
+  for (const header of [
+    'proxy_set_header Host $http_host;',
+    'proxy_set_header X-Forwarded-Proto $keylo_forwarded_proto;',
+    'proxy_set_header X-Forwarded-For $remote_addr;',
+  ]) {
+    assert.ok(dynamicConfig.stdout.includes(header))
+    assert.ok(staticConfig.stdout.includes(header))
+  }
+})
+
+void test('动态解析仍校验来源且拒绝自定义解析器', () => {
+  for (const flag of ['127.0.0.1', 'true;include bad;', 'TRUE', '']) {
+    assert.notEqual(render('http://keylo:2345', flag).status, 0)
+  }
+  assert.notEqual(render('http://keylo/path', 'true').status, 0)
+  assert.equal(render('', 'true').stdout, 'return 404;\n')
 })

@@ -60,7 +60,12 @@ if [ "$status" != healthy ]; then echo '等待健康检查超时' >&2; exit 1; f
 
 使用 GHCR 摘要拉取时，将 `reference` 设为上节的 `"$image@$digest"`。如需由 Console 镜像转发 API，可在启动命令中加入 `--network keylo -e KEYLO_API_ORIGIN=http://keylo:2345`。此示例要求已有 `keylo` 网络，且 Keylo 容器可通过 `keylo:2345` 访问。
 `KEYLO_API_ORIGIN` 仅接受可信内网 HTTP 来源，格式为 `http://主机名[:端口]`，不得包含凭据、路径、查询或片段。外层代理终止 HTTPS，并覆盖客户端传入的转发头。未设置该变量时，镜像中的 API 路径返回 404。此时外层代理须按下表直接将 Keylo 接口转发至后端。
-内网连接超时为 5 秒，仅限制建立连接。上游地址或域名解析结果变化后，重启 Console 容器以重新解析。修改 `KEYLO_API_ORIGIN` 时须用新值重新创建容器。
+内网连接超时为 5 秒，仅限制建立连接。默认在 Console 启动时解析上游地址。域名解析结果变化后，重启 Console 以重新解析。修改 `KEYLO_API_ORIGIN` 时须用新值重新创建容器。
+
+使用 Docker 自定义网络时，可设置 `KEYLO_DOCKER_DNS=true`。Console 使用 Docker 内嵌 DNS
+重新解析上游主机名，缓存有效期为 5 秒。Keylo 容器重建并更换地址后，后续请求会使用新地址。
+两个容器须连接到同一 Docker 网络。未使用 Docker 内嵌 DNS 的环境应保持该变量未设置。
+该变量只接受 `true` 或 `false`，不接受自定义 DNS 地址。代理保留原始请求路径、查询和转发头。
 
 部署前保留当前镜像摘要及配对信息。核对 Keylo 版本、HTTPS 来源和代理配置后，检查健康状态、登录、组织切换和 API 请求。回退时用先前验证的镜像摘要和配对 Keylo 版本重新启动容器，恢复对应代理配置。后端全新安装和独立恢复须按 [Keylo 部署手册](https://github.com/bruceblink/Keylo/blob/main/docs/operations/DEPLOYMENT.md) 执行。禁止将新后端连接旧库，或让旧后端连接新库。
 
