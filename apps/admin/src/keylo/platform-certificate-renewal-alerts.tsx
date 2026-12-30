@@ -1,0 +1,180 @@
+import { formatDateTime } from '@/lib/format-date'
+import { m } from '@/paraglide/messages.js'
+
+import {
+  ListBody,
+  ListCell,
+  ListHead,
+  ListHeader,
+  ListPanelFooter,
+  ListRow,
+  ListStatus,
+  ListTable,
+} from './list-panel'
+import { Pagination } from './org-ui'
+import {
+  renewalAlertSeveritySchema,
+  type PlatformCertificateRenewalAlert,
+  type RenewalAlertSeverity,
+  type RenewalTaskStatus,
+} from './platform-certificate-renewal-alert-contracts'
+
+const severityLabels: Record<RenewalAlertSeverity, () => string> = {
+  expired: m.keylo_renewal_alert_expired,
+  expiring: m.keylo_renewal_alert_expiring,
+}
+const taskLabels: Record<RenewalTaskStatus, () => string> = {
+  queued: m.keylo_transfer_queued,
+  running: m.keylo_transfer_running,
+  succeeded: m.keylo_dashboard_dictionary_job_succeeded,
+  failed: m.keylo_dashboard_dictionary_job_failed,
+  cancelled: m.keylo_dashboard_dictionary_job_cancelled,
+}
+
+export function CertificateViewSwitch({
+  alerts,
+  onChange,
+}: {
+  alerts: boolean
+  onChange: (alerts: boolean) => void
+}) {
+  return (
+    <fieldset className="border-border flex flex-wrap gap-3 border-b px-4 py-3">
+      <legend className="sr-only">{m.keylo_certificates_page()}</legend>
+      {[false, true].map((value) => (
+        <label key={String(value)} className="flex cursor-pointer items-center gap-2 text-sm">
+          <input
+            type="radio"
+            name="platform-certificate-view"
+            checked={alerts === value}
+            onChange={() => onChange(value)}
+          />
+          {value ? m.keylo_renewal_alert_title() : m.keylo_renewal_alert_certificates()}
+        </label>
+      ))}
+    </fieldset>
+  )
+}
+
+export function RenewalAlertFilters({
+  days,
+  severity,
+  onDaysChange,
+  onSeverityChange,
+}: {
+  days: number
+  severity?: RenewalAlertSeverity
+  onDaysChange: (days: number) => void
+  onSeverityChange: (severity: RenewalAlertSeverity | undefined) => void
+}) {
+  return (
+    <div className="border-border flex flex-wrap items-center gap-3 border-b px-4 py-3 text-sm">
+      <label htmlFor="renewal-alert-days">{m.keylo_renewal_alert_window()}</label>
+      <select
+        id="renewal-alert-days"
+        className="border-input bg-background h-8 rounded-md border px-3"
+        value={days}
+        onChange={(event) => onDaysChange(Number(event.target.value))}
+      >
+        {[7, 30, 90].map((value) => (
+          <option key={value} value={value}>
+            {m.keylo_renewal_alert_days({ days: value })}
+          </option>
+        ))}
+      </select>
+      <label htmlFor="renewal-alert-severity">{m.keylo_renewal_alert_severity()}</label>
+      <select
+        id="renewal-alert-severity"
+        className="border-input bg-background h-8 rounded-md border px-3"
+        value={severity ?? ''}
+        onChange={(event) =>
+          onSeverityChange(
+            renewalAlertSeveritySchema.optional().parse(event.target.value || undefined),
+          )
+        }
+      >
+        <option value="">{m.keylo_platform_accounts_all()}</option>
+        {renewalAlertSeveritySchema.options.map((value) => (
+          <option key={value} value={value}>
+            {severityLabels[value]()}
+          </option>
+        ))}
+      </select>
+      <p className="text-muted-foreground w-full">{m.keylo_renewal_alert_window_hint()}</p>
+    </div>
+  )
+}
+
+function RenewalAlertTable({ items }: { items: PlatformCertificateRenewalAlert[] }) {
+  return (
+    <ListTable label={m.keylo_renewal_alert_title()}>
+      <ListHeader>
+        <ListRow>
+          <ListHead>{m.keylo_renewal_alert_id()}</ListHead>
+          <ListHead>{m.keylo_certificates_subject()}</ListHead>
+          <ListHead>{m.keylo_certificates_domain()}</ListHead>
+          <ListHead>{m.keylo_renewal_alert_expiry()}</ListHead>
+          <ListHead>{m.keylo_renewal_alert_severity()}</ListHead>
+          <ListHead>{m.keylo_renewal_alert_renewal()}</ListHead>
+          <ListHead>{m.keylo_renewal_alert_recovery()}</ListHead>
+        </ListRow>
+      </ListHeader>
+      <ListBody>
+        {items.map((item) => (
+          <ListRow key={item.certificate_id}>
+            <ListCell className="wrap-anywhere whitespace-normal tabular-nums">
+              {item.certificate_id}
+            </ListCell>
+            <ListCell className="wrap-anywhere whitespace-normal">{item.subject}</ListCell>
+            <ListCell className="wrap-anywhere whitespace-normal">{item.trust_domain}</ListCell>
+            <ListCell className="tabular-nums">
+              <time dateTime={item.not_after}>{formatDateTime(item.not_after, 'UTC')}</time>
+            </ListCell>
+            <ListCell>
+              <ListStatus tone={item.severity === 'expired' ? 'destructive' : 'warning'}>
+                {severityLabels[item.severity]()}
+              </ListStatus>
+            </ListCell>
+            <ListCell>
+              {item.renewal_status
+                ? taskLabels[item.renewal_status]()
+                : m.keylo_renewal_alert_no_task()}
+            </ListCell>
+            <ListCell>
+              {item.recovery_status
+                ? taskLabels[item.recovery_status]()
+                : m.keylo_renewal_alert_no_task()}
+            </ListCell>
+          </ListRow>
+        ))}
+      </ListBody>
+    </ListTable>
+  )
+}
+
+export function RenewalAlertResults({
+  items,
+  pagination,
+  refreshing,
+  onPage,
+}: {
+  items: PlatformCertificateRenewalAlert[]
+  pagination: Parameters<typeof Pagination>[0]['pagination']
+  refreshing: boolean
+  onPage: (page: number) => void
+}) {
+  return (
+    <>
+      {items.length ? (
+        <RenewalAlertTable items={items} />
+      ) : (
+        <p className="text-muted-foreground py-16 text-center text-sm">
+          {m.keylo_renewal_alert_empty()}
+        </p>
+      )}
+      <ListPanelFooter>
+        <Pagination pagination={pagination} onPageChange={onPage} disabled={refreshing} />
+      </ListPanelFooter>
+    </>
+  )
+}

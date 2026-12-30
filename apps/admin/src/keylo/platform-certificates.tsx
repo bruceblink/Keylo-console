@@ -1,13 +1,10 @@
 import { Button } from '@/components/ui/button'
 import { formatDateTime } from '@/lib/format-date'
 import { m } from '@/paraglide/messages.js'
-import { useQuery } from '@tanstack/react-query'
 import { Eye, RefreshCw } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 
-import { readBusinessScope } from './business-read'
 import { BusinessWriteNotice, useBusinessWrite } from './business-write'
-import { keyloClient } from './client'
 import { ErrorNotice, useRetrySeconds } from './feedback'
 import {
   ListBody,
@@ -28,11 +25,16 @@ import {
   type PlatformCertificate,
 } from './platform-certificate-contracts'
 import { certificateStatusLabels } from './platform-certificate-labels'
+import { usePlatformCertificateLists } from './platform-certificate-list-state'
+import {
+  CertificateViewSwitch,
+  RenewalAlertFilters,
+  RenewalAlertResults,
+} from './platform-certificate-renewal-alerts'
 import { PlatformCertificateDrawer } from './platform-certificate-revocation'
 import { useKeylo } from './store'
 import { usePageTitle } from './title'
 
-const path = '/platform/certificates'
 function CertificateTable({
   items,
   onDetail,
@@ -118,6 +120,70 @@ function CertificateFilters({
   )
 }
 
+function CertificateResults({
+  items,
+  pagination,
+  refreshing,
+  onPage,
+  onDetail,
+}: {
+  items: PlatformCertificate[]
+  pagination: Parameters<typeof Pagination>[0]['pagination']
+  refreshing: boolean
+  onPage: (page: number) => void
+  onDetail?: (id: string, trigger: HTMLButtonElement) => void
+}) {
+  return (
+    <>
+      {items.length ? (
+        <CertificateTable items={items} onDetail={onDetail} />
+      ) : (
+        <p className="text-muted-foreground py-16 text-center text-sm">
+          {m.keylo_certificates_empty()}
+        </p>
+      )}
+      <ListPanelFooter>
+        <Pagination pagination={pagination} onPageChange={onPage} disabled={refreshing} />
+      </ListPanelFooter>
+    </>
+  )
+}
+
+function QueryContent({
+  pending,
+  error,
+  seconds,
+  refreshing,
+  onRetry,
+  children,
+}: {
+  pending: boolean
+  error: unknown
+  seconds: number
+  refreshing: boolean
+  onRetry: () => void
+  children: ReactNode
+}) {
+  if (pending) {
+    return (
+      <p role="status" className="p-4 text-center text-sm">
+        {m.keylo_loading()}
+      </p>
+    )
+  }
+  if (error) {
+    return (
+      <div className="grid justify-items-start gap-3 p-4">
+        <ErrorNotice error={error} seconds={seconds} />
+        <Button variant="outline" disabled={refreshing} onClick={onRetry}>
+          {m.keylo_retry()}
+        </Button>
+      </div>
+    )
+  }
+  return children
+}
+
 function PlatformCertificatesContent() {
   const writer = useBusinessWrite({ type: 'platform' }, 'certificate-revocation')
   const session = useKeylo((state) => state.session)
@@ -127,20 +193,23 @@ function PlatformCertificatesContent() {
   const [detailId, setDetailId] = useState<string>()
   const [operationTarget, setOperationTarget] = useState<string>()
   const trigger = useRef<HTMLButtonElement | null>(null)
-  const version = useKeylo((state) => state.scopeVersion)
-  const [page, setPage] = useState(1)
-  const [status, setStatus] = useState<CertificateStatus>()
-  const params = { page, page_size: 20, status }
-  const query = useQuery({
-    queryKey: ['keylo', 'platform', 'certificates', version, params],
-    queryFn: ({ signal }) =>
-      readBusinessScope(() => keyloClient.listPlatformCertificates(params, signal), version, path),
-    retry: false,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-  })
-  const seconds = useRetrySeconds(query.error, query.errorUpdatedAt)
-  const refreshing = query.isFetching || Boolean(seconds)
+  const {
+    alerts,
+    setAlerts,
+    query,
+    alertQuery,
+    status,
+    changeStatus,
+    setPage,
+    days,
+    changeDays,
+    severity,
+    changeSeverity,
+    setAlertPage,
+  } = usePlatformCertificateLists()
+  const activeQuery = alerts ? alertQuery : query
+  const seconds = useRetrySeconds(activeQuery.error, activeQuery.errorUpdatedAt)
+  const refreshing = activeQuery.isFetching || Boolean(seconds)
 
   function closeDetail() {
     if (writer.feedback.busy) {
@@ -163,62 +232,63 @@ function PlatformCertificatesContent() {
         <ListPanelToolbar>
           <PageHeader
             compact
-            title={m.keylo_certificates_page()}
-            description={m.keylo_certificates_description()}
+            title={alerts ? m.keylo_renewal_alert_title() : m.keylo_certificates_page()}
+            description={
+              alerts ? m.keylo_renewal_alert_description() : m.keylo_certificates_description()
+            }
             actions={
-              <Button variant="outline" disabled={refreshing} onClick={() => void query.refetch()}>
+              <Button
+                variant="outline"
+                disabled={refreshing}
+                onClick={() => void activeQuery.refetch()}
+              >
                 <RefreshCw aria-hidden="true" />
                 {m.keylo_data_refresh()}
               </Button>
             }
           />
         </ListPanelToolbar>
-        <CertificateFilters
-          status={status}
-          onChange={(value) => {
-            setStatus(value)
-            setPage(1)
-          }}
-        />
-        {query.isPending ? (
-          <p role="status" className="p-4 text-center text-sm">
-            {m.keylo_loading()}
-          </p>
-        ) : query.isError ? (
-          <div className="grid justify-items-start gap-3 p-4">
-            <ErrorNotice error={query.error} seconds={seconds} />
-            <Button variant="outline" disabled={refreshing} onClick={() => void query.refetch()}>
-              {m.keylo_retry()}
-            </Button>
-          </div>
+        <CertificateViewSwitch alerts={alerts} onChange={setAlerts} />
+        {alerts ? (
+          <RenewalAlertFilters
+            days={days}
+            severity={severity}
+            onDaysChange={changeDays}
+            onSeverityChange={changeSeverity}
+          />
         ) : (
-          <>
-            {query.data.items.length > 0 ? (
-              <CertificateTable
-                items={query.data.items}
-                onDetail={
-                  writable
-                    ? (id, button) => {
-                        trigger.current = button
-                        setDetailId(id)
-                      }
-                    : undefined
-                }
-              />
-            ) : (
-              <p className="text-muted-foreground py-16 text-center text-sm">
-                {m.keylo_certificates_empty()}
-              </p>
-            )}
-            <ListPanelFooter>
-              <Pagination
-                pagination={query.data.pagination}
-                onPageChange={setPage}
-                disabled={refreshing}
-              />
-            </ListPanelFooter>
-          </>
+          <CertificateFilters status={status} onChange={changeStatus} />
         )}
+        <QueryContent
+          pending={activeQuery.isPending}
+          error={activeQuery.isError ? activeQuery.error : undefined}
+          seconds={seconds}
+          refreshing={refreshing}
+          onRetry={() => void activeQuery.refetch()}
+        >
+          {alerts && alertQuery.data && (
+            <RenewalAlertResults
+              {...alertQuery.data}
+              refreshing={refreshing}
+              onPage={setAlertPage}
+            />
+          )}
+          {!alerts && query.data && (
+            <CertificateResults
+              {...query.data}
+              refreshing={refreshing}
+              onPage={setPage}
+              onDetail={
+                writable
+                  ? (id, button) => {
+                      trigger.current = button
+                      setDetailId(id)
+                    }
+                  : undefined
+              }
+            />
+          )}
+        </QueryContent>
       </ListPanel>
       <PlatformCertificateDrawer
         id={detailId}
@@ -234,8 +304,14 @@ function PlatformCertificatesContent() {
 
 export function PlatformCertificatesPage() {
   usePageTitle(m.keylo_certificates_page())
-  const { scopeVersion, transitioning, logoutUncertain, organizationUncertain } = useKeylo()
-  if (transitioning || logoutUncertain || organizationUncertain) {
+  const { scopeVersion, session, transitioning, logoutUncertain, organizationUncertain } =
+    useKeylo()
+  if (
+    transitioning ||
+    logoutUncertain ||
+    organizationUncertain ||
+    !session?.platform_permissions.includes('platform.private_ca.certificates.read')
+  ) {
     return null
   }
   return <PlatformCertificatesContent key={scopeVersion} />

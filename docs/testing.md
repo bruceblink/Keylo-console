@@ -195,6 +195,32 @@ KEYLO_E2E_REAL=1 pnpm --filter @likanug-console/admin exec playwright \
   test -c playwright.keylo.config.ts --project=real --grep 'real platform certificate metadata and permissions'
 ```
 
+### 平台证书续期告警真实验收
+
+使用独立的 PostgreSQL 测试库、Keylo 和本机 Console 同源代理。库名须匹配
+`^keylo_console_renewal_alerts_browser_[a-z0-9_]+$`。先用 `renewal-alert-admin-...` 合成账号
+完成 SaaS 安装。用户名须匹配 `renewal-alert-admin-[a-z0-9_-]+`。平台账号须持有
+`platform.private_ca.certificates.read`。在 Keylo 仓库运行以下命令。`TEST_DATABASE` 是隔离库名，
+`KEYLO_E2E_PLATFORM_USERNAME` 是本次安装的合成平台用户名。使用已配置的本机 PostgreSQL 连接。
+
+```bash
+psql -v ON_ERROR_STOP=1 -v source_admin="$KEYLO_E2E_PLATFORM_USERNAME" \
+  --dbname "$TEST_DATABASE" -f tests/fixtures/keylo-console-renewal-alerts/seed.sql
+```
+
+`source_admin` 选项须放在 `-f` 之前。脚本创建仅有组织角色的 `renewal-alerts-org-admin`，
+该账号复用本次隔离安装的合成密码。脚本失败时先检查库名和合成管理员记录，再重试。
+
+设置 `KEYLO_E2E_BASE_URL` 为本机代理地址。仅在测试进程中安全提供
+`KEYLO_E2E_PLATFORM_USERNAME`、`KEYLO_E2E_PLATFORM_PASSWORD`、`KEYLO_E2E_USERNAME` 和
+`KEYLO_E2E_PASSWORD`。后两个变量使用种子创建的组织管理员账号。用例核对 25 条告警、任务状态、
+第二页、7 天窗口、已过期筛选和 320px 布局，并检查组织管理员收到 403。测试只读取告警。
+
+```bash
+KEYLO_E2E_REAL=1 KEYLO_E2E_RENEWAL_ALERTS=1 pnpm --filter @likanug-console/admin exec playwright \
+  test -c playwright.keylo.config.ts --project=real --grep 'real platform certificate renewal alerts'
+```
+
 ### 平台信任域停用真实验收
 
 使用隔离空库和同源 Console。合成平台账号须持有信任域读写和平台审计权限，并完成本人 TOTP 注册。

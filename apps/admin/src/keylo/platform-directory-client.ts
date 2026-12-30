@@ -36,6 +36,11 @@ import {
   type PlatformCertificateProfileStatusUpdate,
 } from './platform-certificate-profile-contracts'
 import {
+  platformCertificateRenewalAlertPageSchema,
+  platformCertificateRenewalAlertParamsSchema,
+  type PlatformCertificateRenewalAlertParams,
+} from './platform-certificate-renewal-alert-contracts'
+import {
   platformIdentitySourceIdSchema,
   platformIdentitySourcePageSchema,
   platformIdentitySourceSchema,
@@ -201,6 +206,29 @@ export abstract class PlatformDirectoryClient extends InboxClient {
     const { data } = await this.request(
       '/platform/certificates' + directoryQuery(selected),
       platformCertificatePageSchema,
+      'GET',
+      undefined,
+      45000,
+      [200],
+      { signal },
+    )
+    return data
+  }
+
+  async listPlatformCertificateRenewalAlerts(
+    params: PlatformCertificateRenewalAlertParams,
+    signal?: AbortSignal,
+  ) {
+    const selected = inputValue(platformCertificateRenewalAlertParamsSchema, params)
+    const query = new URLSearchParams()
+    for (const key of ['page', 'page_size', 'within_days', 'severity'] as const) {
+      if (selected[key] !== undefined) {
+        query.set(key, String(selected[key]))
+      }
+    }
+    const { data } = await this.request(
+      '/platform/certificate-renewal-alerts' + (query.size ? `?${query}` : ''),
+      platformCertificateRenewalAlertPageSchema,
       'GET',
       undefined,
       45000,

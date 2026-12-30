@@ -3347,5 +3347,20 @@
   "keylo_public_identifier": "邮箱或用户名",
   "keylo_public_update_password": "更新密码",
   "keylo_public_send_reset": "发送恢复邮件",
-  "keylo_public_oidc_invalid": "授权请求已丢失或无效。请返回原应用重新发起授权。"
+  "keylo_public_oidc_invalid": "授权请求已丢失或无效。请返回原应用重新发起授权。",
+  "keylo_renewal_alert_certificates": "证书",
+  "keylo_renewal_alert_title": "续期告警",
+  "keylo_renewal_alert_description": "查看证书到期告警及最近的续期和恢复任务状态。此页面仅供查看。",
+  "keylo_renewal_alert_window": "到期窗口",
+  "keylo_renewal_alert_days": "{days} 天",
+  "keylo_renewal_alert_window_hint": "窗口仅限制即将到期的证书。已过期的证书始终包含在告警中。",
+  "keylo_renewal_alert_severity": "告警级别",
+  "keylo_renewal_alert_expired": "已过期",
+  "keylo_renewal_alert_expiring": "即将到期",
+  "keylo_renewal_alert_id": "证书标识",
+  "keylo_renewal_alert_expiry": "到期时间（UTC）",
+  "keylo_renewal_alert_renewal": "最近续期任务",
+  "keylo_renewal_alert_recovery": "最近恢复任务",
+  "keylo_renewal_alert_empty": "没有符合条件的续期告警。",
+  "keylo_renewal_alert_no_task": "无任务"
 }

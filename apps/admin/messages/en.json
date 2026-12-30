@@ -3347,5 +3347,20 @@
   "keylo_public_identifier": "Email or username",
   "keylo_public_update_password": "Update password",
   "keylo_public_send_reset": "Send recovery email",
-  "keylo_public_oidc_invalid": "The authorization request is missing or invalid. Start again from the original application."
+  "keylo_public_oidc_invalid": "The authorization request is missing or invalid. Start again from the original application.",
+  "keylo_renewal_alert_certificates": "Certificates",
+  "keylo_renewal_alert_title": "Renewal alerts",
+  "keylo_renewal_alert_description": "View certificate expiry alerts and the latest renewal and recovery task statuses. This view is read-only.",
+  "keylo_renewal_alert_window": "Expiry window",
+  "keylo_renewal_alert_days": "{days} days",
+  "keylo_renewal_alert_window_hint": "The window limits expiring certificates only. Expired certificates remain in the alerts.",
+  "keylo_renewal_alert_severity": "Alert severity",
+  "keylo_renewal_alert_expired": "Expired",
+  "keylo_renewal_alert_expiring": "Expiring soon",
+  "keylo_renewal_alert_id": "Certificate ID",
+  "keylo_renewal_alert_expiry": "Expiry (UTC)",
+  "keylo_renewal_alert_renewal": "Latest renewal task",
+  "keylo_renewal_alert_recovery": "Latest recovery task",
+  "keylo_renewal_alert_empty": "No renewal alerts match the filters.",
+  "keylo_renewal_alert_no_task": "No task"
 }
