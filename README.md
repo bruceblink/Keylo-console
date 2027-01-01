@@ -6,9 +6,9 @@
 
 Keylo Console 是 [Keylo](https://github.com/bruceblink/Keylo) 的现代化 Web 管理平台。提供统一管理界面、多语言和主题支持，直接连接 Keylo 的业务服务。两个项目独立维护、按版本配对交付。
 
-已发布的 Console [v1.0.0](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.0) 配对 [Keylo v3.0.0](https://github.com/bruceblink/Keylo/releases/tag/v3.0.0)。当前 Console 1.0.1 候选配对 [Keylo 3.0.2 候选提交](https://github.com/bruceblink/Keylo/commit/c2bc43acaf8703ddc31741ae3b88b38fb5856b4e)。版本与接口摘要见[更新记录](CHANGELOG.md)。
+已发布的 Console [v1.0.1](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.1) 配对 [Keylo v3.0.2](https://github.com/bruceblink/Keylo/releases/tag/v3.0.2)。版本变更见[更新记录](CHANGELOG.md)。
 
-当前开发分支的 Keylo 配对提交与接口摘要见[版本基线](docs/versions.md)。
+当前开发分支使用尚未发布的 Keylo 接口规格。配对提交和摘要见[版本基线](docs/versions.md)。
 
 ## 功能特性
 
@@ -18,6 +18,10 @@ Keylo Console 是 [Keylo](https://github.com/bruceblink/Keylo) 的现代化 Web 
 - 组织公告归档审批、审计筛选和站内收件统计。
 - 按当前组织及用户权限呈现界面和操作。
 - 首次安装向导检查部署模式和公开地址，创建平台管理员，并支持绑定验证器。
+
+完整权限下，侧栏提供 15 个入口。工作台包含管理概览和消息中心。组织与权限包含组织应用、组织部门、组织成员和角色与权限。系统管理包含字典、文件、参数和公告。安全治理包含审批和审计日志。平台管理包含全局账号、证书与身份、平台身份源。部分入口提供按组织或平台范围划分的工作区页面。实际显示范围由部署模式和当前权限决定。
+
+在角色与权限列表中，使用每行的“权限管理”查看权限，或用“编辑权限”修改可管理的组织角色。平台管理覆盖全局账号、身份源、证书及工作负载身份。证书与身份工作区还包含信任域和证书签发策略。敏感写操作按 Keylo 要求使用本人验证器完成二次验证。
 
 具体开发范围见 [Keylo 开发计划](https://github.com/bruceblink/Keylo/blob/main/docs/plans/01-keylo-development-plan.md)。Console 只包含浏览器前端，通过配对 OpenAPI 和同源代理直接访问 Keylo。
 
@@ -31,8 +35,8 @@ Keylo Console 是 [Keylo](https://github.com/bruceblink/Keylo) 的现代化 Web 
 
 配对的 Keylo 3.0 必须重新安装。不支持旧版 Keylo 的原地升级或数据库迁移；保留原版本备份仅用于独立恢复。
 
-从 [Console v1.0.0 发布页](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.0) 下载对应架构的 Docker 镜像和校验清单。核对摘要后使用 `docker load -i` 导入。
-有 GHCR 访问权限时也可拉取 `ghcr.io/bruceblink/keylo-console:1.0.0`。生产部署使用镜像摘要。网络、同源代理和回退步骤见[部署指南](docs/deployment.md)。
+从 [Console v1.0.1 发布页](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.1) 下载对应架构的 Docker 镜像和校验清单。核对摘要后使用 `docker load -i` 导入。
+有 GHCR 访问权限时也可拉取 `ghcr.io/bruceblink/keylo-console:1.0.1`。生产部署使用镜像摘要。已发布镜像只配对 Keylo v3.0.2。主线新接口须使用[版本基线](docs/versions.md)中的开发配对。网络、同源代理和回退步骤见[部署指南](docs/deployment.md)。
 
 当前开发版本的安装向导使用 Keylo 入口提供的实际部署模式。多组织平台需要填写初始组织，其他模式无需组织。公开地址已由服务配置时，页面只读展示该地址。安装完成后使用平台管理员账号登录。
 
@@ -45,11 +49,11 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-访问 `http://localhost:5173`。使用 `pnpm build` 构建静态资源至 `apps/admin/dist`。镜像通过同一 HTTPS 来源提供 Console 和 Keylo API。
+访问 `http://localhost:5173`。使用 `pnpm build` 构建静态资源至 `apps/admin/dist`。部署时配置同一 HTTPS 来源，供浏览器访问 Console 和 Keylo API。
 
 ## 文档
 
-[Keylo 开发计划](https://github.com/bruceblink/Keylo/blob/main/docs/plans/01-keylo-development-plan.md) · [品牌规范](docs/brand-spec.md) · [本机开发](docs/local-development.md) · [测试指南](docs/testing.md) · [配对 Keylo OpenAPI](https://github.com/bruceblink/Keylo/blob/8c338514b3dcc9610b880a0771b739005a4e694e/docs/design/keylo.openapi.json)
+[Keylo 开发计划](https://github.com/bruceblink/Keylo/blob/main/docs/plans/01-keylo-development-plan.md) · [品牌规范](docs/brand-spec.md) · [本机开发](docs/local-development.md) · [测试指南](docs/testing.md) · [配对 Keylo OpenAPI](https://github.com/bruceblink/Keylo/blob/6ba29e254a46d482ea45a97767e1d0440755a6d7/docs/design/keylo.openapi.json)
 
 ## 开源协议
 

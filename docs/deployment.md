@@ -6,11 +6,12 @@
 禁止复用旧版本数据库或旧数据卷作为新部署数据。旧版备份仅用于独立恢复原版本。
 版本是否已发布以及离线文件是否可用，以实际 GitHub Release 为准。
 
-已发布的 Console [v1.0.0](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.0) 配对 Keylo v3.0.0。Console 1.0.1 候选配对 [Keylo 3.0.2 候选](https://github.com/bruceblink/Keylo/commit/c2bc43acaf8703ddc31741ae3b88b38fb5856b4e)。部署正式版本时，先从对应 GitHub Release 下载镜像和校验清单。镜像支持 linux/amd64 和 linux/arm64。
+已发布的 Console [v1.0.1](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.1) 配对 [Keylo v3.0.2](https://github.com/bruceblink/Keylo/releases/tag/v3.0.2)。部署时从对应 GitHub Release 下载镜像和校验清单。镜像支持 linux/amd64 和 linux/arm64。未发布主线的接口配对见[版本基线](versions.md)。
+以下命令只用于已发布版本。需要主线接口时，使用版本基线中固定的 Keylo 提交和当前 Console 构建。不要将发布镜像与主线 Keylo 混装。
 
 ```bash
 set -euo pipefail
-version=v1.0.0
+version=v1.0.1
 mkdir "keylo-console-$version"
 gh release download "$version" --repo bruceblink/Keylo-console \
   --pattern "keylo-console-${version#v}-linux-*.docker.tar.gz" \
@@ -20,7 +21,7 @@ cd "keylo-console-$version"
 shasum -a 256 -c SHA256SUMS
 arch=$(docker version --format '{{.Server.Arch}}')
 case "$arch" in amd64|arm64) ;; *) echo '不支持的 Docker 架构' >&2; exit 1 ;; esac
-if docker image inspect ghcr.io/bruceblink/keylo-console:1.0.0 >/dev/null 2>&1; then
+if docker image inspect "ghcr.io/bruceblink/keylo-console:${version#v}" >/dev/null 2>&1; then
   echo '本地已有同名标签。请先核对并保留现有镜像，再导入。' >&2
   exit 1
 fi
@@ -28,6 +29,8 @@ docker load -i "keylo-console-${version#v}-linux-${arch}.docker.tar.gz"
 ```
 
 Linux 也可用 `sha256sum -c SHA256SUMS`。校验失败时停止部署，重新从指定版本下载并核对。核对发布仓库、版本和 `image-metadata.json` 中的架构、源码提交及 Keylo 配对信息。
+
+新构建的元数据使用 `schema_version=2`。主线开发配对的 `keylo.source_ref` 为 `main`，`keylo.release` 为 `null`。此类镜像须按 `keylo.openapi_source_commit` 核对固定提交，并校验 `keylo.openapi_sha256`、`keylo.openapi_version` 和 `keylo.operation_count`。发布标签配对时，`source_ref` 与 `release` 必须是同一个具体 Keylo 标签。历史镜像保留原元数据格式。
 
 GHCR 访问受限时仍可使用 Release 离线镜像。有 GHCR 访问权限时也可拉取镜像。生产环境使用元数据中的索引摘要固定版本。以下命令需要 `jq`。
 
@@ -46,7 +49,7 @@ docker pull "$image@$digest"
 
 ```bash
 set -euo pipefail
-reference=$(docker image inspect ghcr.io/bruceblink/keylo-console:1.0.0 --format '{{.Id}}')
+reference=$(docker image inspect ghcr.io/bruceblink/keylo-console:1.0.1 --format '{{.Id}}')
 docker run -d --name keylo-console --restart unless-stopped \
   -p 127.0.0.1:8080:8080 "$reference"
 status=starting
@@ -81,6 +84,7 @@ if [ "$status" != healthy ]; then echo '等待健康检查超时' >&2; exit 1; f
 | `/v1/oidc/authorize`、`/v1/oidc/login`、`/v1/oidc/consent`                  | Keylo OIDC 协议接口      |
 | `/.well-known/openid-configuration`、`/.well-known/jwks.json`               | Keylo 发现和公钥接口     |
 | `/v1/oidc/token`、`/v1/oidc/userinfo`                                       | Keylo 令牌和用户信息接口 |
+| `/v1/upstream/oidc/{source_name}/login`、`/v1/upstream/oidc/callback`       | Keylo 外部身份登录与回调 |
 | `/v1/auth/password-reset/request`、`/v1/auth/password-reset/confirm`        | Keylo 密码恢复接口       |
 | `/v1/auth/email-verification/confirm`                                       | Keylo 邮箱验证接口       |
 | `/oidc/authorize`、`/account/password-reset`、`/account/email-verification` | Console 公共页面         |
@@ -89,11 +93,11 @@ if [ "$status" != healthy ]; then echo '等待健康检查超时' >&2; exit 1; f
 OIDC 发现、JWKS、令牌等标准接口也须按实际对外协议配置转发至 Keylo。
 产品安装使用 `/api/v1/bootstrap` 和 `/api/v1/installation`。
 
-以下片段用于已配置证书的外层 HTTPS Nginx 服务。将 `keylo:2345` 改为该代理可访问的 Keylo 地址。Console 配置 `KEYLO_API_ORIGIN` 时，可将全部请求代理至 Console。
+以下片段用于已配置证书的外层 HTTPS Nginx 服务。将 `keylo:2345` 改为该代理可访问的 Keylo 地址。外部身份登录路径须由外层代理直接转发至 Keylo。镜像内代理未提供这些路径。
 
 ```nginx
 client_max_body_size 2m;
-location ~ ^/(api/v1(?:/.*)?|\.well-known/(?:openid-configuration|jwks\.json)|v1/oidc/(?:authorize|login|consent|token|userinfo)|v1/auth/(?:password-reset/(?:request|confirm)|email-verification/confirm))$ {
+location ~ ^/(api/v1(?:/.*)?|\.well-known/(?:openid-configuration|jwks\.json)|v1/oidc/(?:authorize|login|consent|token|userinfo)|v1/upstream/oidc/(?:[A-Za-z0-9_.-]+/login|callback)|v1/auth/(?:password-reset/(?:request|confirm)|email-verification/confirm))$ {
     proxy_pass http://keylo:2345;
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-Proto https;
@@ -108,6 +112,7 @@ location / {
 ```
 
 此片段仅转发列出的产品和 OIDC 协议路径。外层代理须覆盖客户端传入的转发头，并限制 Console 内网端口的访问。将 Keylo 公布的 issuer 配置为外部 HTTPS 来源。应用使用该来源执行发现和令牌兑换。
+启用外部 OIDC 登录时，在上游身份服务注册独立客户端，将其回调精确设置为 Keylo 公共地址加 `/v1/upstream/oidc/callback`。在 Keylo 平台身份源中填写对应的发行者、客户端 ID 和独立客户端密钥，并配置受保护的 `PROVIDER_CREDENTIAL_KEYRING_FILE`。确认回调可达且与上游注册值一致后，再启用身份源。不要在日志或代码中保存密钥。
 公共页面禁止缓存和嵌入。完整 CSP 还需按实际构建限制脚本、样式和连接来源。
 原生同意表单由 Keylo 验证请求后重定向至已注册回调。启用 `form-action` 时，应验证浏览器允许这些回调。
 代理访问日志不得记录授权查询、凭据、Cookie 或请求体。仅信任受控代理传入的转发头。

@@ -15,11 +15,14 @@ pnpm test:dev-config
 pnpm build
 ```
 
-`pnpm check:static` 运行类型检查、lint 和格式检查。`pnpm test` 运行管理端与共享契约的 Node 单测。
+`pnpm check:static` 运行类型检查、lint 和格式检查。`pnpm test` 运行管理端与共享前端类型的 Node 单测。
 `pnpm knip` 先生成翻译模块，再检查未使用的依赖和导出。命令参数会传给 Knip。
 
 真实 Spring OIDC 浏览器测试需要 JDK 21 或更高版本。将 `java` 加入 PATH，
-并通过 `KEYLO_E2E_SPRING_JAR` 指定 Spring 可执行包。常规测试不需要 JDK。
+并通过 `KEYLO_E2E_SPRING_JAR` 指定 Spring 可执行包。测试需要本机 Keylo、
+Console 同源代理和独立合成账号。客户端回调须与测试客户端的
+`http://127.0.0.1:58304/login/oauth2/code/keylo` 完全一致。
+机密客户端使用单独生成的密钥。公共客户端不使用密钥。常规测试不需要 JDK。
 本地暂存内容扫描需要 PATH 中的 Gitleaks。CI 使用 8.30.1，运行 `pnpm check:secrets`
 可检查暂存内容。本地未安装时，该命令会提示并跳过扫描。
 
@@ -42,7 +45,15 @@ pnpm test:e2e
 不需要打开可见浏览器窗口；真实服务测试仍需独立的 Keylo 环境和合成测试数据。
 无头测试不代替需要人工审阅的视觉验收。
 
-Playwright contract 项目从 `KEYLO_OPENAPI_FILE` 指定的文件读取配对规格。未设置时，测试可使用相邻的 Keylo checkout；CI 固定下载配对 commit 的 OpenAPI，并核对 SHA-256。
+Playwright contract 项目从 `KEYLO_OPENAPI_FILE` 指定的文件读取配对规格。未设置时，测试可使用相邻的 Keylo 工作目录。CI 根据[配对清单](../.github/keylo-openapi-pair.json)中的固定提交下载 OpenAPI，并核对摘要、版本和唯一操作数。
+
+在仓库根目录校验相邻 Keylo 工作目录中的文件。
+
+```bash
+python3 -B scripts/ci/release_image.py verify-openapi --spec ../Keylo/docs/design/keylo.openapi.json
+```
+
+校验同时检查操作标识的唯一性及已实现操作列表。工作目录的文件须与配对清单一致。校验失败时核对 Keylo 提交和文件变更，再运行接口测试。
 
 ## CI 检查范围
 
@@ -88,16 +99,16 @@ GHCR 镜像标签和签名。Actions 产物并不是 GitHub Release 附件。发
 本次发布授权后完成单独交付，不能仅凭工作流成功即认定发行完成。
 
 1. 核对正式标签、对应 push CI 的准确提交、成功的镜像发布运行及镜像签名。
-   从该运行下载 `keylo-console-1.0.0-images` 产物至新目录。
+   从该运行下载 `keylo-console-<version>-images` 产物至新目录。以下以已发布的 1.0.1 为例。
 2. 核对产物只包含以下四个文件，并逐一核对 `SHA256SUMS` 中三个被校验文件。
-   - `keylo-console-1.0.0-linux-amd64.docker.tar.gz`
-   - `keylo-console-1.0.0-linux-arm64.docker.tar.gz`
+   - `keylo-console-1.0.1-linux-amd64.docker.tar.gz`
+   - `keylo-console-1.0.1-linux-arm64.docker.tar.gz`
    - `image-metadata.json`
    - `SHA256SUMS`
 3. 由有权发布的维护者将经过校验的原始四个文件附加到对应 GitHub Release。
    不覆盖既有标签或同名资产。若已有不同内容的资产，停止并核查发布记录。
 4. 从新的空目录按[部署指南](deployment.md#下载与校验)实际下载四个 Release 文件。
-   核对实际标签、版本、提交、平台镜像摘要以及 Keylo 配对版本和 OpenAPI SHA-256。
+   核对实际标签、版本、提交、平台镜像摘要和 Keylo 配对信息。新格式还须核对来源、固定提交、OpenAPI 版本、操作数和 SHA-256。
    比较下载的校验清单与 Actions 原文件，并执行完整 SHA-256 校验。
 5. 在没有 GHCR 登录凭据的隔离 Docker 环境按架构导入下载的镜像。核对本地镜像
    架构、版本与源码提交，检查健康状态、深链、许可文件和同源代理。
@@ -109,6 +120,27 @@ GHCR 镜像标签和签名。Actions 产物并不是 GitHub Release 附件。发
 ## 联调边界
 
 这些命令不代表真实 Keylo 服务联调。真实服务集成测试可以另行安排。本地前端验收无需 PostgreSQL、容器或服务凭据。
+
+### 合成验收流程索引
+
+真实服务测试只在隔离的本机 Keylo、Console 同源代理和合成数据库中运行。
+按各用例要求准备账号、组织、权限和验证器。只向测试进程提供凭据。
+每次需要空库的用例使用新的空库。部分用例会停用资源或撤销权限，执行前核对范围。
+以下源文件位于 `apps/admin/keylo-e2e/`。运行时使用 `KEYLO_E2E_REAL=1`，
+并用 `--grep` 精确选择用例。需要额外开关的用例见下方各节。
+
+| 流程                           | 测试源文件                                                                 |
+| :----------------------------- | :------------------------------------------------------------------------- |
+| 首次安装、验证器登录           | `real-installation-mfa.ts`                                                 |
+| 组织应用创建、停用和 OIDC 登录 | `real-application-lifecycle.ts`、`real-application-oidc.ts`                |
+| 组织成员、角色授权和撤权       | `real-org-cases.ts`、`real-owned-roles.ts`、`real-role-editing.ts`         |
+| 全新安装后的角色权限行内编辑   | `real-installation-role-permissions.ts`                                    |
+| 平台账号和身份源管理           | `real-platform-accounts.ts`、`real-platform-identity-source-management.ts` |
+| 信任域、签发策略和工作负载身份 | `real-platform-creation.ts`、`real-platform-workload-creation.ts`          |
+| 登录后 OIDC 同意与双因素验证   | `oidc-mfa.e2e.ts`                                                          |
+
+真实外部身份登录另需上游身份服务的独立客户端凭据和精确回调。
+平台身份源的合成创建用例不访问外部发行者，不能证明真实外部登录成功。
 
 ### P0 字典任务、审计和公告归档审批真实验收
 

@@ -1,7 +1,12 @@
 # 前端工具与依赖版本
 
-已发布的 Console `1.0.0` 配对 Keylo `v3.0.0`。当前 Console `1.0.1` 候选配对 Keylo `3.0.2` 候选，OpenAPI 为 `1.21.0`，共 142 个操作。
-镜像发布资产的 `image-metadata.json` 记录 Console 提交、镜像索引与平台摘要，以及 Keylo 配对信息。
+已发布的 Console [v1.0.1](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.1) 配对 [Keylo v3.0.2](https://github.com/bruceblink/Keylo/releases/tag/v3.0.2)。Console 标签指向 `31b2a48f83a7122324507398c3f18f79771c0572`，Keylo 标签指向 `5c36b463335ddfae6e634063758fe8eadbfed688`。
+
+当前开发版本配对主线的 [Keylo 提交](https://github.com/bruceblink/Keylo/commit/6ba29e254a46d482ea45a97767e1d0440755a6d7)。其 OpenAPI 为 `1.21.0`，包含 142 个唯一操作。主线配对不改变已发布镜像的版本和接口。
+
+[配对清单](../.github/keylo-openapi-pair.json)统一记录来源、固定提交、文件摘要、版本和操作数。前端环境设置与镜像发布脚本均读取该清单。CI 按固定提交下载文件并校验，不从移动的主线地址下载。
+
+新构建的镜像元数据使用 `schema_version=2`。开发配对的 `keylo.source_ref` 为 `main`，`keylo.release` 为 `null`。元数据同时记录 `keylo.openapi_version`、`keylo.operation_count`、`keylo.openapi_source_commit` 和 `keylo.openapi_sha256`。发布标签配对时，`source_ref` 和 `release` 使用同一个具体 Keylo 标签。历史镜像元数据保留原格式。
 
 Node.js 使用 24 LTS（最低 24.11.0），pnpm 固定为 12.30.1。CI、开发容器和静态站点构建使用同一 Node 主版本。
 
@@ -9,7 +14,7 @@ Node.js 使用 24 LTS（最低 24.11.0），pnpm 固定为 12.30.1。CI、开发
 
 | 工具 / 依赖                     | 版本线                                     | 用途                                |
 | :------------------------------ | :----------------------------------------- | :---------------------------------- |
-| TypeScript                      | `7.1.2`                                    | 管理台和共享前端契约的类型检查      |
+| TypeScript                      | `7.1.2`                                    | 管理台和共享前端类型的检查          |
 | Vite Plus                       | `1.11.1`                                   | 开发、构建、Oxlint、Oxfmt 和 Vitest |
 | Vitest / Browser Mode           | `5.1.2`                                    | Node 单测和 Chromium 组件测试       |
 | Playwright                      | `1.66.1`                                   | 使用 mock 的端到端浏览器流程        |

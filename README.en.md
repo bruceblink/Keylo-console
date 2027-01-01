@@ -6,9 +6,9 @@
 
 Keylo Console is a modern web administration platform for [Keylo](https://github.com/bruceblink/Keylo). It provides a unified interface, localization, and themes, connecting directly to Keylo business services. The projects are maintained independently and delivered as a versioned pair.
 
-Released Console [v1.0.0](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.0) is paired with [Keylo v3.0.0](https://github.com/bruceblink/Keylo/releases/tag/v3.0.0). The Console 1.0.1 candidate is paired with the [Keylo 3.0.2 candidate commit](https://github.com/bruceblink/Keylo/commit/c2bc43acaf8703ddc31741ae3b88b38fb5856b4e). See the [changelog](CHANGELOG.md) for the version and API digest.
+Released Console [v1.0.1](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.1) is paired with [Keylo v3.0.2](https://github.com/bruceblink/Keylo/releases/tag/v3.0.2). See the [changelog](CHANGELOG.md) for release changes.
 
-See the [version baseline](docs/versions.md) for the Keylo commit and API digest paired with the current development branch.
+The current development branch uses an unreleased Keylo API. See the [version baseline](docs/versions.md) for the paired commit and digest.
 
 ## Features
 
@@ -18,6 +18,10 @@ See the [version baseline](docs/versions.md) for the Keylo commit and API digest
 - Organization announcement archival approvals, audit filters, and in-app inbox receipt statistics.
 - Interfaces and actions based on the current organization and user permissions.
 - The installation wizard checks the deployment mode and public URL and supports administrator authenticator setup.
+
+With full permissions, the sidebar provides 15 entries. The workbench contains the overview and inbox. Organization and permissions contains applications, departments, members, and roles. System management contains dictionaries, files, settings, and announcements. Security governance contains approvals and audit logs. Platform management contains accounts, certificates and identities, and identity sources. Some workspaces have separate organization and platform pages. Available entries depend on deployment mode and permissions.
+
+Use the role row's Permission management menu to view permissions, or Edit permissions to change a manageable organization role. Platform management covers accounts, identity sources, certificates, and workload identities. The certificate workspace also contains trust domains and certificate profiles. Sensitive writes use the operator's authenticator when Keylo requires verification.
 
 See the [Keylo development plan](https://github.com/bruceblink/Keylo/blob/main/docs/plans/01-keylo-development-plan.md) for the current scope. Console is a browser frontend that calls Keylo through its paired OpenAPI and same-origin proxy.
 
@@ -31,8 +35,8 @@ See the [Keylo development plan](https://github.com/bruceblink/Keylo/blob/main/d
 
 Keylo 3.0 requires a fresh installation. In-place upgrades and data migration from older Keylo versions are not supported. Retain previous-version backups for independent recovery only.
 
-Download the Docker image for your architecture and the checksum manifest from the [Console v1.0.0 release](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.0). Verify the checksum and import the image with `docker load -i`.
-With GHCR access, you can also pull `ghcr.io/bruceblink/keylo-console:1.0.0`. Use the image digest in production. See the [deployment guide](docs/deployment.md) for networking, same-origin proxying, and rollback.
+Download the Docker image for your architecture and the checksum manifest from the [Console v1.0.1 release](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.1). Verify the checksum and import the image with `docker load -i`.
+With GHCR access, you can also pull `ghcr.io/bruceblink/keylo-console:1.0.1`. Use the image digest in production. See the [deployment guide](docs/deployment.md) for networking, same-origin proxying, and rollback. The released image pairs with Keylo v3.0.2. Use the current development pair for the newer API.
 
 The development version of the wizard uses the deployment mode reported by Keylo. Only the multi-organization platform requires an initial organization. A configured public URL is shown read-only. Sign in with the platform administrator account after setup.
 
@@ -45,11 +49,11 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open `http://localhost:5173`. Run `pnpm build` to build static assets in `apps/admin/dist`. The image serves Console and the Keylo API through the same HTTPS origin.
+Open `http://localhost:5173`. Run `pnpm build` to build static assets in `apps/admin/dist`. Configure the same HTTPS origin for Console and Keylo API access in deployment.
 
 ## Documentation
 
-[Keylo development plan](https://github.com/bruceblink/Keylo/blob/main/docs/plans/01-keylo-development-plan.md) · [Brand guidelines](docs/brand-spec.md) · [Local development](docs/local-development.md) · [Testing](docs/testing.md) · [Paired Keylo OpenAPI](https://github.com/bruceblink/Keylo/blob/8c338514b3dcc9610b880a0771b739005a4e694e/docs/design/keylo.openapi.json)
+[Keylo development plan](https://github.com/bruceblink/Keylo/blob/main/docs/plans/01-keylo-development-plan.md) · [Brand guidelines](docs/brand-spec.md) · [Local development](docs/local-development.md) · [Testing](docs/testing.md) · [Paired Keylo OpenAPI](https://github.com/bruceblink/Keylo/blob/6ba29e254a46d482ea45a97767e1d0440755a6d7/docs/design/keylo.openapi.json)
 
 ## License
 
