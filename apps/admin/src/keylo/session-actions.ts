@@ -21,7 +21,7 @@ function queueSession<T>(action: () => Promise<T>): Promise<T> {
 export async function expireSession(
   expectedId?: string,
   notify = false,
-  totp?: 'enabled' | 'disabled',
+  totp?: 'enabled' | 'disabled' | 'unknown',
 ) {
   const { session: current, sessionLocked } = useKeylo.getState()
   if (

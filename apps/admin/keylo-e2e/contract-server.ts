@@ -121,7 +121,18 @@ export class ContractServer {
         return { status: 200, json: this.bootstrap() }
       case 'POST /api/v1/installation':
         this.installation = 'ready'
-        return { status: 201, json: { organization_id: first.id, administrator_id: 'user-one' } }
+        return {
+          status: 201,
+          json: {
+            organization_id: first.id,
+            administrator_id: 'user-one',
+            ...((request.postDataJSON() as { totp?: unknown }).totp
+              ? { recovery_codes: syntheticRecoveryCodes }
+              : {}),
+          },
+        }
+      case 'GET /api/v1/account/totp/recovery-codes':
+        return { status: 200, json: { remaining: 10 } }
       case 'GET /api/v1/session':
         return this.signedIn
           ? { status: 200, json: this.session() }
@@ -205,3 +216,7 @@ export class ContractServer {
     }
   }
 }
+export const syntheticRecoveryCodes = Array.from(
+  { length: 10 },
+  (_, index) => `${index.toString(16).padStart(8, '0')}-00000000-00000000-00000000`,
+)

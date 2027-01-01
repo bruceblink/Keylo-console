@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { installationRecoveryResultSchema } from './account-totp-recovery-contracts'
 import { readAttachment } from './attachment'
 import {
   KeyloError,
@@ -24,7 +25,6 @@ import {
   auditPageSchema,
   bootstrapSchema,
   errorSchema,
-  installationResultSchema,
   invitationSchema,
   memberPageSchema,
   memberRolesSchema,
@@ -236,7 +236,7 @@ export class KeyloClient extends SessionSecurityClient {
   async install(input: InstallationRequest) {
     const { data } = await this.request(
       '/installation',
-      installationResultSchema,
+      installationRecoveryResultSchema,
       'POST',
       input,
       60000,

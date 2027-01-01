@@ -1,3 +1,5 @@
+import { useState } from 'react'
+
 import { KeyloError, keyloClient } from './client'
 import { type Bootstrap } from './contracts'
 import { useFeedback } from './feedback'
@@ -21,6 +23,8 @@ export function useSetupInstallation(options: {
   const { bootstrap, form, secret, clearSecret, setStep, setUnknown, setNotInstalled } = options
   const setBootstrap = useKeylo((state) => state.setBootstrap)
   const feedback = useFeedback()
+  const [codes, setCodes] = useState<string[]>()
+  const [lostCodes, setLostCodes] = useState(false)
 
   function clearSecrets() {
     form.clearSecrets()
@@ -31,7 +35,7 @@ export function useSetupInstallation(options: {
       const refreshed = await keyloClient.bootstrap()
       setBootstrap(refreshed)
       if (refreshed.installation === 'ready') {
-        navigate('/sign-in', true)
+        navigate(lostCodes ? '/sign-in?recovery=lost' : '/sign-in', true)
       } else if (refreshed.installation === 'setup_required') {
         setUnknown(false)
         setNotInstalled(true)
@@ -46,10 +50,19 @@ export function useSetupInstallation(options: {
           keyloClient,
           setupRequest(bootstrap.mode, form.values, secret),
         )
-        setBootstrap(result.bootstrap)
         clearSecrets()
+        if (result.kind === 'recovery') {
+          setCodes(result.codes)
+          return
+        }
+        setBootstrap(result.bootstrap)
         if (result.bootstrap.installation === 'ready') {
-          navigate(`/sign-in?setup=${secret ? 'mfa' : 'complete'}`, true)
+          navigate(
+            result.lostCodes
+              ? '/sign-in?recovery=lost'
+              : `/sign-in?setup=${secret ? 'mfa' : 'complete'}`,
+            true,
+          )
         } else if (result.bootstrap.installation === 'unavailable') {
           setUnknown(true)
         } else {
@@ -77,5 +90,22 @@ export function useSetupInstallation(options: {
       }
     })
   }
-  return { feedback, check, install }
+  function finishRecovery() {
+    setCodes(undefined)
+    setLostCodes(true)
+    setUnknown(true)
+    void feedback.run(async () => {
+      const refreshed = await keyloClient.bootstrap()
+      setBootstrap(refreshed)
+      if (refreshed.installation === 'ready') {
+        navigate('/sign-in?setup=mfa', true)
+      }
+    })
+  }
+  function discardRecovery() {
+    setCodes(undefined)
+    setLostCodes(true)
+    setUnknown(true)
+  }
+  return { feedback, check, install, codes, finishRecovery, discardRecovery }
 }

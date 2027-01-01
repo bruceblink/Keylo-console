@@ -104,6 +104,6 @@ export function setupRequest(
     public_url: value.public_url,
     administrator: { username: value.username, password: value.password },
     ...(mode === 'saas-platform' ? { organization_name: value.organization_name.trim() } : {}),
-    ...(secret ? { totp: { secret, code: value.code } } : {}),
+    ...(secret ? { totp: { secret, code: value.code }, recovery_codes: true as const } : {}),
   }
 }

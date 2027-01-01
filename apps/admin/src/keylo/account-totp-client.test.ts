@@ -20,6 +20,10 @@ const enrollment = {
   provisioning_uri: 'otpauth://totp/Keylo:test?secret=JBSWY3DPEHPK3PXP',
   expires_at: '2027-01-01T00:05:00Z',
 }
+const codes = Array.from(
+  { length: 10 },
+  (_, index) => `${index.toString(16).padStart(8, '0')}-00000000-00000000-00000000`,
+)
 
 it('通过同源会话和防伪令牌操作本人验证器', async () => {
   const fetcher = vi
@@ -27,13 +31,17 @@ it('通过同源会话和防伪令牌操作本人验证器', async () => {
     .mockResolvedValueOnce(Response.json(bootstrap))
     .mockResolvedValueOnce(Response.json({ enabled: false, required: false, available: true }))
     .mockResolvedValueOnce(Response.json(enrollment))
-    .mockResolvedValueOnce(Response.json({ enabled: true }))
+    .mockResolvedValueOnce(Response.json({ enabled: true, recovery_codes: codes }))
     .mockResolvedValueOnce(Response.json({ enabled: false }))
   const client = new KeyloClient(fetcher)
   await client.bootstrap()
   await client.getAccountTotp()
   await client.enrollAccountTotp({ password: 'test-password' })
-  await client.verifyAccountTotp({ enrollment_id: enrollment.enrollment_id, code: '012345' })
+  await client.enableAccountTotp({
+    enrollment_id: enrollment.enrollment_id,
+    code: '012345',
+    recovery_codes: true,
+  })
   await client.disableAccountTotp({ password: 'test-password', code: '654321' })
   expect(fetcher.mock.calls.map(([url]) => url)).toEqual([
     '/api/v1/bootstrap',
@@ -50,7 +58,11 @@ it('通过同源会话和防伪令牌操作本人验证器', async () => {
     expect((init.headers as Headers).get('X-CSRF-Token')).toBe('csrf')
   }
   expect(fetcher.mock.calls[3]?.[1]?.body).toBe(
-    JSON.stringify({ enrollment_id: enrollment.enrollment_id, code: '012345' }),
+    JSON.stringify({
+      enrollment_id: enrollment.enrollment_id,
+      code: '012345',
+      recovery_codes: true,
+    }),
   )
 })
 
@@ -68,9 +80,13 @@ it('拒绝无效验证码、错误结果和非验证器二维码', async () => {
     code: 'invalid_response',
   })
   await expect(
-    client.verifyAccountTotp({ enrollment_id: 'enrollment', code: 'bad' }),
+    client.enableAccountTotp({ enrollment_id: 'enrollment', code: 'bad', recovery_codes: true }),
   ).rejects.toMatchObject({ code: 'invalid_input' })
   await expect(
-    client.verifyAccountTotp({ enrollment_id: enrollment.enrollment_id, code: '123456' }),
+    client.enableAccountTotp({
+      enrollment_id: enrollment.enrollment_id,
+      code: '123456',
+      recovery_codes: true,
+    }),
   ).rejects.toMatchObject({ code: 'invalid_response' })
 })

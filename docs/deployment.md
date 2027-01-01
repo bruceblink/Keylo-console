@@ -2,18 +2,18 @@
 
 ## 版本配对与发布顺序
 
-Console 1.0.3 配对 Keylo v3.0.4，Console 尚未发布。Keylo 标签与提交已固定，发行资产以对应 Release 和镜像元数据为准。
+已发布的 Console v1.0.3 配对 Keylo v3.0.4。Keylo 标签与提交已固定，发行资产以对应 Release 和镜像元数据为准。当前 Console 1.1 和 Keylo 3.1 属于开发版本，须按精确提交与规格摘要配对。
 
-| Console    | Keylo  | 核查结论                                                                                                                                                |
-| ---------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| v1.0.2     | v3.0.3 | 已发布的原配对。                                                                                                                                        |
-| v1.0.2     | v3.0.4 | 原有会话字段和接口可按现有客户端解析。旧 Console 不发送活动续期请求，也不显示时限提醒和本人验证器管理。服务端空闲期限仍会生效，不作为完整功能配对部署。 |
-| 1.0.3 候选 | v3.0.3 | 原有登录和业务接口保留兼容路径。旧后端没有会话活动、会话策略和本人验证器接口，相应功能不可用。                                                          |
-| 1.0.3 候选 | v3.0.4 | 使用固定标签规格进行配对验收。正式组合须核对双方标签、提交和摘要。                                                                                      |
+| Console | Keylo  | 核查结论                                                                                                                                                |
+| ------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| v1.0.2  | v3.0.3 | 已发布的原配对。                                                                                                                                        |
+| v1.0.2  | v3.0.4 | 原有会话字段和接口可按现有客户端解析。旧 Console 不发送活动续期请求，也不显示时限提醒和本人验证器管理。服务端空闲期限仍会生效，不作为完整功能配对部署。 |
+| v1.0.3  | v3.0.3 | 原有登录和业务接口保留兼容路径。旧后端没有会话活动、会话策略和本人验证器接口，相应功能不可用。                                                          |
+| v1.0.3  | v3.0.4 | 已发布的原配对。核对双方标签、提交和摘要。                                                                                                              |
 
 以上跨版本结论来自接口和客户端源码核对。实际运行范围以对应组合的验收记录为准。升级前备份数据库、密钥和配置，并核对 Keylo 的迁移及恢复说明。
 
-发布前核对 Keylo `v3.0.4` 的发行资产、标签提交及 OpenAPI 文件摘要。Console 配对清单的 `source_ref` 和 `release` 均为 `v3.0.4`。Console 1.0.3 包版本和更新记录已准备，按仓库流程运行检查。合并并创建获准的 Console 标签后，等待该标签提交的 CI 成功。发布镜像时使用该次 CI 的运行 ID，核对镜像摘要、校验清单及 `image-metadata.json` 中的 Keylo 配对信息。
+部署前核对 Keylo `v3.0.4` 的发行资产、标签提交及 OpenAPI 文件摘要。Console v1.0.3 的配对清单中 `source_ref` 和 `release` 均为 `v3.0.4`。从对应 Release 获取镜像及校验清单，并核对 `image-metadata.json` 中的 Keylo 配对信息。开发配对按[版本基线](versions.md)核对固定提交。
 
 ## 下载与校验
 
@@ -22,14 +22,14 @@ Console 1.0.3 配对 Keylo v3.0.4，Console 尚未发布。Keylo 标签与提交
 已安装 Keylo 3.0.2 时，按 [Keylo 部署手册](https://github.com/bruceblink/Keylo/blob/main/docs/operations/DEPLOYMENT.md)迁移原数据库，保留管理员、TOTP 和密钥。先备份并验证恢复能力，关闭管理员引导，执行迁移后确认安装状态为 `ready`，再用原管理员和新 TOTP 登录。迁移失败时保留原库和迁移账本，修复后重试。回退前核对旧程序与数据库的兼容性。
 版本是否已发布以及离线文件是否可用，以实际 GitHub Release 为准。
 
-已发布的 Console [v1.0.2](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.2) 配对 [Keylo v3.0.3](https://github.com/bruceblink/Keylo/releases/tag/v3.0.3)。部署时从对应 GitHub Release 下载镜像和校验清单。镜像支持 linux/amd64 和 linux/arm64。历史版本及当前开发配对见[版本基线](versions.md)。
+已发布的 Console [v1.0.3](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.3) 配对 [Keylo v3.0.4](https://github.com/bruceblink/Keylo/releases/tag/v3.0.4)。部署时从对应 GitHub Release 下载镜像和校验清单。镜像支持 linux/amd64 和 linux/arm64。历史版本及当前开发配对见[版本基线](versions.md)。
 
-可将以下示例中的版本替换为 `v1.0.2`，并使用对应镜像标签 `1.0.2`。先核对 Release 和镜像元数据中的配对提交。
+以下示例使用 `v1.0.3` 和对应镜像标签 `1.0.3`。先核对 Release 和镜像元数据中的配对提交。
 以下命令只用于已发布版本。使用开发构建时，核对版本基线中的 Keylo 提交与 Console 配对信息。
 
 ```bash
 set -euo pipefail
-version=v1.0.1
+version=v1.0.3
 mkdir "keylo-console-$version"
 gh release download "$version" --repo bruceblink/Keylo-console \
   --pattern "keylo-console-${version#v}-linux-*.docker.tar.gz" \

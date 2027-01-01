@@ -8,9 +8,9 @@ Keylo Console is a modern web administration platform for [Keylo](https://github
 
 Released Console [v1.0.2](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.2) is paired with [Keylo v3.0.3](https://github.com/bruceblink/Keylo/releases/tag/v3.0.3). See the [changelog](CHANGELOG.md) for release changes.
 
-Console 1.0.3 pairs with [Keylo v3.0.4](https://github.com/bruceblink/Keylo/releases/tag/v3.0.4) and OpenAPI `1.23.0` (149 operations). See the [version baseline](docs/versions.md) for the pinned commits and digests.
+Released Console [v1.0.3](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.3) pairs with [Keylo v3.0.4](https://github.com/bruceblink/Keylo/releases/tag/v3.0.4) and OpenAPI `1.23.0` (149 operations). See the [version baseline](docs/versions.md) for the pinned commits and digests.
 
-Console 1.0.3 is prepared for release and has not been published. See the [deployment guide](docs/deployment.md) for compatibility limits and release order.
+The main branches are developing Console 1.1 and Keylo 3.1. The Keylo working-tree specification is `1.24.0` (154 operations). Development builds must pin the exact commit and digest. See the [deployment guide](docs/deployment.md) for compatibility limits and release order.
 
 ## Features
 

@@ -110,6 +110,7 @@ export type ApiFailure = z.infer<typeof errorSchema>
 export type LoginRequest = { username: string; password: string }
 export type InstallationRequest = {
   installation_credential: string
+  recovery_codes?: true
   organization_name?: string
   administrator: LoginRequest
 } & (

@@ -48,6 +48,23 @@ async function submit(page: Page, path: string, status: number, button: string) 
   }
 }
 
+// 码组只在进程内使用。失败消息不得包含页面文字或恢复码。
+export async function confirmRecoveryCodes(page: Page) {
+  const section = page.getByRole('region', { name: '离线恢复码' })
+  await section.waitFor()
+  const codes = await section.locator('ol li').allTextContents()
+  if (
+    codes.length !== 10 ||
+    new Set(codes).size !== 10 ||
+    codes.some((code) => !/^[0-9a-f]{8}(-[0-9a-f]{8}){3}$/.test(code))
+  ) {
+    throw new Error('恢复码响应格式无效')
+  }
+  await section.getByRole('checkbox', { name: '我已将全部恢复码离线保存' }).click()
+  await section.getByRole('button', { name: '确认保存并继续' }).click()
+  return codes
+}
+
 // 服务拒绝重复使用验证码。等待下一个周期后再提交。
 export async function enterInstallationCode(
   scope: Page | Locator,
@@ -94,6 +111,7 @@ export async function installAndSignIn(
   const step = Math.floor(Date.now() / 30_000)
   await page.getByLabel('验证码', { exact: true }).fill(totp(secret, step))
   await submit(page, '/installation', 201, '完成初始化')
+  const recoveryCodes = await confirmRecoveryCodes(page)
   await page.getByText('初始化和验证器绑定已完成。请等待验证码更新后登录。').waitFor()
   onSignIn?.()
   await page.getByLabel('用户名', { exact: true }).fill(account.username)
@@ -102,5 +120,5 @@ export async function installAndSignIn(
   const loginStep = await enterInstallationCode(page, secret, step)
   await submit(page, '/session/verification', 200, '验证并登录')
   await page.getByRole('heading', { name: '管理概览', exact: true }).waitFor()
-  return { secret, loginStep }
+  return { secret, loginStep, recoveryCodes }
 }

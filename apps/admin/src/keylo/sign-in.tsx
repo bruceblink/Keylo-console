@@ -4,6 +4,7 @@ import { useForm } from '@tanstack/react-form'
 import { LoaderCircle } from 'lucide-react'
 import { useState, type InputHTMLAttributes } from 'react'
 
+import { AccountTotpRebind } from './account-totp-rebind'
 import { KeyloError, keyloClient } from './client'
 import { type PendingVerification } from './contracts'
 import {
@@ -13,11 +14,11 @@ import {
   usernameProps,
   useFeedback,
   useFieldFocus,
-  useRetrySeconds,
 } from './feedback'
-import { navigate, PageLink } from './navigation'
+import { navigate } from './navigation'
 import { safeReturn } from './recovery'
 import { publishSessionEvent } from './session-events'
+import { SignInLinks, SignInNotices } from './sign-in-extras'
 import { useKeylo } from './store'
 import { usePageTitle } from './title'
 
@@ -154,19 +155,6 @@ function useSignIn(available: boolean) {
   return { pending, feedback, submit, field, backToLogin }
 }
 
-function EntryError({ error, retry }: { error: unknown; retry: () => void }) {
-  const [failedAt] = useState(Date.now)
-  const seconds = useRetrySeconds(error, failedAt)
-  return (
-    <div className="grid gap-3">
-      <ErrorNotice error={error} seconds={seconds} />
-      <Button type="button" variant="outline" disabled={Boolean(seconds)} onClick={retry}>
-        {m.keylo_retry()}
-      </Button>
-    </div>
-  )
-}
-
 export function SignInPage({
   available,
   checking = false,
@@ -182,7 +170,9 @@ export function SignInPage({
   mfaUnavailable?: boolean
   retry: () => void
 }) {
+  const [rebind, setRebind] = useState(false)
   const { pending, feedback, submit, field, backToLogin } = useSignIn(available)
+  const setBootstrap = useKeylo((state) => state.setBootstrap)
   const invitations = useKeylo(
     (state) =>
       state.phase === 'ready' &&
@@ -190,107 +180,92 @@ export function SignInPage({
       state.bootstrap.modules.includes('organization-management'),
   )
   const passwordRecovery = useKeylo((state) => state.bootstrap?.mode !== 'standalone-pki')
+  async function finishRebind() {
+    try {
+      const next = await keyloClient.bootstrap()
+      setBootstrap(next)
+      setRebind(false)
+      navigate('/sign-in?totp=enabled', true)
+    } catch {
+      setRebind(false)
+      navigate('/sign-in?totp=unknown', true)
+    }
+  }
+  if (rebind) {
+    return (
+      <AccountTotpRebind onCancel={() => setRebind(false)} onComplete={() => void finishRebind()} />
+    )
+  }
   return (
     <div className="grid gap-5">
       <header className="grid gap-2">
         <h1 className="text-3xl font-semibold tracking-tight focus:outline-none">
           {pending ? m.keylo_verify_title() : m.keylo_login_title()}
         </h1>
-        <p className="text-muted-foreground text-sm">
+      </header>
+      <div className="content-indent grid min-w-0 gap-5">
+        <p className="text-muted-foreground text-sm leading-relaxed">
           {pending ? m.keylo_verify_hint() : m.keylo_login_intro()}
         </p>
-      </header>
-      {!pending && new URLSearchParams(window.location.search).get('setup') === 'complete' && (
-        <p role="status" className="auth-message">
-          {m.keylo_setup_complete()}
-        </p>
-      )}
-      {!pending && new URLSearchParams(window.location.search).get('setup') === 'mfa' && (
-        <p role="status" className="auth-message">
-          {m.keylo_setup_complete_mfa()}
-        </p>
-      )}
-      {!pending && new URLSearchParams(window.location.search).get('totp') === 'enabled' && (
-        <p role="status" className="auth-message">
-          {m.keylo_totp_enabled_notice()}
-        </p>
-      )}
-      {!pending && new URLSearchParams(window.location.search).get('totp') === 'disabled' && (
-        <p role="status" className="auth-message">
-          {m.keylo_totp_disabled_notice()}
-        </p>
-      )}
-      {Boolean(error) && <EntryError error={error} retry={retry} />}
-      {unavailable && (
-        <div className="grid gap-3">
-          <p role="alert" className="auth-message">
-            {mfaUnavailable ? m.keylo_setup_mfa_unavailable() : m.keylo_unavailable()}
-          </p>
-          <Button type="button" variant="outline" onClick={retry}>
-            {m.keylo_retry()}
-          </Button>
-        </div>
-      )}
-      <ErrorNotice error={feedback.error} seconds={feedback.seconds} />
-      <form
-        method="post"
-        noValidate
-        className="grid gap-4"
-        onSubmit={(event) => {
-          event.preventDefault()
-          submit()
-        }}
-      >
-        <fieldset disabled={feedback.busy || Boolean(feedback.seconds)} className="grid gap-4">
-          {pending ? (
-            field('code', m.keylo_code(), { ...codeProps, required: true })
-          ) : (
-            <>
-              {field('username', m.keylo_username(), { ...usernameProps, required: true })}
-              {field('password', m.keylo_password(), {
-                type: 'password',
-                autoComplete: 'current-password',
-                required: true,
-              })}
-            </>
-          )}
-          <Button
-            type="submit"
-            className="h-11"
-            disabled={!available}
-            aria-busy={checking || undefined}
-          >
-            {checking && <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" />}
-            {feedback.busy ? m.keylo_working() : pending ? m.keylo_verify_login() : m.keylo_login()}
-          </Button>
-          {pending && (
-            <Button type="button" variant="outline" onClick={backToLogin}>
-              {m.keylo_return_login()}
+        <SignInNotices
+          pending={Boolean(pending)}
+          error={error}
+          unavailable={unavailable}
+          mfaUnavailable={mfaUnavailable}
+          retry={retry}
+        />
+        <ErrorNotice error={feedback.error} seconds={feedback.seconds} />
+        <form
+          method="post"
+          noValidate
+          className="grid gap-4"
+          onSubmit={(event) => {
+            event.preventDefault()
+            submit()
+          }}
+        >
+          <fieldset disabled={feedback.busy || Boolean(feedback.seconds)} className="grid gap-4">
+            {pending ? (
+              field('code', m.keylo_code(), { ...codeProps, required: true })
+            ) : (
+              <>
+                {field('username', m.keylo_username(), { ...usernameProps, required: true })}
+                {field('password', m.keylo_password(), {
+                  type: 'password',
+                  autoComplete: 'current-password',
+                  required: true,
+                })}
+              </>
+            )}
+            <Button
+              type="submit"
+              className="h-11"
+              disabled={!available}
+              aria-busy={checking || undefined}
+            >
+              {checking && <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" />}
+              {feedback.busy
+                ? m.keylo_working()
+                : pending
+                  ? m.keylo_verify_login()
+                  : m.keylo_login()}
             </Button>
-          )}
-        </fieldset>
-      </form>
-      {!pending && checking && <div aria-hidden="true" className="min-h-5" />}
-      {!pending && available && (passwordRecovery || invitations) && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          {passwordRecovery && (
-            <a
-              href="/account/password-reset"
-              className="text-muted-foreground hover:text-foreground w-fit text-sm underline underline-offset-4 focus-visible:outline-2"
-            >
-              {m.keylo_public_forgot()}
-            </a>
-          )}
-          {invitations && (
-            <PageLink
-              href="/accept-invitation"
-              className="text-muted-foreground hover:text-foreground w-fit text-sm underline underline-offset-4 focus-visible:outline-2"
-            >
-              {m.keylo_accept_title()}
-            </PageLink>
-          )}
-        </div>
-      )}
+            {pending && (
+              <Button type="button" variant="outline" onClick={backToLogin}>
+                {m.keylo_return_login()}
+              </Button>
+            )}
+          </fieldset>
+        </form>
+        {!pending && checking && <div aria-hidden="true" className="min-h-5" />}
+        <SignInLinks
+          pending={Boolean(pending)}
+          available={available}
+          passwordRecovery={passwordRecovery}
+          invitations={invitations}
+          onRebind={() => setRebind(true)}
+        />
+      </div>
     </div>
   )
 }

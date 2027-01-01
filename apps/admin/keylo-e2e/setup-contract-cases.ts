@@ -1,7 +1,7 @@
 import { expect, test as base } from '@playwright/test'
 
 import adminPackage from '../package.json' with { type: 'json' }
-import { ContractServer, failure } from './contract-server'
+import { ContractServer, failure, syntheticRecoveryCodes } from './contract-server'
 
 const test = base.extend<{ api: ContractServer }>({
   api: async ({ page, baseURL }, use) => {
@@ -29,7 +29,15 @@ test('多组织安装使用固定地址并绑定验证器', async ({ page, api }
     expect(totp.code === '123456').toBe(true)
     submitted = true
     api.installation = 'ready'
-    return { status: 201, json: { organization_id: 'org-first', administrator_id: 'user-one' } }
+    expect(body.recovery_codes).toBe(true)
+    return {
+      status: 201,
+      json: {
+        organization_id: 'org-first',
+        administrator_id: 'user-one',
+        recovery_codes: syntheticRecoveryCodes,
+      },
+    }
   })
   await page.setViewportSize({ width: 375, height: 740 })
   await page.goto('/setup')
@@ -59,6 +67,9 @@ test('多组织安装使用固定地址并绑定验证器', async ({ page, api }
   await expect(page.getByRole('img', { name: /二维码/ })).toBeVisible()
   await page.getByLabel('验证码').fill('123456')
   await page.getByRole('button', { name: '完成初始化' }).click()
+  await expect(page.getByRole('button', { name: '确认保存并继续' })).toBeDisabled()
+  await page.getByRole('checkbox', { name: '我已将全部恢复码离线保存' }).click()
+  await page.getByRole('button', { name: '确认保存并继续' }).click()
   await expect(page.getByRole('status')).toContainText('等待验证码更新')
   expect(submitted).toBe(true)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
@@ -107,7 +118,14 @@ test('安装验证器错误回填后可以修正', async ({ page, api }) => {
       })
     }
     api.installation = 'ready'
-    return { status: 201, json: { organization_id: null, administrator_id: 'user-one' } }
+    return {
+      status: 201,
+      json: {
+        organization_id: null,
+        administrator_id: 'user-one',
+        recovery_codes: syntheticRecoveryCodes,
+      },
+    }
   })
   await page.goto('/setup')
   await page.getByLabel('初始化凭据').fill('synthetic-credential')
@@ -121,6 +139,8 @@ test('安装验证器错误回填后可以修正', async ({ page, api }) => {
   await expect(page.getByLabel('验证码')).toHaveAttribute('aria-invalid', 'true')
   await page.getByLabel('验证码').fill('654321')
   await page.getByRole('button', { name: '完成初始化' }).click()
+  await page.getByRole('checkbox', { name: '我已将全部恢复码离线保存' }).click()
+  await page.getByRole('button', { name: '确认保存并继续' }).click()
   await expect(page.getByRole('status')).toContainText('等待验证码更新')
   expect(attempts).toBe(2)
 })

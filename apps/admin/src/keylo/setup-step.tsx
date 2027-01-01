@@ -28,11 +28,13 @@ function Environment({ bootstrap }: { bootstrap: Bootstrap }) {
   return (
     <section className="border-border bg-muted/30 grid gap-1 rounded-lg border p-3 text-sm">
       <h2 className="font-medium">{m.keylo_setup_environment()}</h2>
-      <p>
-        {m.keylo_setup_mode()}: {modeLabel(bootstrap.mode)}
-      </p>
-      <p>{m.keylo_setup_available()}</p>
-      <p>{mfa}</p>
+      <div className="content-indent grid min-w-0 gap-1">
+        <p>
+          {m.keylo_setup_mode()}: {modeLabel(bootstrap.mode)}
+        </p>
+        <p>{m.keylo_setup_available()}</p>
+        <p>{mfa}</p>
+      </div>
     </section>
   )
 }
@@ -73,16 +75,18 @@ export function SetupStepFields({
       return (
         <>
           <h2 className="font-medium">{m.keylo_setup_platform_admin()}</h2>
-          {field('username', m.keylo_admin_username(), { ...usernameProps, required: true })}
-          {field('password', m.keylo_admin_password(), {
-            type: 'password',
-            autoComplete: 'new-password',
-            required: true,
-            'aria-describedby': 'keylo-password-hint',
-          })}
-          <p id="keylo-password-hint" className="text-muted-foreground text-xs">
-            {m.keylo_password_hint()}
-          </p>
+          <div className="content-indent grid min-w-0 gap-3">
+            {field('username', m.keylo_admin_username(), { ...usernameProps, required: true })}
+            {field('password', m.keylo_admin_password(), {
+              type: 'password',
+              autoComplete: 'new-password',
+              required: true,
+              'aria-describedby': 'keylo-password-hint',
+            })}
+            <p id="keylo-password-hint" className="text-muted-foreground text-xs">
+              {m.keylo_password_hint()}
+            </p>
+          </div>
         </>
       )
     case 'organization':

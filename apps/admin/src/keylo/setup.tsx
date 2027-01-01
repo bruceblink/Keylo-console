@@ -1,13 +1,11 @@
-import { Button } from '@/components/ui/button'
 import { m } from '@/paraglide/messages.js'
 import { useState } from 'react'
 
-import { ErrorNotice } from './feedback'
+import { LocalizedRecoveryCodes } from './recovery-codes-confirmation'
 import { createTotpSecret, invalidSetupFields, type SetupStep } from './setup-contract'
-import { SetupNavigation, SetupProgress } from './setup-controls'
 import { useSetupForm } from './setup-form'
 import { useSetupInstallation } from './setup-installation'
-import { SetupStepFields } from './setup-step'
+import { SetupWizard } from './setup-wizard'
 import { useKeylo } from './store'
 import { usePageTitle } from './title'
 
@@ -18,15 +16,17 @@ export function SetupPage() {
   const [secret, setSecret] = useState('')
   const [unknown, setUnknown] = useState(false)
   const [notInstalled, setNotInstalled] = useState(false)
-  const { feedback, check, install } = useSetupInstallation({
-    bootstrap,
-    form,
-    secret,
-    clearSecret: () => setSecret(''),
-    setStep,
-    setUnknown,
-    setNotInstalled,
-  })
+  const { feedback, check, install, codes, finishRecovery, discardRecovery } = useSetupInstallation(
+    {
+      bootstrap,
+      form,
+      secret,
+      clearSecret: () => setSecret(''),
+      setStep,
+      setUnknown,
+      setNotInstalled,
+    },
+  )
   const steps: SetupStep[] =
     bootstrap.mode === 'saas-platform'
       ? ['site', 'administrator', 'organization', 'mfa']
@@ -64,60 +64,34 @@ export function SetupPage() {
     setSecret(enabled ? createTotpSecret() : '')
     form.clearCode()
   }
+  if (codes) {
+    return (
+      <LocalizedRecoveryCodes
+        codes={codes}
+        onConfirm={finishRecovery}
+        onDiscard={discardRecovery}
+      />
+    )
+  }
   return (
-    <div className="grid gap-5">
-      <header className="grid gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight">{m.keylo_setup_title()}</h1>
-        <p className="text-muted-foreground text-sm">{m.keylo_setup_intro()}</p>
-      </header>
-      <ErrorNotice error={feedback.error} seconds={feedback.seconds} />
-      {notInstalled && (
-        <p role="status" className="auth-message">
-          {m.keylo_not_installed()}
-        </p>
-      )}
-      {unknown ? (
-        <div className="grid gap-3">
-          <p>{m.keylo_install_unknown()}</p>
-          <Button disabled={feedback.busy} onClick={check}>
-            {m.keylo_check()}
-          </Button>
-        </div>
-      ) : (
-        <form
-          method="post"
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault()
-            next()
-          }}
-        >
-          <fieldset
-            disabled={feedback.busy || Boolean(feedback.seconds)}
-            className="grid min-w-0 gap-4"
-          >
-            <SetupProgress steps={steps} index={index} />
-            <SetupStepFields
-              step={step}
-              bootstrap={bootstrap}
-              form={form}
-              secret={secret}
-              onEnable={enableMfa}
-            />
-            <SetupNavigation
-              index={index}
-              total={steps.length}
-              blocked={blocked}
-              busy={feedback.busy}
-              onCheck={check}
-              onBack={() => {
-                feedback.clear()
-                setStep(steps[index - 1])
-              }}
-            />
-          </fieldset>
-        </form>
-      )}
-    </div>
+    <SetupWizard
+      bootstrap={bootstrap}
+      form={form}
+      step={step}
+      steps={steps}
+      index={index}
+      blocked={blocked}
+      feedback={feedback}
+      notInstalled={notInstalled}
+      unknown={unknown}
+      secret={secret}
+      onEnable={enableMfa}
+      onCheck={check}
+      onNext={next}
+      onBack={() => {
+        feedback.clear()
+        setStep(steps[index - 1])
+      }}
+    />
   )
 }

@@ -1,8 +1,8 @@
+import { AccountTotpRecoveryClient } from './account-totp-recovery-client'
 import { inputValue, strongEtag, writeHeaders } from './business-client-support'
-import { ProfileClient } from './profile-client'
 import { workspaceTabsSchema, type WorkspaceTabs } from './workspace-tabs-contracts'
 
-export abstract class WorkspaceTabsClient extends ProfileClient {
+export abstract class WorkspaceTabsClient extends AccountTotpRecoveryClient {
   async getWorkspaceTabs(signal?: AbortSignal) {
     const { data, headers } = await this.request(
       '/account/workspace-tabs',

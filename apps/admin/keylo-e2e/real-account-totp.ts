@@ -1,6 +1,6 @@
 import { test, type Page } from '@playwright/test'
 
-import { enterInstallationCode } from './real-installation-mfa-flow'
+import { confirmRecoveryCodes, enterInstallationCode } from './real-installation-mfa-flow'
 
 function required(name: string) {
   const value = process.env[name]
@@ -61,6 +61,7 @@ test('real personal authenticator self-service', async ({ browser, baseURL }) =>
     stage = '验证并启用'
     let step = await enterInstallationCode(section, secret, -1)
     await submit(page, '/account/totp/verify', 200, '验证并启用')
+    await confirmRecoveryCodes(page)
     stage = '使用新验证码重新登录'
     await page.getByText('已启用双因素认证，请使用密码和新的验证码重新登录。').waitFor()
     await login(page, 202)

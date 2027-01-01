@@ -4,10 +4,8 @@ import {
   accountTotpPasswordSchema,
   accountTotpResultSchema,
   accountTotpStatusSchema,
-  accountTotpVerifySchema,
   type AccountTotpDisable,
   type AccountTotpPassword,
-  type AccountTotpVerify,
 } from './account-totp-contracts'
 import { inputValue, requireValue, strongEtag, writeHeaders } from './business-client-support'
 import { DepartmentClient } from './department-client'
@@ -40,20 +38,6 @@ export abstract class ProfileClient extends DepartmentClient {
         { signal },
       )
     ).data
-  }
-
-  async verifyAccountTotp(input: AccountTotpVerify, signal?: AbortSignal) {
-    const { data } = await this.request(
-      '/account/totp/verify',
-      accountTotpResultSchema,
-      'POST',
-      inputValue(accountTotpVerifySchema, input),
-      45000,
-      [200],
-      { signal },
-    )
-    requireValue(data.enabled)
-    return data
   }
 
   async disableAccountTotp(input: AccountTotpDisable, signal?: AbortSignal) {

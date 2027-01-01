@@ -5,7 +5,7 @@ import { expect, onTestFinished, test, vi } from 'vitest'
 import { page } from 'vitest/browser'
 
 import { AccountTotp } from './account-totp'
-import { keyloClient } from './client'
+import { KeyloError, keyloClient } from './client'
 import * as sessionActions from './session-actions'
 import { useKeylo } from './store'
 
@@ -19,6 +19,10 @@ const enrollment = {
   secret: 'JBSWY3DPEHPK3PXP',
   expires_at: new Date(Date.now() + 300_000).toISOString(),
 }
+const codes = Array.from(
+  { length: 10 },
+  (_, index) => `${index.toString(16).padStart(8, '0')}-00000000-00000000-00000000`,
+)
 
 function mount() {
   const host = document.createElement('div')
@@ -93,9 +97,11 @@ test('验证失败保留绑定信息，成功后清除会话', async () => {
   })
   vi.spyOn(keyloClient, 'enrollAccountTotp').mockResolvedValue(enrollment)
   const verify = vi
-    .spyOn(keyloClient, 'verifyAccountTotp')
-    .mockRejectedValueOnce(new Error('invalid code'))
-    .mockResolvedValueOnce({ enabled: true })
+    .spyOn(keyloClient, 'enableAccountTotp')
+    .mockRejectedValueOnce(
+      new KeyloError(403, { code: 'invalid_credentials', message: '', request_id: '' }),
+    )
+    .mockResolvedValueOnce({ enabled: true, recovery_codes: codes })
   const expire = vi.mocked(sessionActions.expireSession)
   mount()
   await page.getByRole('button', { name: '管理验证器' }).click()
@@ -106,9 +112,13 @@ test('验证失败保留绑定信息，成功后清除会话', async () => {
   await expect.element(page.getByRole('alert')).toBeVisible()
   await page.getByLabelText('验证码', { exact: true }).fill('123456')
   await page.getByRole('button', { name: '验证并启用' }).click()
+  await expect.element(page.getByRole('heading', { name: '离线恢复码' })).toBeVisible()
+  expect(expire).not.toHaveBeenCalled()
+  await page.getByRole('checkbox', { name: '我已将全部恢复码离线保存' }).click()
+  await page.getByRole('button', { name: '确认保存并继续' }).click()
   await expect.poll(() => expire.mock.calls.length).toBe(1)
   expect(verify).toHaveBeenLastCalledWith(
-    { enrollment_id: enrollment.enrollment_id, code: '123456' },
+    { enrollment_id: enrollment.enrollment_id, code: '123456', recovery_codes: true },
     expect.any(AbortSignal),
   )
 })
@@ -159,7 +169,9 @@ test('切到验证器应用时隐藏密钥，返回后仍可验证', async () =>
     available: true,
   })
   vi.spyOn(keyloClient, 'enrollAccountTotp').mockResolvedValue(enrollment)
-  const verify = vi.spyOn(keyloClient, 'verifyAccountTotp').mockResolvedValue({ enabled: true })
+  const verify = vi
+    .spyOn(keyloClient, 'enableAccountTotp')
+    .mockResolvedValue({ enabled: true, recovery_codes: codes })
   const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
   mount()
   await page.getByRole('button', { name: '管理验证器' }).click()

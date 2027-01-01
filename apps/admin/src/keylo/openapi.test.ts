@@ -161,12 +161,17 @@ const expectedOperations = [
   'enrollAccountTotp',
   'verifyAccountTotp',
   'disableAccountTotp',
+  'getAccountTotpRecoveryCodes',
+  'regenerateAccountTotpRecoveryCodes',
+  'startAccountTotpRebind',
+  'confirmAccountTotpRebind',
+  'getAccountTotpNotifications',
 ]
 
 describe.skipIf(!specification)('配对 Keylo 会话 OpenAPI', () => {
   it('列出并定位全部已实现操作', () => {
     expect(spec().openapi).toMatch(/^3\./)
-    expect(spec().info.version).toBe('1.23.0')
+    expect(spec().info.version).toBe('1.24.0')
     expect(spec()['x-implemented-operations']).toHaveLength(expectedOperations.length)
     expect(new Set(spec()['x-implemented-operations'])).toEqual(new Set(expectedOperations))
     expect(new Set(operations().keys())).toEqual(new Set(expectedOperations))
