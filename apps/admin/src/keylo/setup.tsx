@@ -88,7 +88,10 @@ export function SetupPage() {
             next()
           }}
         >
-          <fieldset disabled={feedback.busy || Boolean(feedback.seconds)} className="grid gap-4">
+          <fieldset
+            disabled={feedback.busy || Boolean(feedback.seconds)}
+            className="grid min-w-0 gap-4"
+          >
             <legend className="text-muted-foreground mb-3 text-sm" aria-live="polite">
               {m.keylo_setup_step({ step: index + 1, total: steps.length })}
             </legend>
@@ -99,11 +102,12 @@ export function SetupPage() {
               secret={secret}
               onEnable={enableMfa}
             />
-            <div className="flex flex-wrap gap-2">
+            <div className="border-border flex flex-wrap items-center gap-2 border-t pt-4">
               {index > 0 && (
                 <Button
                   type="button"
                   variant="outline"
+                  className="h-11 px-4"
                   onClick={() => {
                     feedback.clear()
                     setStep(steps[index - 1])
@@ -113,11 +117,11 @@ export function SetupPage() {
                 </Button>
               )}
               {blocked ? (
-                <Button type="button" onClick={check}>
+                <Button type="button" className="h-11 px-4" onClick={check}>
                   {m.keylo_check()}
                 </Button>
               ) : (
-                <Button type="submit" className="h-11">
+                <Button type="submit" className="h-11 px-4">
                   {feedback.busy
                     ? m.keylo_working()
                     : index === steps.length - 1

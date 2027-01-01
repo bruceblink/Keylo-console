@@ -68,6 +68,7 @@ test('real installation and MFA login', async ({ page }) => {
     if (await enable.isVisible()) {
       await enable.check()
     }
+    await page.getByText('无法扫描？手动输入密钥', { exact: true }).click()
     const secret = await page.locator('section code').innerText()
     const step = Math.floor(Date.now() / 30_000)
     await page.getByLabel('验证码', { exact: true }).fill(totp(secret, step))

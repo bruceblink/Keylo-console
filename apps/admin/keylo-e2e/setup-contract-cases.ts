@@ -55,7 +55,7 @@ test('多组织安装使用固定地址并绑定验证器', async ({ page, api }
   await page.getByRole('button', { name: '下一步' }).click()
   await page.getByLabel('组织名称').fill('First organization')
   await page.getByRole('button', { name: '下一步' }).click()
-  await expect(page.getByLabel('此部署要求管理员绑定验证器')).toBeChecked()
+  await expect(page.getByText('此部署要求管理员绑定验证器', { exact: true })).toBeVisible()
   await expect(page.getByRole('img', { name: /二维码/ })).toBeVisible()
   await page.getByLabel('验证码').fill('123456')
   await page.getByRole('button', { name: '完成初始化' }).click()
@@ -63,6 +63,39 @@ test('多组织安装使用固定地址并绑定验证器', async ({ page, api }
   expect(submitted).toBe(true)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
+
+for (const width of [320, 768]) {
+  test(`安装向导在 ${width}px 下对齐操作并支持手动绑定`, async ({ page, api }) => {
+    api.installation = 'setup_required'
+    api.mode = 'standalone-admin'
+    api.mfaRequired = true
+    await page.setViewportSize({ width, height: 850 })
+    await page.goto('/setup')
+    await page.getByLabel('初始化凭据').fill('synthetic-credential')
+    await page.getByRole('button', { name: '下一步' }).click()
+    await page.getByLabel('管理员用户名').fill('admin')
+    await page.getByLabel('管理员密码').fill('TestPassword1!')
+    await page.getByRole('button', { name: '下一步' }).click()
+
+    const back = await page.getByRole('button', { name: '上一步' }).boundingBox()
+    const finish = await page.getByRole('button', { name: '完成初始化' }).boundingBox()
+    expect(back).not.toBeNull()
+    expect(finish).not.toBeNull()
+    expect(back!.height).toBeGreaterThanOrEqual(44)
+    expect(finish!.height).toBe(back!.height)
+    expect(finish!.y).toBe(back!.y)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+
+    const manual = page.getByText('无法扫描？手动输入密钥', { exact: true })
+    await expect(manual).toBeVisible()
+    await manual.focus()
+    await page.keyboard.press('Enter')
+    await expect(page.locator('section code')).toBeVisible()
+    await page.keyboard.press('Enter')
+    await expect(page.locator('section code')).toBeHidden()
+    await expect(page.getByLabel('验证码')).toBeVisible()
+  })
+}
 
 test('安装验证器错误回填后可以修正', async ({ page, api }) => {
   api.installation = 'setup_required'
