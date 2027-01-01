@@ -10,7 +10,7 @@
   );
   color: var(--brand-light);
   background-color: var(--brand-ink);
-  background-image: var(--brand-overlay), url('/images/keylo-access.webp');
+  background-image: var(--brand-overlay), url('/images/keylo-access.webp?v=2');
   background-position:
     center,
     center 52%;

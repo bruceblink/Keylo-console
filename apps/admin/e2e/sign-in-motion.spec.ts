@@ -10,11 +10,15 @@ for (const width of [390, 628, 1280]) {
     await installMockApi(page, 'admin')
     await page.goto('/sign-in')
     const brand = page.locator('.auth-brand')
-    const background = await page.request.get('/images/keylo-access.webp')
+    const background = await page.request.get('/images/keylo-access.webp?v=2')
     expect(background.ok()).toBeTruthy()
     expect(background.headers()['content-type']).toContain('image/webp')
-    await expect(brand).toHaveCSS('background-image', /keylo-access\.webp/)
-    await expect(brand.locator('img')).toHaveAttribute('src', '/images/keylo-mark.png')
+    await expect(page.locator('link[rel="preload"][as="image"]')).toHaveAttribute(
+      'href',
+      '/images/keylo-access.webp?v=2',
+    )
+    await expect(brand).toHaveCSS('background-image', /keylo-access\.webp\?v=2/)
+    await expect(brand.locator('img')).toHaveAttribute('src', '/images/keylo-mark.png?v=2')
     await expect(brand.getByText('Keylo Console', { exact: true })).toBeVisible()
     await expect(brand.getByText('组织、权限与业务管理', { exact: true })).toBeVisible()
     await expect(

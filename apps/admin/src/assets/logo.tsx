@@ -4,7 +4,7 @@ import { type ImgHTMLAttributes } from 'react'
 export function Logo({ className, alt = '', ...props }: ImgHTMLAttributes<HTMLImageElement>) {
   return (
     <img
-      src="/images/keylo-mark.png"
+      src="/images/keylo-mark.png?v=2"
       alt={alt}
       width={192}
       height={192}
