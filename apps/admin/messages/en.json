@@ -2755,6 +2755,7 @@
   "keylo_audit_action_enable_role": "Enable organization role",
   "keylo_role_owned": "Custom to this organization",
   "keylo_role_shared": "Shared role",
+  "keylo_role_shared_scope": "Shared roles do not belong to this organization and are view-only here.",
   "keylo_role_origin": "Role ownership",
   "keylo_role_permissions": "Permissions",
   "keylo_role_view_detail": "View role details for {name}",

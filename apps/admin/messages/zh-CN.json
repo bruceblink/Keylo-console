@@ -2755,6 +2755,7 @@
   "keylo_audit_action_enable_role": "启用组织角色",
   "keylo_role_owned": "本组织自定义",
   "keylo_role_shared": "共享角色",
+  "keylo_role_shared_scope": "共享角色不属于当前组织，仅可查看。",
   "keylo_role_origin": "角色归属",
   "keylo_role_permissions": "权限",
   "keylo_role_view_detail": "查看角色详情 {name}",

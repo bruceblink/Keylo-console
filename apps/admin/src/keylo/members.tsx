@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button'
 import { m } from '@/paraglide/messages.js'
-import { ClipboardList, Eye, RefreshCw, UserPlus } from 'lucide-react'
+import { ClipboardList, Eye, Pencil, RefreshCw, UserPlus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import type { Member, MemberPage } from './contracts'
@@ -28,6 +28,7 @@ import { MemberRolesDialog } from './member-roles-dialog'
 import { useLocation } from './navigation'
 import { Can, useOrgAccess } from './org-access'
 import { PageHeader, Pagination } from './org-ui'
+import { OrganizationDirectoryTable } from './organization-directory-table'
 import { PageLoading } from './page-loading'
 import {
   RoleMemberFilterNotice,
@@ -64,19 +65,32 @@ function MemberListHeader({
         }
         actions={
           <>
-            <Button variant="outline" disabled={refreshing} onClick={onRefresh}>
+            <Button
+              variant="outline"
+              className="@max-xl/list-panel:order-last"
+              disabled={refreshing}
+              onClick={onRefresh}
+            >
               <RefreshCw aria-hidden="true" />
               {m.keylo_data_refresh()}
             </Button>
             {showInvite && (
               <Can permission="organization.invitations.create">
                 {showHistory && (
-                  <Button variant="outline" onClick={(event) => onHistory(event.currentTarget)}>
+                  <Button
+                    variant="outline"
+                    className="@max-xl/list-panel:order-1"
+                    onClick={(event) => onHistory(event.currentTarget)}
+                  >
                     <ClipboardList aria-hidden="true" />
                     {m.keylo_invitation_history_title()}
                   </Button>
                 )}
-                <Button disabled={locked} onClick={(event) => onInvite(event.currentTarget)}>
+                <Button
+                  className="@max-xl/list-panel:order-first"
+                  disabled={locked}
+                  onClick={(event) => onInvite(event.currentTarget)}
+                >
                   <UserPlus aria-hidden="true" />
                   {m.keylo_invite_title()}
                 </Button>
@@ -103,59 +117,62 @@ function MemberList({
   const { can } = useOrgAccess()
   const canReadRoles = can('organization.members.roles.read')
   return (
-    <ListTable label={m.keylo_members_page()}>
-      <ListHeader>
-        <ListRow>
-          <ListHead
-            className={
-              canReadRoles ? 'min-w-24 @sm/list-panel:w-3/5' : 'min-w-24 @sm/list-panel:w-4/5'
-            }
-          >
-            {m.keylo_member_name()}
-          </ListHead>
-          <ListHead className="@sm/list-panel:w-1/5">{m.keylo_member_status()}</ListHead>
-          {canReadRoles && (
-            <ListHead className="text-end @sm/list-panel:w-1/5">
-              {m.keylo_member_actions()}
+    <OrganizationDirectoryTable>
+      <ListTable label={m.keylo_members_page()}>
+        <ListHeader>
+          <ListRow>
+            <ListHead
+              className={
+                canReadRoles ? 'min-w-24 @sm/list-panel:w-3/5' : 'min-w-24 @sm/list-panel:w-4/5'
+              }
+            >
+              {m.keylo_member_name()}
             </ListHead>
-          )}
-        </ListRow>
-      </ListHeader>
-      <ListBody>
-        {members.map((member) => (
-          <ListRow key={member.id}>
-            <ListCell className="min-w-24 font-medium wrap-anywhere whitespace-normal">
-              <Button
-                type="button"
-                variant="ghost"
-                className="text-primary h-auto max-w-full justify-start px-0 text-start wrap-anywhere whitespace-normal hover:underline"
-                aria-label={m.keylo_member_view_detail({ name: member.name })}
-                onClick={(event) => onDetail(member, event.currentTarget)}
-              >
-                <span className="min-w-0 wrap-anywhere">{member.name}</span>
-                <Eye aria-hidden="true" className="size-3.5 shrink-0" />
-              </Button>
-            </ListCell>
-            <ListCell>
-              <ListStatus tone={member.status === 'active' ? 'success' : 'neutral'}>
-                {member.status === 'active' ? m.keylo_member_active() : m.keylo_member_disabled()}
-              </ListStatus>
-            </ListCell>
+            <ListHead className="@sm/list-panel:w-1/5">{m.keylo_member_status()}</ListHead>
             {canReadRoles && (
-              <ListCell className="text-end">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={(event) => onOpen(member, event.currentTarget)}
-                >
-                  {canManage ? m.keylo_member_manage_roles() : m.keylo_member_view_roles()}
-                </Button>
-              </ListCell>
+              <ListHead className="text-end @sm/list-panel:w-1/5">
+                {m.keylo_member_actions()}
+              </ListHead>
             )}
           </ListRow>
-        ))}
-      </ListBody>
-    </ListTable>
+        </ListHeader>
+        <ListBody>
+          {members.map((member) => (
+            <ListRow key={member.id}>
+              <ListCell className="min-w-24 font-medium wrap-anywhere whitespace-normal">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="text-primary h-auto max-w-full justify-start px-0 text-start wrap-anywhere whitespace-normal hover:underline"
+                  aria-label={m.keylo_member_view_detail({ name: member.name })}
+                  onClick={(event) => onDetail(member, event.currentTarget)}
+                >
+                  <span className="min-w-0 wrap-anywhere">{member.name}</span>
+                  <Eye aria-hidden="true" className="size-3.5 shrink-0" />
+                </Button>
+              </ListCell>
+              <ListCell>
+                <ListStatus tone={member.status === 'active' ? 'success' : 'neutral'}>
+                  {member.status === 'active' ? m.keylo_member_active() : m.keylo_member_disabled()}
+                </ListStatus>
+              </ListCell>
+              {canReadRoles && (
+                <ListCell className="text-end">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={(event) => onOpen(member, event.currentTarget)}
+                  >
+                    {canManage ? <Pencil aria-hidden="true" /> : <Eye aria-hidden="true" />}
+                    {canManage ? m.keylo_member_manage_roles() : m.keylo_member_view_roles()}
+                  </Button>
+                </ListCell>
+              )}
+            </ListRow>
+          ))}
+        </ListBody>
+      </ListTable>
+    </OrganizationDirectoryTable>
   )
 }
 

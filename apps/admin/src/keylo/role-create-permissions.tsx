@@ -6,6 +6,7 @@ import type { OrganizationPermission } from './contracts'
 import { ErrorNotice } from './feedback'
 import { permissionLabel } from './org-ui'
 import type { useRoleCreate } from './role-create-state'
+import { groupRolePermissions } from './role-permission-groups'
 
 export function RolePermissionField({
   form,
@@ -56,37 +57,6 @@ export function RolePermissionField({
   )
 }
 
-function permissionGroup(permission: OrganizationPermission) {
-  switch (permission.split('.')[1]) {
-    case 'invitations':
-      return m.keylo_insights_invitations()
-    case 'members':
-      return m.keylo_members_page()
-    case 'roles':
-      return m.keylo_roles_page()
-    case 'audit':
-      return m.keylo_audit_page()
-    case 'dictionaries':
-      return m.keylo_dictionaries_page()
-    case 'parameters':
-      return m.keylo_parameters_page()
-    case 'announcements':
-      return m.keylo_announcements_page()
-    case 'files':
-      return m.keylo_insights_files()
-    case 'approvals':
-      return m.keylo_approval_page()
-    case 'login_statistics':
-      return m.keylo_perm_login_statistics()
-    case 'dictionary_job_statistics':
-      return m.keylo_perm_dictionary_job_statistics()
-    case 'dictionary_job_results':
-      return m.keylo_insights_jobs()
-    default:
-      return m.keylo_role_create_permissions()
-  }
-}
-
 export function PermissionChoices({
   permissions,
   selected,
@@ -104,20 +74,16 @@ export function PermissionChoices({
   idPrefix?: string
   errorId?: string
 }) {
-  const groups = new Map<string, { permission: OrganizationPermission; index: number }[]>()
-  permissions.forEach((permission, index) => {
-    const title = permissionGroup(permission)
-    groups.set(title, [...(groups.get(title) ?? []), { permission, index }])
-  })
+  const groups = groupRolePermissions(permissions)
   return (
     <div className="grid min-w-0 gap-3">
       {Array.from(groups, ([title, items]) => (
         <fieldset key={title} className="grid min-w-0 gap-2 rounded-lg border p-3">
           <legend className="px-1 text-sm font-medium">{title}</legend>
-          {items.map(({ permission, index }) => (
+          {items.map((permission) => (
             <label key={permission} className="relative flex min-w-0 items-center gap-3 text-sm">
               <Checkbox
-                id={`keylo-${idPrefix}_permission_${index}`}
+                id={`keylo-${idPrefix}_permission_${permissions.indexOf(permission)}`}
                 name="permissions"
                 value={permission}
                 checked={selected.includes(permission)}

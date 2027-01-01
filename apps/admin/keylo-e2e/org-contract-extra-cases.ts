@@ -99,6 +99,41 @@ for (const status of [401, 403] as const) {
   })
 }
 
+for (const width of [320, 390]) {
+  test(`organization directories expose actions without horizontal scrolling at ${width}px`, async ({
+    page,
+    orgApi,
+  }) => {
+    await page.setViewportSize({ width, height: 760 })
+    await orgLogin(page)
+    await page.goto('/organization/roles')
+    const roles = page.getByRole('region', { name: '角色与权限' })
+    await expect(roles.getByRole('button', { name: /权限管理/ }).first()).toBeVisible()
+    await expect
+      .poll(() => roles.evaluate((element) => element.scrollWidth - element.clientWidth))
+      .toBeLessThanOrEqual(1)
+    const roleMenu = roles.getByRole('button', { name: /权限管理/ }).first()
+    await expect(roleMenu).toBeInViewport()
+    await roleMenu.click()
+    await expect(page.getByRole('menuitem', { name: '查看权限' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await page.goto('/organization/members')
+    const members = page.getByRole('region', { name: '组织成员' })
+    const row = members.getByRole('row').filter({ hasText: 'Example member' })
+    await expect(row.getByRole('button', { name: '管理角色' })).toBeVisible()
+    await expect
+      .poll(() => members.evaluate((element) => element.scrollWidth - element.clientWidth))
+      .toBeLessThanOrEqual(1)
+    await expect(row.getByRole('button', { name: '查看成员详情 Example member' })).toBeInViewport()
+    await expect(page.getByRole('button', { name: '邀请成员' })).toBeVisible()
+    await expect(page.getByRole('button', { name: '我发出的邀请' })).toBeVisible()
+    await row.getByRole('button', { name: '管理角色' }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    expect(orgApi.reads.some((path) => path.includes('/roles?'))).toBe(true)
+    expect(orgApi.reads.some((path) => path.includes('/members?'))).toBe(true)
+  })
+}
+
 test('role and member lists and audit use server pagination and filters', async ({
   page,
   orgApi,
@@ -109,7 +144,7 @@ test('role and member lists and audit use server pagination and filters', async 
   await expect(page.getByText('组织管理员', { exact: true }).first()).toBeVisible()
   await page.getByRole('button', { name: '下一页' }).click()
   const restricted = page.getByRole('cell', {
-    name: '查看角色详情 Extra role 18 共享角色 此角色不可变更。 权限管理 Extra role 18',
+    name: '查看角色详情 Extra role 18 共享角色 此角色不可变更。',
     exact: true,
   })
   await expect(restricted).toBeVisible()
@@ -119,7 +154,11 @@ test('role and member lists and audit use server pagination and filters', async 
   await expect(
     restricted.getByRole('button', { name: '查看角色详情 Extra role 18', exact: true }),
   ).toBeVisible()
-  await restricted.getByRole('button', { name: '权限管理 Extra role 18', exact: true }).click()
+  const row = page.getByRole('row').filter({ has: restricted })
+  const actions = row.getByRole('cell').last()
+  await expect(actions.getByText('共享角色不属于当前组织，仅可查看。')).toBeVisible()
+  await expect(actions.getByRole('button', { name: '编辑权限', exact: true })).toHaveCount(0)
+  await actions.getByRole('button', { name: '权限管理 Extra role 18', exact: true }).click()
   await expect(page.getByRole('menuitem', { name: '查看权限', exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect

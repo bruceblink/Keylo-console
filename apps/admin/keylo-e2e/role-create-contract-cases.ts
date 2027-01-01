@@ -2,7 +2,7 @@ import { expect, type Page, type Request } from '@playwright/test'
 
 import { failure } from './contract-server'
 import { test } from './org-contract-cases'
-import { adminRole, memberRole, orgPath, type OrgContractServer } from './org-contract-server'
+import { adminRole, etag, memberRole, orgPath, type OrgContractServer } from './org-contract-server'
 import { orgLogin } from './org-contract-ui'
 
 const roles = `${orgPath}/roles`
@@ -80,6 +80,63 @@ test('organization role creation uses the catalog and opens the new role detail'
   expect(writes).toHaveLength(1)
   expect(writes[0].key).toMatch(/^[A-Za-z0-9_-]{16,64}$/)
   expect(writes[0].body).toEqual({ name: custom.name, permissions: [permission] })
+})
+
+test('a newly created role exposes permission editing directly', async ({ page, orgApi }) => {
+  installCatalog(orgApi)
+  orgApi.permissions.push('organization.roles.write')
+  let created = false
+  let current = custom
+  const writes: { match: string | undefined; body: unknown }[] = []
+  orgApi.override('POST', roles, () => {
+    created = true
+    return { status: 201, json: custom }
+  })
+  orgApi.override('GET', roles, () => ({
+    status: 200,
+    json: {
+      items: created ? [current] : [],
+      pagination: { page: 1, page_size: 20, total: created ? 1 : 0, total_pages: 1 },
+    },
+  }))
+  orgApi.override('GET', `${roles}/${roleId}`, () => ({ status: 200, json: current }))
+  orgApi.override('GET', `${roles}/${roleId}/edit-context`, () => ({
+    status: 200,
+    json: {
+      role: current,
+      delegable_permissions: ['organization.dictionaries.read', permission],
+      direct_member_count: 2,
+    },
+    headers: { ETag: etag },
+  }))
+  orgApi.override('PUT', `${roles}/${roleId}`, (request) => {
+    writes.push({ match: request.headers()['if-match'], body: request.postDataJSON() })
+    current = { ...custom, permissions: ['organization.dictionaries.read', permission] }
+    return { status: 200, json: current, headers: { ETag: etag } }
+  })
+  const { dialog } = await openForm(page)
+  await fillForm(page)
+  await submit(page)
+  const detail = page.getByRole('dialog', { name: '角色详情' })
+  await expect(detail).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  const row = page.getByRole('row').filter({ hasText: custom.name })
+  const edit = row.getByRole('button', { name: '编辑权限', exact: true })
+  await expect(edit).toBeVisible()
+  await edit.click()
+  const editor = page.getByRole('dialog', { name: '编辑角色' })
+  await expect(editor.getByRole('checkbox', { name: '查看参数' })).toBeChecked()
+  await editor.getByRole('checkbox', { name: '查看字典' }).check()
+  await editor.getByRole('button', { name: '核对变更' }).click()
+  await expect(editor.getByText('直接关联成员', { exact: true })).toBeVisible()
+  await editor.getByRole('button', { name: '确认保存' }).click()
+  await expect.poll(() => writes.length).toBe(1)
+  await expect(editor).toHaveCount(0)
+  expect(writes[0]).toEqual({
+    match: etag,
+    body: { name: custom.name, permissions: ['organization.dictionaries.read', permission] },
+  })
 })
 
 test('organization role name conflict preserves the draft for an explicit retry', async ({

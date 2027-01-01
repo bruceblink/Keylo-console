@@ -19,6 +19,8 @@ import {
   ListRow,
   ListTable,
 } from './list-panel'
+import { Can } from './org-access'
+import { OrganizationDirectoryTable } from './organization-directory-table'
 import {
   canManageRole,
   RoleOrigin,
@@ -60,7 +62,6 @@ function RolePermissionMenu({
       <DropdownMenuTrigger
         ref={trigger}
         render={<Button variant="outline" size="sm" />}
-        className="mt-2"
         aria-label={`${m.keylo_role_permission_menu()} ${roleName(role)}`}
       >
         {m.keylo_role_permission_menu()}
@@ -101,50 +102,76 @@ export function RolesList({
     return <ListEmptyState>{m.keylo_roles_empty()}</ListEmptyState>
   }
   return (
-    <ListTable label={m.keylo_roles_page()}>
-      <ListHeader>
-        <ListRow>
-          <ListHead className="min-w-32">{m.keylo_role_name()}</ListHead>
-          <ListHead>{m.keylo_role_status()}</ListHead>
-          <ListHead className="min-w-44">{m.keylo_role_permissions()}</ListHead>
-        </ListRow>
-      </ListHeader>
-      <ListBody>
-        {roles.map((role) => (
-          <ListRow key={role.id}>
-            <ListCell className="min-w-32 font-medium wrap-anywhere whitespace-normal">
-              <Button
-                type="button"
-                variant="ghost"
-                className="text-primary h-auto max-w-full justify-start px-0 text-start wrap-anywhere whitespace-normal hover:underline"
-                aria-label={m.keylo_role_view_detail({ name: roleName(role) })}
-                onClick={(event) => onOpen(role, event.currentTarget)}
-              >
-                {roleName(role)}
-              </Button>
-              <div>
-                <RoleOrigin role={role} />
-              </div>
-              <RoleRestriction role={role} />
-              <div>
-                <RolePermissionMenu
-                  role={role}
-                  mayEdit={role.status === 'active' && canManageRole(role, organizationId, mayEdit)}
-                  editBlocked={editBlocked}
-                  onOpen={onOpen}
-                  onEdit={onEdit}
-                />
-              </div>
-            </ListCell>
-            <ListCell>
-              <RoleStatusBadge role={role} />
-            </ListCell>
-            <ListCell className="whitespace-normal">
-              <RolePermissions role={role} />
-            </ListCell>
+    <OrganizationDirectoryTable>
+      <ListTable label={m.keylo_roles_page()}>
+        <ListHeader>
+          <ListRow>
+            <ListHead className="min-w-32">{m.keylo_role_name()}</ListHead>
+            <ListHead>{m.keylo_role_status()}</ListHead>
+            <ListHead className="min-w-44">{m.keylo_role_permissions()}</ListHead>
+            <ListHead className="text-end">{m.keylo_member_actions()}</ListHead>
           </ListRow>
-        ))}
-      </ListBody>
-    </ListTable>
+        </ListHeader>
+        <ListBody>
+          {roles.map((role) => (
+            <ListRow key={role.id}>
+              <ListCell className="min-w-32 font-medium wrap-anywhere whitespace-normal">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="text-primary h-auto max-w-full justify-start px-0 text-start wrap-anywhere whitespace-normal hover:underline"
+                  aria-label={m.keylo_role_view_detail({ name: roleName(role) })}
+                  onClick={(event) => onOpen(role, event.currentTarget)}
+                >
+                  {roleName(role)}
+                </Button>
+                <div>
+                  <RoleOrigin role={role} />
+                </div>
+                <RoleRestriction role={role} />
+              </ListCell>
+              <ListCell>
+                <RoleStatusBadge role={role} />
+              </ListCell>
+              <ListCell className="whitespace-normal">
+                <RolePermissions role={role} />
+              </ListCell>
+              <ListCell className="text-end whitespace-normal">
+                <div className="flex flex-wrap items-center justify-end gap-2 @max-xl/list-panel:justify-start">
+                  {role.status === 'active' && canManageRole(role, organizationId, mayEdit) && (
+                    <Can permission="organization.roles.write">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={editBlocked}
+                        onClick={(event) => onEdit(role, event.currentTarget)}
+                      >
+                        <Pencil aria-hidden="true" />
+                        {m.keylo_role_permission_edit()}
+                      </Button>
+                    </Can>
+                  )}
+                  <RolePermissionMenu
+                    role={role}
+                    mayEdit={
+                      role.status === 'active' && canManageRole(role, organizationId, mayEdit)
+                    }
+                    editBlocked={editBlocked}
+                    onOpen={onOpen}
+                    onEdit={onEdit}
+                  />
+                </div>
+                {role.owner_organization_id === undefined && (
+                  <p className="text-muted-foreground mt-1 text-xs @xl/list-panel:text-end">
+                    {m.keylo_role_shared_scope()}
+                  </p>
+                )}
+              </ListCell>
+            </ListRow>
+          ))}
+        </ListBody>
+      </ListTable>
+    </OrganizationDirectoryTable>
   )
 }
