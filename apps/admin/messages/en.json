@@ -3508,5 +3508,7 @@
   "keylo_session_policy_invalid": "Enter valid minutes. Idle limits must be 5–120 minutes and maximum lifetimes 15–1440 minutes. Idle limits cannot exceed maximum lifetimes.",
   "keylo_session_policy_saved": "Session security policy saved. New sign-ins will use the new policy.",
   "keylo_session_policy_latest": "The policy changed or the save result is unconfirmed. Review the latest server values before continuing.",
-  "keylo_session_policy_accept": "Confirm review of the latest version"
+  "keylo_session_policy_accept": "Confirm review of the latest version",
+  "keylo_compact_permission_count": "{count}",
+  "keylo_compact_role_custom": "Custom"
 }

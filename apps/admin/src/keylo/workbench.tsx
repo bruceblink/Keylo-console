@@ -123,8 +123,8 @@ function WorkbenchContent({ data, children }: { data: Workbench; children: React
       )}
       {counts.some(([, , count]) => count !== undefined) && (
         <section className="grid gap-3">
-          <h3 className="font-semibold">{m.keylo_workbench_counts()}</h3>
-          <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <h3 className="text-base font-semibold tracking-tight">{m.keylo_workbench_counts()}</h3>
+          <dl className="content-indent grid grid-cols-2 gap-3 lg:grid-cols-4">
             {counts.map(
               ([key, label, count]) =>
                 count !== undefined && (
@@ -141,7 +141,7 @@ function WorkbenchContent({ data, children }: { data: Workbench; children: React
       <div className="grid min-w-0 gap-4 border-t pt-4 @3xl/content:grid-cols-2">
         <section className="grid min-w-0 content-start gap-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-semibold">
+            <h3 className="text-base font-semibold tracking-tight">
               <PageLink
                 href="/inbox/announcements"
                 className="hover:text-primary rounded-sm underline-offset-4 hover:underline"
@@ -151,41 +151,49 @@ function WorkbenchContent({ data, children }: { data: Workbench; children: React
             </h3>
           </div>
           {data.announcements.length ? (
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="content-indent grid gap-3 sm:grid-cols-2">
               {data.announcements.map((item) => (
                 <PublishedAnnouncementCard key={`${item.scope}:${item.id}`} announcement={item} />
               ))}
             </div>
           ) : (
-            <p className="text-muted-foreground text-sm">{m.keylo_published_empty()}</p>
+            <p className="content-indent text-muted-foreground text-sm">
+              {m.keylo_published_empty()}
+            </p>
           )}
         </section>
         {data.show_activity && (
           <section className="grid min-w-0 content-start gap-2">
-            <h3 className="font-semibold">{m.keylo_workbench_activity()}</h3>
+            <h3 className="text-base font-semibold tracking-tight">
+              {m.keylo_workbench_activity()}
+            </h3>
             {data.recent_activity.length ? (
-              <ul className="divide-y rounded-xl border">
-                {data.recent_activity.map((item) => (
-                  <li key={item.id} className="grid gap-1 p-3 text-sm">
-                    <span className="font-medium">{activityLabel(item.action)}</span>
-                    <span className="text-muted-foreground wrap-anywhere tabular-nums">
-                      {formatDateTime(item.occurred_at)} · {item.target_id}
-                    </span>
-                    {audit ? (
-                      <PageLink
-                        href={`${auditPath}?operation_id=${encodeURIComponent(item.operation_id)}`}
-                        className="text-primary w-fit wrap-anywhere underline"
-                      >
-                        {item.operation_id}
-                      </PageLink>
-                    ) : (
-                      <span className="wrap-anywhere tabular-nums">{item.operation_id}</span>
-                    )}
-                  </li>
-                ))}
-              </ul>
+              <div className="content-indent">
+                <ul className="divide-y rounded-xl border">
+                  {data.recent_activity.map((item) => (
+                    <li key={item.id} className="grid gap-1 p-3 text-sm">
+                      <span className="font-medium">{activityLabel(item.action)}</span>
+                      <span className="text-muted-foreground wrap-anywhere tabular-nums">
+                        {formatDateTime(item.occurred_at)} · {item.target_id}
+                      </span>
+                      {audit ? (
+                        <PageLink
+                          href={`${auditPath}?operation_id=${encodeURIComponent(item.operation_id)}`}
+                          className="text-primary w-fit wrap-anywhere underline"
+                        >
+                          {item.operation_id}
+                        </PageLink>
+                      ) : (
+                        <span className="wrap-anywhere tabular-nums">{item.operation_id}</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ) : (
-              <p className="text-muted-foreground text-sm">{m.keylo_workbench_no_activity()}</p>
+              <p className="content-indent text-muted-foreground text-sm">
+                {m.keylo_workbench_no_activity()}
+              </p>
             )}
           </section>
         )}
@@ -232,6 +240,7 @@ export function WorkbenchPanel() {
   const seconds = useRetrySeconds(query.error, query.errorUpdatedAt)
   return (
     <section className="grid min-w-0 gap-4">
+      <h2 className="sr-only">{m.keylo_workbench_page()}</h2>
       {!enabled ? (
         <p role="status" className="text-muted-foreground text-sm">
           {resourcesEnabled(bootstrap) ? m.keylo_session_unknown() : m.keylo_workbench_disabled()}

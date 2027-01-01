@@ -315,12 +315,16 @@ function PlatformCertificatesContent() {
     <div className="flex min-w-0 flex-1 flex-col">
       {!detailId && <BusinessWriteNotice writer={writer} />}
       {!recoveryId && <BusinessWriteNotice writer={recoveryWriter} />}
-      <ListPanel fill>
-        <CertificatePageHeader
-          alerts={alerts}
-          refreshing={refreshing}
-          onRefresh={() => void activeQuery.refetch()}
-        />
+      <ListPanel
+        fill
+        header={
+          <CertificatePageHeader
+            alerts={alerts}
+            refreshing={refreshing}
+            onRefresh={() => void activeQuery.refetch()}
+          />
+        }
+      >
         <CertificateListFilters {...lists} />
         <QueryContent
           pending={activeQuery.isPending}

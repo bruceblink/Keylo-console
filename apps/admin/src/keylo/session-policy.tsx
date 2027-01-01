@@ -49,12 +49,16 @@ export function SessionPolicySection() {
   return (
     <section className="border-border grid gap-3 rounded-lg border p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold">{m.keylo_session_policy()}</h2>
+        <h2 className="text-base font-semibold tracking-tight">{m.keylo_session_policy()}</h2>
         <Button variant="outline" aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? m.common_close() : m.business_details()}
         </Button>
       </div>
-      {open && <SessionPolicyEditor writable={writable} />}
+      {open && (
+        <div className="content-indent">
+          <SessionPolicyEditor writable={writable} />
+        </div>
+      )}
     </section>
   )
 }

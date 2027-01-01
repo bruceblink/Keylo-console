@@ -88,7 +88,7 @@ export function RoleReview({
       {!changes.granted.length && !changes.removed.length && <p>{m.keylo_member_no_changes()}</p>}
       {changes.granted.length > 0 && (
         <section className="grid gap-1">
-          <h3 className="font-medium">{m.keylo_member_grant()}</h3>
+          <h3 className="text-sm font-semibold">{m.keylo_member_grant()}</h3>
           <ul className="list-disc ps-5">
             {changes.granted.map((id) => (
               <ReviewRole key={id} id={id} roles={roles} />
@@ -98,7 +98,7 @@ export function RoleReview({
       )}
       {changes.removed.length > 0 && (
         <section className="grid gap-1">
-          <h3 className="font-medium">{m.keylo_member_revoke()}</h3>
+          <h3 className="text-sm font-semibold">{m.keylo_member_revoke()}</h3>
           <ul className="list-disc ps-5">
             {changes.removed.map((id) => (
               <ReviewRole key={id} id={id} roles={roles} />

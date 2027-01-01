@@ -112,7 +112,7 @@ it('权限较多时保留可展开的完整权限列表', () => {
       }}
     />,
   )
-  expect(html).toContain('<details>')
+  expect(html).toMatch(/<details\b(?![^>]*\bopen(?:=|\s|>))[^>]*>\s*<summary\b/)
   expect(html).toContain(m.keylo_permission_group_count({ count: 7 }))
   expect(html).toContain(m.keylo_role_permission_view())
   expect(html).toContain(m.keylo_permission_group_count({ count: 3 }))

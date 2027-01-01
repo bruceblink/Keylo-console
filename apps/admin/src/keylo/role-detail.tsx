@@ -65,12 +65,14 @@ function RoleFacts({ role }: { role: Role }) {
       </dl>
       <RoleRestriction role={role} />
       <div className="grid gap-2">
-        <h3 className="font-medium">{m.keylo_role_visible_permissions()}</h3>
-        {role.permissions.length ? (
-          <RolePermissions role={role} all />
-        ) : (
-          <p className="text-muted-foreground">{m.keylo_role_no_visible_permissions()}</p>
-        )}
+        <h3 className="text-base font-semibold">{m.keylo_role_visible_permissions()}</h3>
+        <div className="content-indent">
+          {role.permissions.length ? (
+            <RolePermissions role={role} all />
+          ) : (
+            <p className="text-muted-foreground">{m.keylo_role_no_visible_permissions()}</p>
+          )}
+        </div>
       </div>
     </div>
   )

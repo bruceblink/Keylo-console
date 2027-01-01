@@ -139,10 +139,12 @@ export function PublicOidc({ fields, locale }: { fields: [string, string][]; loc
     return (
       <div className="grid gap-4">
         <h1>{m.keylo_public_authorize()}</h1>
-        <p role="alert" className="auth-message">
-          {m.keylo_public_unavailable()}
-        </p>
-        <Button onClick={retry}>{m.keylo_retry()}</Button>
+        <div className="content-indent grid gap-4">
+          <p role="alert" className="auth-message">
+            {m.keylo_public_unavailable()}
+          </p>
+          <Button onClick={retry}>{m.keylo_retry()}</Button>
+        </div>
       </div>
     )
   }
@@ -156,31 +158,33 @@ export function PublicOidc({ fields, locale }: { fields: [string, string][]; loc
   return (
     <div lang={locale} className="grid min-w-0 gap-4">
       <h1>{pending ? m.keylo_verify_title() : m.keylo_public_authorize()}</h1>
-      <section className="border-border bg-muted/35 grid gap-1 rounded-lg border p-3.5">
-        <p className="font-medium wrap-anywhere">{step.client_name}</p>
-        <p className="text-muted-foreground text-sm wrap-anywhere">
-          {m.keylo_public_scopes()} · {step.scope}
-        </p>
-      </section>
-      {step.step === 'consent' ? (
-        <PublicConsent fields={fields} csrf={step.console_csrf_token} />
-      ) : step.console_reauthentication_required ? (
-        <div className="grid gap-3">
-          <p>{m.keylo_public_reauthentication()}</p>
-          {error && <p role="alert">{m.keylo_public_unavailable()}</p>}
-          <Button disabled={busy} onClick={() => void reauthenticate()}>
-            {m.keylo_public_reauthenticate()}
-          </Button>
-        </div>
-      ) : (
-        <PublicOidcCredentials
-          pending={pending}
-          error={error}
-          busy={busy}
-          submit={submit}
-          retry={retry}
-        />
-      )}
+      <div className="content-indent grid gap-4">
+        <section className="border-border bg-muted/35 grid gap-1 rounded-lg border p-3.5">
+          <p className="font-medium wrap-anywhere">{step.client_name}</p>
+          <p className="content-indent text-muted-foreground text-sm wrap-anywhere">
+            {m.keylo_public_scopes()} · {step.scope}
+          </p>
+        </section>
+        {step.step === 'consent' ? (
+          <PublicConsent fields={fields} csrf={step.console_csrf_token} />
+        ) : step.console_reauthentication_required ? (
+          <div className="grid gap-3">
+            <p>{m.keylo_public_reauthentication()}</p>
+            {error && <p role="alert">{m.keylo_public_unavailable()}</p>}
+            <Button disabled={busy} onClick={() => void reauthenticate()}>
+              {m.keylo_public_reauthenticate()}
+            </Button>
+          </div>
+        ) : (
+          <PublicOidcCredentials
+            pending={pending}
+            error={error}
+            busy={busy}
+            submit={submit}
+            retry={retry}
+          />
+        )}
+      </div>
     </div>
   )
 }

@@ -141,18 +141,15 @@ export function InboxFilters({
   )
 }
 
-function InboxCell({ label, children }: { label: string; children: ReactNode }) {
+function InboxCell({ children }: { children: ReactNode }) {
   return (
     <ListCell className="wrap-anywhere whitespace-normal">
-      <span className="business-table-label" aria-hidden="true">
-        {label}
-      </span>
       <div className="business-table-value">{children}</div>
     </ListCell>
   )
 }
 
-/** 打开消息不会改变已读状态。窄屏按字段展示每条消息。 */
+/** 打开消息不会改变已读状态。 */
 export function InboxList({
   items,
   onOpen,
@@ -175,7 +172,7 @@ export function InboxList({
         <ListBody>
           {items.map((item) => (
             <ListRow key={item.id}>
-              <InboxCell label={m.keylo_inbox_view()}>
+              <InboxCell>
                 <Button
                   type="button"
                   variant="ghost"
@@ -186,16 +183,16 @@ export function InboxList({
                   {item.title}
                 </Button>
               </InboxCell>
-              <InboxCell label={m.keylo_inbox_scope()}>{inboxScopeLabel(item.scope)}</InboxCell>
-              <InboxCell label={m.keylo_inbox_published()}>
+              <InboxCell>{inboxScopeLabel(item.scope)}</InboxCell>
+              <InboxCell>
                 <span className="tabular-nums">{inboxDate(item.published_at)}</span>
               </InboxCell>
-              <InboxCell label={m.keylo_inbox_status()}>
+              <InboxCell>
                 <ListStatus tone={item.read_at ? 'neutral' : 'success'}>
                   {item.read_at ? m.keylo_inbox_read() : m.keylo_inbox_unread()}
                 </ListStatus>
               </InboxCell>
-              <InboxCell label={m.keylo_inbox_star_filter()}>
+              <InboxCell>
                 <span className="inline-flex items-center gap-1.5">
                   {item.starred && <Star aria-hidden="true" className="size-4 fill-current" />}
                   {item.starred ? m.keylo_inbox_starred() : m.keylo_inbox_unstarred()}

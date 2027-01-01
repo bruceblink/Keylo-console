@@ -2,7 +2,6 @@ import { Button } from '@/components/ui/button'
 import { formatDateTime } from '@/lib/format-date'
 import { m } from '@/paraglide/messages.js'
 import { Eye } from 'lucide-react'
-import { type ReactNode } from 'react'
 
 import { BusinessWriteNotice } from './business-write'
 import { keyloClient } from './client'
@@ -123,15 +122,6 @@ function WorkloadIdentityTable({
   )
 }
 
-function BindingField({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-muted-foreground text-xs">{label}</dt>
-      <dd className="min-w-0 text-sm wrap-anywhere">{children}</dd>
-    </div>
-  )
-}
-
 function WorkloadIdentityList({
   items,
   onDetail,
@@ -139,43 +129,7 @@ function WorkloadIdentityList({
   items: PlatformWorkloadIdentity[]
   onDetail?: DetailHandler
 }) {
-  return (
-    <>
-      <div className="hidden @min-[56rem]/list-panel:block">
-        <WorkloadIdentityTable items={items} onDetail={onDetail} />
-      </div>
-      <ul
-        aria-label={m.keylo_workload_identities_page()}
-        className="divide-border divide-y @min-[56rem]/list-panel:hidden"
-      >
-        {items.map((item) => (
-          <li key={item.id} className="min-w-0 px-4 py-3">
-            <dl className="grid gap-2">
-              <BindingField label={m.keylo_workload_identities_principal_id()}>
-                <span className="font-mono font-medium tabular-nums">{item.principal_id}</span>
-              </BindingField>
-              <BindingField label={m.keylo_workload_identities_status()}>
-                <BindingStatus status={item.status} />
-              </BindingField>
-              <BindingField label={m.keylo_workload_identities_binding_id()}>
-                <BindingLink id={item.id} onDetail={onDetail} />
-              </BindingField>
-              <BindingField label={m.keylo_workload_identities_type()}>
-                {principalTypes[item.principal_type]()}
-              </BindingField>
-              <BindingField label={m.keylo_certificates_domain()}>{item.trust_domain}</BindingField>
-              <BindingField label={m.keylo_workload_identities_path()}>
-                <span className="font-mono">{item.workload_path}</span>
-              </BindingField>
-              <BindingField label={m.keylo_certificates_validity()}>
-                <BindingValidity item={item} />
-              </BindingField>
-            </dl>
-          </li>
-        ))}
-      </ul>
-    </>
-  )
+  return <WorkloadIdentityTable items={items} onDetail={onDetail} />
 }
 
 function PlatformWorkloadIdentitiesContent() {
@@ -217,16 +171,20 @@ function PlatformWorkloadIdentitiesContent() {
   return (
     <div className="flex min-w-0 flex-1 flex-col">
       {!detailId && <BusinessWriteNotice writer={writer} />}
-      <ListPanel fill>
-        <PlatformCaDirectoryHeader
-          title={m.keylo_workload_identities_page()}
-          description={m.keylo_workload_identities_description()}
-          refreshing={refreshing}
-          onRefresh={() => void query.refetch()}
-          createLabel={m.keylo_workload_identities_create()}
-          onCreate={creatable ? openCreate : undefined}
-          createBlocked={createWriter.blocked}
-        />
+      <ListPanel
+        fill
+        header={
+          <PlatformCaDirectoryHeader
+            title={m.keylo_workload_identities_page()}
+            description={m.keylo_workload_identities_description()}
+            refreshing={refreshing}
+            onRefresh={() => void query.refetch()}
+            createLabel={m.keylo_workload_identities_create()}
+            onCreate={creatable ? openCreate : undefined}
+            createBlocked={createWriter.blocked}
+          />
+        }
+      >
         {!creating && <BusinessWriteNotice writer={createWriter} />}
         <DirectoryListFilter<WorkloadIdentityStatus>
           key={filterKey}

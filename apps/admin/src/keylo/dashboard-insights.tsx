@@ -170,33 +170,35 @@ function ModuleRanking({ data }: { data: Insights }) {
   })
   return (
     <Card className="min-w-0 gap-3 p-4 shadow-none">
-      <h4 className="font-semibold">{m.keylo_insights_modules()}</h4>
-      <p className="text-muted-foreground text-xs">{m.keylo_insights_modules_hint({ total })}</p>
-      {total === 0 ? (
-        <p className="text-muted-foreground text-sm">{m.keylo_insights_empty_modules()}</p>
-      ) : (
-        <ol className="grid gap-3">
-          {top.map(({ module, count }, index) => (
-            <li key={module} className="grid gap-1.5">
-              <div className="flex flex-wrap justify-between gap-2 text-sm">
-                <span className="flex items-center gap-2">
-                  <span className="text-muted-foreground text-xs tabular-nums">{index + 1}.</span>
-                  <ModuleName scope={data.scope} module={module} />
-                </span>
-                <span className="text-muted-foreground text-xs tabular-nums">
-                  {count} · {percent.format(count / total)}
-                </span>
-              </div>
-              <div aria-hidden="true" className="bg-muted h-1.5 overflow-hidden rounded-full">
-                <div
-                  className="bg-primary h-full rounded-full"
-                  style={{ width: `${(count / total) * 100}%` }}
-                />
-              </div>
-            </li>
-          ))}
-        </ol>
-      )}
+      <h4 className="text-base font-semibold tracking-tight">{m.keylo_insights_modules()}</h4>
+      <div className="content-indent grid gap-3">
+        <p className="text-muted-foreground text-xs">{m.keylo_insights_modules_hint({ total })}</p>
+        {total === 0 ? (
+          <p className="text-muted-foreground text-sm">{m.keylo_insights_empty_modules()}</p>
+        ) : (
+          <ol className="grid gap-3">
+            {top.map(({ module, count }, index) => (
+              <li key={module} className="grid gap-1.5">
+                <div className="flex flex-wrap justify-between gap-2 text-sm">
+                  <span className="flex items-center gap-2">
+                    <span className="text-muted-foreground text-xs tabular-nums">{index + 1}.</span>
+                    <ModuleName scope={data.scope} module={module} />
+                  </span>
+                  <span className="text-muted-foreground text-xs tabular-nums">
+                    {count} · {percent.format(count / total)}
+                  </span>
+                </div>
+                <div aria-hidden="true" className="bg-muted h-1.5 overflow-hidden rounded-full">
+                  <div
+                    className="bg-primary h-full rounded-full"
+                    style={{ width: `${(count / total) * 100}%` }}
+                  />
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
     </Card>
   )
 }
@@ -205,7 +207,7 @@ function RecentEvents({ data }: { data: Insights }) {
   return (
     <Card className="min-w-0 gap-3 p-4 shadow-none">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="font-semibold">{m.keylo_insights_recent()}</h4>
+        <h4 className="text-base font-semibold tracking-tight">{m.keylo_insights_recent()}</h4>
         <PageLink
           href={data.scope === 'organization' ? '/audit' : '/audit/platform'}
           className="text-primary text-sm underline"
@@ -213,34 +215,36 @@ function RecentEvents({ data }: { data: Insights }) {
           {m.keylo_insights_audit_link()}
         </PageLink>
       </div>
-      {data.recent.length === 0 ? (
-        <p className="text-muted-foreground text-sm">{m.keylo_insights_empty_recent()}</p>
-      ) : (
-        <ol className="border-border ml-1.5 grid gap-0 border-l">
-          {data.recent.map((event) => (
-            <li key={event.id} className="relative grid gap-1 pb-3 pl-4 text-sm last:pb-0">
-              <span
-                aria-hidden="true"
-                className="bg-muted-foreground ring-background absolute top-1.5 -left-1 size-2 rounded-full ring-2"
-              />
-              <span className="font-medium">
-                {actionLabels[event.action]()} · {moduleLabels[event.module]()}
-              </span>
-              <span className="text-muted-foreground text-xs">
-                {event.result === 'success'
-                  ? m.keylo_audit_success()
-                  : event.result === 'failed'
-                    ? m.keylo_audit_failed()
-                    : m.keylo_audit_denied()}
-                {' · '}
-                <time dateTime={event.occurred_at}>
-                  {formatDateTime(event.occurred_at, 'UTC')} UTC
-                </time>
-              </span>
-            </li>
-          ))}
-        </ol>
-      )}
+      <div className="content-indent">
+        {data.recent.length === 0 ? (
+          <p className="text-muted-foreground text-sm">{m.keylo_insights_empty_recent()}</p>
+        ) : (
+          <ol className="border-border ml-1.5 grid gap-0 border-l">
+            {data.recent.map((event) => (
+              <li key={event.id} className="relative grid gap-1 pb-3 pl-4 text-sm last:pb-0">
+                <span
+                  aria-hidden="true"
+                  className="bg-muted-foreground ring-background absolute top-1.5 -left-1 size-2 rounded-full ring-2"
+                />
+                <span className="font-medium">
+                  {actionLabels[event.action]()} · {moduleLabels[event.module]()}
+                </span>
+                <span className="text-muted-foreground text-xs">
+                  {event.result === 'success'
+                    ? m.keylo_audit_success()
+                    : event.result === 'failed'
+                      ? m.keylo_audit_failed()
+                      : m.keylo_audit_denied()}
+                  {' · '}
+                  <time dateTime={event.occurred_at}>
+                    {formatDateTime(event.occurred_at, 'UTC')} UTC
+                  </time>
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
     </Card>
   )
 }

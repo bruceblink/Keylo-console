@@ -20,14 +20,20 @@ export function RoleEditReview({
   }, [])
   return (
     <div className="grid min-w-0 gap-4">
-      <h2 ref={heading} tabIndex={-1} className="text-base font-medium">
+      <h2
+        ref={heading}
+        tabIndex={-1}
+        className="focus-visible:outline-muted-foreground w-fit max-w-full text-base font-semibold outline-none focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-solid"
+      >
         {m.keylo_role_edit_review_title()}
       </h2>
-      <RoleEditSummary
-        before={form.base.data.role}
-        after={{ name: form.draft.name.trim(), permissions: form.draft.permissions }}
-        members={form.base.data.direct_member_count}
-      />
+      <div className="content-indent">
+        <RoleEditSummary
+          before={form.base.data.role}
+          after={{ name: form.draft.name.trim(), permissions: form.draft.permissions }}
+          members={form.base.data.direct_member_count}
+        />
+      </div>
       <p className="text-muted-foreground text-sm">{m.keylo_role_edit_impact()}</p>
       <BusinessWriteNotice writer={writer} />
       <DialogFooter>

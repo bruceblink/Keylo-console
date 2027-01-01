@@ -154,7 +154,7 @@ function InboxContent({
         </p>
       )}
       {!selected && <BusinessWriteNotice writer={writer} />}
-      <ListPanel fill>
+      <ListPanel fill inset>
         <div className="border-border grid gap-2 border-b px-4 py-3">
           <InboxRelatedLinks context="inbox" />
           {data && page <= lastPage && (

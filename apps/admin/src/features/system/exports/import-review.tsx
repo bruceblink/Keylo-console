@@ -51,7 +51,7 @@ function Issues({ id }: { id: string }) {
         tabIndex={0}
         aria-label={m.transfer_import_issues()}
       >
-        <table className="w-full text-start text-sm">
+        <table className="w-full text-center text-sm">
           <thead className="bg-muted sticky top-0">
             <tr>
               <th scope="col" className="px-3 py-2 text-center whitespace-nowrap">

@@ -19,11 +19,14 @@ interface RowActionsProps {
 }
 
 /**
- * 表格行操作容器：统一右对齐、紧凑间距，与「操作」表头保持同一视觉基线。
+ * 表格行操作容器保持紧凑间距，与居中的「操作」表头对齐。
  */
 export function RowActions({ children }: RowActionsProps) {
   return (
-    <div className="inline-flex items-center gap-0.5 align-middle" data-slot="row-actions">
+    <div
+      className="inline-flex items-center justify-center gap-0.5 align-middle"
+      data-slot="row-actions"
+    >
       {children}
     </div>
   )

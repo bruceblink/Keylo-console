@@ -60,27 +60,31 @@ export function AccountPermissions({ session, locked }: { session: Session; lock
         aria-labelledby={organizationHeading}
         className="bg-card text-card-foreground grid min-w-0 content-start gap-3 rounded-xl border p-4"
       >
-        <h2 id={organizationHeading} className="text-sm font-semibold">
+        <h2 id={organizationHeading} className="text-base font-semibold tracking-tight">
           {m.keylo_permissions()}
         </h2>
-        {showOrganizationPermissions ? (
-          <AccountPermissionGroups permissions={session.permissions} label={permissionLabel} />
-        ) : (
-          <p className="text-muted-foreground text-sm">{m.keylo_no_permissions()}</p>
-        )}
+        <div className="content-indent">
+          {showOrganizationPermissions ? (
+            <AccountPermissionGroups permissions={session.permissions} label={permissionLabel} />
+          ) : (
+            <p className="text-muted-foreground text-sm">{m.keylo_no_permissions()}</p>
+          )}
+        </div>
       </section>
       {showPlatform && (
         <section
           aria-labelledby={platformHeading}
           className="bg-card text-card-foreground grid min-w-0 content-start gap-3 rounded-xl border p-4"
         >
-          <h2 id={platformHeading} className="text-sm font-semibold">
+          <h2 id={platformHeading} className="text-base font-semibold tracking-tight">
             {m.keylo_platform_permissions()}
           </h2>
-          <AccountPermissionGroups
-            permissions={session.platform_permissions}
-            label={platformPermissionLabel}
-          />
+          <div className="content-indent">
+            <AccountPermissionGroups
+              permissions={session.platform_permissions}
+              label={platformPermissionLabel}
+            />
+          </div>
         </section>
       )}
     </div>
@@ -112,14 +116,16 @@ function AccountOrganization({
       }
     >
       {!overview && (
-        <h2 className="text-sm font-semibold">{m.keylo_account_organization_selection()}</h2>
+        <h2 className="text-base font-semibold tracking-tight">
+          {m.keylo_account_organization_selection()}
+        </h2>
       )}
       <form
         method="post"
         className={
           overview
             ? 'grid min-w-0 gap-2 @2xl/content:grid-cols-[minmax(0,20rem)_auto] @2xl/content:items-end @2xl/content:justify-start'
-            : 'grid min-w-0 gap-2 @2xl/content:grid-cols-[minmax(0,1fr)_auto] @2xl/content:items-end'
+            : 'content-indent grid min-w-0 gap-2 @2xl/content:grid-cols-[minmax(0,1fr)_auto] @2xl/content:items-end'
         }
         onSubmit={(event) => {
           event.preventDefault()
@@ -233,74 +239,65 @@ function AccountContent({ account }: { account: boolean }) {
       {account ? (
         <PageHeader title={title} description={m.keylo_account_intro()} />
       ) : (
-        <header className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-          <h1 className="text-xl font-semibold tracking-tight focus:outline-none sm:text-2xl">
-            {title}
-          </h1>
-          <span aria-hidden="true" className="text-muted-foreground text-sm">
-            /
-          </span>
-          <h2 className="text-muted-foreground text-sm font-medium">{m.keylo_workbench_page()}</h2>
-          <p className="text-muted-foreground hidden min-w-0 truncate text-xs @4xl/content:block">
-            {m.keylo_workbench_description()}
+        <PageHeader title={title} description={m.keylo_workbench_description()} />
+      )}
+      <div className="content-indent grid min-w-0 gap-4">
+        <ErrorNotice error={feedback.error} seconds={feedback.seconds} />
+        {notice && (
+          <p role="status" className="text-muted-foreground text-sm">
+            {notice}
           </p>
-        </header>
-      )}
-      <ErrorNotice error={feedback.error} seconds={feedback.seconds} />
-      {notice && (
-        <p role="status" className="text-muted-foreground text-sm">
-          {notice}
-        </p>
-      )}
-      <div
-        className={
-          account
-            ? 'grid min-w-0 gap-3'
-            : 'bg-card grid min-w-0 items-end gap-3 rounded-xl border p-3 @3xl/content:grid-cols-[minmax(0,1fr)_auto] @3xl/content:p-4'
-        }
-      >
-        {transitioning ? (
-          <p role="status">{m.keylo_session_transition()}</p>
-        ) : (
-          <AccountOrganization
-            session={session}
-            selected={selected}
-            setSelected={setSelected}
-            disabled={feedback.busy || locked || Boolean(feedback.seconds)}
-            submit={switchOrg}
-            overview={!account}
-          />
         )}
-        {!account && <OverviewPermissionSummary session={session} locked={locked} />}
-      </div>
-      {account ? (
-        <PersonalProfileCard
-          key={`${session.user.id}:${scopeVersion}`}
-          userId={session.user.id}
-          locked={locked}
-        />
-      ) : (
-        <WorkbenchPanel />
-      )}
-      {account && <AccountPermissions session={session} locked={locked} />}
-      {account && <AccountTotp locked={locked} />}
-      <div className="flex flex-wrap gap-2 border-t pt-4">
-        <Button
-          variant="outline"
-          className="h-11 px-4"
-          disabled={feedback.busy || transitioning || Boolean(feedback.seconds)}
-          onClick={refresh}
+        <div
+          className={
+            account
+              ? 'grid min-w-0 gap-3'
+              : 'bg-card grid min-w-0 items-end gap-3 rounded-xl border p-3 @3xl/content:grid-cols-[minmax(0,1fr)_auto] @3xl/content:p-4'
+          }
         >
-          {m.keylo_refresh()}
-        </Button>
-        <Button
-          variant="destructive"
-          className="h-11 px-4"
-          disabled={feedback.busy || locked || Boolean(feedback.seconds)}
-          onClick={logout}
-        >
-          {m.keylo_logout()}
-        </Button>
+          {transitioning ? (
+            <p role="status">{m.keylo_session_transition()}</p>
+          ) : (
+            <AccountOrganization
+              session={session}
+              selected={selected}
+              setSelected={setSelected}
+              disabled={feedback.busy || locked || Boolean(feedback.seconds)}
+              submit={switchOrg}
+              overview={!account}
+            />
+          )}
+          {!account && <OverviewPermissionSummary session={session} locked={locked} />}
+        </div>
+        {account ? (
+          <PersonalProfileCard
+            key={`${session.user.id}:${scopeVersion}`}
+            userId={session.user.id}
+            locked={locked}
+          />
+        ) : (
+          <WorkbenchPanel />
+        )}
+        {account && <AccountPermissions session={session} locked={locked} />}
+        {account && <AccountTotp locked={locked} />}
+        <div className="flex flex-wrap gap-2 border-t pt-4">
+          <Button
+            variant="outline"
+            className="h-11 px-4"
+            disabled={feedback.busy || transitioning || Boolean(feedback.seconds)}
+            onClick={refresh}
+          >
+            {m.keylo_refresh()}
+          </Button>
+          <Button
+            variant="destructive"
+            className="h-11 px-4"
+            disabled={feedback.busy || locked || Boolean(feedback.seconds)}
+            onClick={logout}
+          >
+            {m.keylo_logout()}
+          </Button>
+        </div>
       </div>
     </>
   )

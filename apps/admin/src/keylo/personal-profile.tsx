@@ -37,7 +37,7 @@ function ProfileFacts({ profile }: { profile: PersonalProfile }) {
     ],
   ]
   return (
-    <dl className="grid gap-3 text-sm">
+    <dl className="content-indent grid gap-3 text-sm">
       {facts.map(([label, value]) => (
         <div key={label} className="grid min-w-0 gap-1 sm:grid-cols-[9rem_1fr]">
           <dt className="text-muted-foreground">{label}</dt>
@@ -65,8 +65,8 @@ function ProfileSecurity({ profile }: { profile: PersonalProfile }) {
   ]
   return (
     <section className="bg-card text-card-foreground grid content-start gap-3 rounded-xl border p-4">
-      <h2 className="text-sm font-semibold">{m.keylo_profile_security()}</h2>
-      <dl className="grid gap-3 text-sm">
+      <h2 className="text-base font-semibold tracking-tight">{m.keylo_profile_security()}</h2>
+      <dl className="content-indent grid gap-3 text-sm">
         {facts.map(([label, value]) => (
           <div key={label} className="flex min-w-0 flex-wrap items-center justify-between gap-2">
             <dt className="text-muted-foreground">{label}</dt>
@@ -227,7 +227,7 @@ function ProfileDialog({
             event.preventDefault()
             editor.submit()
           }}
-          className="grid min-w-0 gap-4"
+          className="content-indent grid min-w-0 gap-4"
         >
           <ProfileEditorFields intent={intent} editor={editor} writer={writer} />
           <BusinessWriteNotice writer={writer} />
@@ -284,7 +284,7 @@ export function PersonalProfileCard({ userId, locked }: { userId: string; locked
   return (
     <div className="grid min-w-0 gap-3 @3xl/content:grid-cols-2">
       <section className="bg-card text-card-foreground grid content-start gap-3 rounded-xl border p-4">
-        <h2 className="text-sm font-semibold">{m.keylo_profile_title()}</h2>
+        <h2 className="text-base font-semibold tracking-tight">{m.keylo_profile_title()}</h2>
         {query.isPending && !locked && <PageLoading compact />}
         <ErrorNotice error={query.error} seconds={seconds} />
         <ErrorNotice error={feedback.error} seconds={feedback.seconds} />
@@ -300,7 +300,7 @@ export function PersonalProfileCard({ userId, locked }: { userId: string; locked
         {current && (
           <>
             <ProfileFacts profile={current.data} />
-            <div className="flex flex-wrap gap-2">
+            <div className="content-indent flex flex-wrap gap-2">
               <Button
                 variant="outline"
                 disabled={writer.blocked || writer.feedback.busy}

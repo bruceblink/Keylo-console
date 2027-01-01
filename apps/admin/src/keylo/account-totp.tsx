@@ -26,7 +26,7 @@ function TotpPanel({ locked }: { locked: boolean }) {
   return (
     <section className="bg-card text-card-foreground grid min-w-0 gap-3 rounded-xl border p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold">{m.keylo_totp_title()}</h2>
+        <h2 className="text-base font-semibold tracking-tight">{m.keylo_totp_title()}</h2>
         <Button
           variant="outline"
           disabled={locked}
@@ -36,7 +36,11 @@ function TotpPanel({ locked }: { locked: boolean }) {
           {open ? m.common_close() : m.keylo_totp_manage()}
         </Button>
       </div>
-      {open && !locked && <TotpControls close={() => setOpen(false)} />}
+      {open && !locked && (
+        <div className="content-indent">
+          <TotpControls close={() => setOpen(false)} />
+        </div>
+      )}
     </section>
   )
 }

@@ -71,7 +71,7 @@ function CreateDialog({
         </DialogHeader>
         <form
           noValidate
-          className="grid min-w-0 gap-4"
+          className="content-indent grid min-w-0 gap-4"
           onSubmit={(event) => {
             event.preventDefault()
             if (busy) {

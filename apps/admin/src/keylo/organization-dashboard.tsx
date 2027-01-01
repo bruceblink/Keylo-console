@@ -91,14 +91,14 @@ export function DashboardMetricCards({ data }: { data: AuditMetrics }) {
           className="flex min-w-0 flex-col items-start gap-1 overflow-hidden p-3 shadow-none sm:p-4"
         >
           <dt className="text-muted-foreground text-xs font-medium wrap-anywhere">{label}</dt>
-          <dd className="text-3xl font-bold tracking-tight tabular-nums">
+          <dd className="content-indent text-3xl font-bold tracking-tight tabular-nums">
             {current.toLocaleString()}
           </dd>
-          <dd className="text-muted-foreground text-xs wrap-anywhere tabular-nums">
+          <dd className="content-indent text-muted-foreground text-xs wrap-anywhere tabular-nums">
             {m.keylo_dashboard_previous()} · {previous.toLocaleString()}
           </dd>
           {data.buckets.some((bucket) => bucket.current[key] > 0) && (
-            <dd className="w-full">
+            <dd className="content-indent w-full">
               <MetricSparkline values={data.buckets.map((bucket) => bucket.current[key])} />
             </dd>
           )}
@@ -255,7 +255,11 @@ function DashboardQuery({ scope, version }: { scope: BusinessScope; version: num
                   : m.keylo_dashboard_login_platform_title()
                 : m.keylo_dashboard_dictionary_job_health_title()}
           </h3>
-          <div role="group" aria-label={m.keylo_dashboard_range()} className="flex flex-wrap gap-1">
+          <div
+            role="group"
+            aria-label={m.keylo_dashboard_range()}
+            className="ms-auto flex flex-wrap justify-end gap-1"
+          >
             {ranges.map((item) => (
               <Button
                 key={item}
@@ -271,27 +275,35 @@ function DashboardQuery({ scope, version }: { scope: BusinessScope; version: num
           </div>
         </div>
       )}
-      {auditAllowed && (
-        <>
-          <AuditMetricsQuery
-            scope={scope}
+      <div
+        className={
+          auditAllowed || loginAllowed || dictionaryJobOrganization
+            ? 'content-indent grid gap-3'
+            : 'grid gap-3'
+        }
+      >
+        {auditAllowed && (
+          <>
+            <AuditMetricsQuery
+              scope={scope}
+              range={range}
+              version={version}
+              loginAllowed={Boolean(loginAllowed)}
+            />
+            <DashboardInsightsPanel scope={scope} range={range} version={version} />
+          </>
+        )}
+        {loginAllowed && <DashboardLoginStatistics scope={scope} range={range} version={version} />}
+        {dictionaryJobOrganization && (
+          <DashboardDictionaryJobHealth
+            organizationId={dictionaryJobOrganization}
             range={range}
             version={version}
-            loginAllowed={Boolean(loginAllowed)}
+            showTitle={Boolean(auditAllowed || loginAllowed)}
           />
-          <DashboardInsightsPanel scope={scope} range={range} version={version} />
-        </>
-      )}
-      {loginAllowed && <DashboardLoginStatistics scope={scope} range={range} version={version} />}
-      {dictionaryJobOrganization && (
-        <DashboardDictionaryJobHealth
-          organizationId={dictionaryJobOrganization}
-          range={range}
-          version={version}
-          showTitle={Boolean(auditAllowed || loginAllowed)}
-        />
-      )}
-      {healthAllowed && <DashboardHealthPanel scope={scope} version={version} />}
+        )}
+        {healthAllowed && <DashboardHealthPanel scope={scope} version={version} />}
+      </div>
     </section>
   )
 }
@@ -338,7 +350,9 @@ function DashboardScopes({
           ))}
         </div>
       )}
-      <DashboardQuery scope={scope} version={version} />
+      <div className="content-indent">
+        <DashboardQuery scope={scope} version={version} />
+      </div>
     </section>
   )
 }

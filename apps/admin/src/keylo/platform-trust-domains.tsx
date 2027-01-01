@@ -117,16 +117,20 @@ function PlatformTrustDomainsContent() {
   return (
     <div className="flex min-w-0 flex-1 flex-col">
       {!detailId && <BusinessWriteNotice writer={writer} />}
-      <ListPanel fill>
-        <PlatformCaDirectoryHeader
-          title={m.keylo_trust_domains_page()}
-          description={m.keylo_trust_domains_description()}
-          refreshing={refreshing}
-          onRefresh={() => void query.refetch()}
-          createLabel={m.keylo_trust_domains_create()}
-          onCreate={writable ? openCreate : undefined}
-          createBlocked={createWriter.blocked}
-        />
+      <ListPanel
+        fill
+        header={
+          <PlatformCaDirectoryHeader
+            title={m.keylo_trust_domains_page()}
+            description={m.keylo_trust_domains_description()}
+            refreshing={refreshing}
+            onRefresh={() => void query.refetch()}
+            createLabel={m.keylo_trust_domains_create()}
+            onCreate={writable ? openCreate : undefined}
+            createBlocked={createWriter.blocked}
+          />
+        }
+      >
         {!creating && <BusinessWriteNotice writer={createWriter} />}
         <DirectoryListFilter<TrustDomainStatus>
           key={filterKey}

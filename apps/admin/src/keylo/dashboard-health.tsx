@@ -219,7 +219,7 @@ export function DashboardHealthPanel({
           />
         </summary>
         {open && (
-          <div className="mt-3">
+          <div className="content-indent mt-3">
             {deniedPaths.includes(path) ? (
               <DeniedHealth />
             ) : (

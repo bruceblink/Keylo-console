@@ -40,7 +40,7 @@ function InboxMessageContent({
   return (
     <div className="grid min-w-0 gap-4">
       <h2 className="text-lg font-semibold wrap-anywhere">{current.title}</h2>
-      <dl className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-sm">
+      <dl className="content-indent text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-sm">
         <div>
           <dt className="sr-only">{m.keylo_inbox_scope()}</dt>
           <dd>{inboxScopeLabel(current.scope)}</dd>

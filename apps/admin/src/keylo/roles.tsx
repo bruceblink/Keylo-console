@@ -160,18 +160,22 @@ function RolesContent({ organizationId }: { organizationId: string }) {
   const seconds = useRetrySeconds(query.error, query.errorUpdatedAt)
   return (
     <div className="flex min-w-0 flex-1 flex-col">
-      <ListPanel fill>
-        <RolePageHeader
-          refreshing={query.isFetching || Boolean(seconds)}
-          mayCreate={mayCreate}
-          createBlocked={writer.blocked}
-          createTrigger={createTrigger}
-          onRefresh={() => void query.refetch()}
-          onCreate={() => {
-            writer.clear()
-            setCreating(true)
-          }}
-        />
+      <ListPanel
+        fill
+        header={
+          <RolePageHeader
+            refreshing={query.isFetching || Boolean(seconds)}
+            mayCreate={mayCreate}
+            createBlocked={writer.blocked}
+            createTrigger={createTrigger}
+            onRefresh={() => void query.refetch()}
+            onCreate={() => {
+              writer.clear()
+              setCreating(true)
+            }}
+          />
+        }
+      >
         {can('organization.roles.read') && (
           <DirectoryListFilter
             label={m.keylo_directory_role_search()}

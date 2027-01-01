@@ -92,8 +92,8 @@ function StatisticsTable({ title, data, rows }: { title: string; data: Statistic
       tabIndex={0}
       className="focus-visible:ring-ring min-w-0 overflow-x-auto rounded-lg border focus-visible:ring-2"
     >
-      <table className="[&_tr>*:not(:last-child)]:border-border w-full text-left text-sm tabular-nums [&_tr>*:not(:last-child)]:border-r">
-        <caption className="px-2 pb-2 text-left font-semibold">{title}</caption>
+      <table className="[&_tr>*:not(:last-child)]:border-border w-full text-center text-sm tabular-nums [&_tr>*:not(:last-child)]:border-r">
+        <caption className="px-2 pb-2 text-center font-semibold">{title}</caption>
         <thead>
           <tr className="bg-muted/50 border-b text-xs">
             <th scope="col" className="p-2 text-center">
@@ -206,12 +206,14 @@ export function DashboardLoginStatistics(props: Props) {
       : '/platform/dashboard/login-statistics'
   return (
     <Card className="@container min-w-0 gap-3 p-4 shadow-none">
-      <h4 className="font-semibold">{m.keylo_dashboard_login_title()}</h4>
-      {deniedPaths.includes(path) ? (
-        <DeniedStatistics />
-      ) : (
-        <StatisticsQuery {...props} path={path} />
-      )}
+      <h4 className="text-base font-semibold tracking-tight">{m.keylo_dashboard_login_title()}</h4>
+      <div className="content-indent grid gap-3">
+        {deniedPaths.includes(path) ? (
+          <DeniedStatistics />
+        ) : (
+          <StatisticsQuery {...props} path={path} />
+        )}
+      </div>
     </Card>
   )
 }
@@ -359,8 +361,12 @@ export function DashboardDeviceChart(props: Props) {
       : '/platform/dashboard/login-statistics'
   return (
     <Card className="min-w-0 gap-3 p-4 shadow-none">
-      <h3 className="font-semibold">{m.keylo_dashboard_login_devices()}</h3>
-      {!deniedPaths.includes(path) && <DeviceChartQuery {...props} path={path} />}
+      <h3 className="text-base font-semibold tracking-tight">
+        {m.keylo_dashboard_login_devices()}
+      </h3>
+      <div className="content-indent">
+        {!deniedPaths.includes(path) && <DeviceChartQuery {...props} path={path} />}
+      </div>
     </Card>
   )
 }

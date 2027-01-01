@@ -155,9 +155,12 @@ test('role permission menu prevents editing shared, disabled and unauthorized ro
   await page.goto('/organization/roles')
   async function checkReadOnlyMenu(name: string) {
     await page.getByRole('button', { name: `权限管理 ${name}`, exact: true }).click()
-    await expect(page.getByRole('menuitem', { name: '查看权限' })).toBeVisible()
-    await expect(page.getByRole('menuitem', { name: '编辑权限' })).toHaveCount(0)
+    const menu = page.getByRole('menu')
+    await expect(menu).toHaveCount(1)
+    await expect(menu.getByRole('menuitem', { name: '查看权限' })).toBeVisible()
+    await expect(menu.getByRole('menuitem', { name: '编辑权限' })).toHaveCount(0)
     await page.keyboard.press('Escape')
+    await expect(menu).toHaveCount(0)
   }
   await checkReadOnlyMenu('共享角色')
   await checkReadOnlyMenu('停用角色')

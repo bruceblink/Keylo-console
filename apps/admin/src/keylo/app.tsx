@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button'
 import { m } from '@/paraglide/messages.js'
-import { lazy, Suspense, useEffect, useLayoutEffect } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react'
 
 import { AcceptInvitationPage } from './accept-invitation'
 import { AccountArea } from './account'
@@ -308,6 +308,7 @@ function AuthenticatedArea({ path, session }: { path: string; session: Session }
 }
 
 export function KeyloApp() {
+  const keyboardNavigation = useRef(false)
   const security = useSessionSecurity()
   const location = useLocation()
   const path = location.split('?')[0]
@@ -321,6 +322,22 @@ export function KeyloApp() {
   useEffect(() => {
     void initialize()
   }, [initialize])
+  useLayoutEffect(() => {
+    function keyboard(event: KeyboardEvent) {
+      if (['Tab', 'Enter', ' '].includes(event.key) || event.altKey) {
+        keyboardNavigation.current = true
+      }
+    }
+    function pointer() {
+      keyboardNavigation.current = false
+    }
+    document.addEventListener('keydown', keyboard, true)
+    document.addEventListener('pointerdown', pointer, true)
+    return () => {
+      document.removeEventListener('keydown', keyboard, true)
+      document.removeEventListener('pointerdown', pointer, true)
+    }
+  }, [])
   useEffect(() => {
     if (destination) {
       navigate(destination, true)
@@ -330,14 +347,35 @@ export function KeyloApp() {
     if (loginEntry) {
       return
     }
-    const heading = document.querySelector('main h1')
     if (phase !== 'ready' || destination) {
       document.title = siteName
     }
-    if (heading instanceof HTMLElement) {
+    const previousFocus = document.activeElement
+    function focusHeading() {
+      const heading = document.querySelector('main h1')
+      if (!(heading instanceof HTMLElement)) {
+        return false
+      }
+      if (document.activeElement !== previousFocus && document.activeElement !== document.body) {
+        return true
+      }
       heading.tabIndex = -1
+      heading.setAttribute('data-route-focus', '')
+      heading.toggleAttribute('data-keyboard-focus', keyboardNavigation.current)
       heading.focus({ preventScroll: true })
+      return true
     }
+    if (focusHeading()) {
+      return
+    }
+    // 懒加载页面的标题可能在路由提交后才出现。用户已移动焦点时保留其选择。
+    const observer = new MutationObserver(() => {
+      if (focusHeading()) {
+        observer.disconnect()
+      }
+    })
+    observer.observe(document.body, { childList: true, subtree: true })
+    return () => observer.disconnect()
   }, [location, phase, siteName, destination, loginEntry])
 
   if (security.sessionLocked) {

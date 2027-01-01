@@ -13,7 +13,7 @@ import {
   type DepartmentVersion,
 } from './department-dialog'
 import { DepartmentsList } from './departments-list'
-import { DepartmentsToolbar } from './departments-toolbar'
+import { DepartmentsFilters, DepartmentsHeader } from './departments-toolbar'
 import { ErrorNotice, useRetrySeconds } from './feedback'
 import { ListPanel, ListPanelFooter } from './list-panel'
 import { organizationKey, readOrganization } from './member-queries'
@@ -138,8 +138,43 @@ function useDepartmentsPage(organizationId: string) {
   }
 }
 
+function DepartmentDialogs({
+  organizationId,
+  model,
+  writable,
+}: {
+  organizationId: string
+  model: ReturnType<typeof useDepartmentsPage>
+  writable: boolean
+}) {
+  const { dialog, setDialog, writer, done } = model
+  if (!dialog || !writable) {
+    return null
+  }
+  return dialog.kind === 'status' ? (
+    <DepartmentStatusDialog
+      organizationId={organizationId}
+      initial={dialog.version}
+      intent={dialog.intent}
+      writer={writer}
+      onClose={() => setDialog(undefined)}
+      onDone={done}
+    />
+  ) : (
+    <DepartmentEditDialog
+      organizationId={organizationId}
+      initial={dialog.kind === 'edit' ? dialog.version : undefined}
+      parent={dialog.kind === 'create' ? dialog.parent : undefined}
+      writer={writer}
+      onClose={() => setDialog(undefined)}
+      onDone={done}
+    />
+  )
+}
+
 export function DepartmentsPage({ organizationId }: { organizationId: string }) {
   usePageTitle(m.keylo_departments_page())
+  const model = useDepartmentsPage(organizationId)
   const {
     can,
     setPage,
@@ -151,7 +186,6 @@ export function DepartmentsPage({ organizationId }: { organizationId: string }) 
     selected,
     setSelected,
     dialog,
-    setDialog,
     navigationError,
     trigger,
     writer,
@@ -161,21 +195,28 @@ export function DepartmentsPage({ organizationId }: { organizationId: string }) 
     navigateParent,
     back,
     closeDetail,
-    done,
     open,
-  } = useDepartmentsPage(organizationId)
+  } = model
   if (!can('organization.departments.read')) {
     return null
   }
   return (
     <div className="flex min-w-0 flex-1 flex-col">
-      <ListPanel fill>
-        <DepartmentsToolbar
+      <ListPanel
+        fill
+        header={
+          <DepartmentsHeader
+            refreshing={query.isFetching || Boolean(seconds)}
+            createBlocked={writer.blocked || parent?.status === 'disabled'}
+            onRefresh={() => void query.refetch()}
+            onCreate={() => open({ kind: 'create', parent })}
+          />
+        }
+      >
+        <DepartmentsFilters
           search={search}
           status={status}
           parent={parent}
-          refreshing={query.isFetching || Boolean(seconds)}
-          createBlocked={writer.blocked || parent?.status === 'disabled'}
           onSearch={(value) => {
             setSearch(value)
             setPage(1)
@@ -184,8 +225,6 @@ export function DepartmentsPage({ organizationId }: { organizationId: string }) 
             setStatus(value)
             setPage(1)
           }}
-          onRefresh={() => void query.refetch()}
-          onCreate={() => open({ kind: 'create', parent })}
           onBack={() => void back()}
           onAll={() => navigateParent()}
         />
@@ -233,27 +272,11 @@ export function DepartmentsPage({ organizationId }: { organizationId: string }) 
         onEdit={(version) => open({ kind: 'edit', version })}
         onStatus={(version, intent) => open({ kind: 'status', version, intent })}
       />
-      {dialog &&
-        can('organization.departments.write') &&
-        (dialog.kind === 'status' ? (
-          <DepartmentStatusDialog
-            organizationId={organizationId}
-            initial={dialog.version}
-            intent={dialog.intent}
-            writer={writer}
-            onClose={() => setDialog(undefined)}
-            onDone={done}
-          />
-        ) : (
-          <DepartmentEditDialog
-            organizationId={organizationId}
-            initial={dialog.kind === 'edit' ? dialog.version : undefined}
-            parent={dialog.kind === 'create' ? dialog.parent : undefined}
-            writer={writer}
-            onClose={() => setDialog(undefined)}
-            onDone={done}
-          />
-        ))}
+      <DepartmentDialogs
+        organizationId={organizationId}
+        model={model}
+        writable={can('organization.departments.write')}
+      />
     </div>
   )
 }

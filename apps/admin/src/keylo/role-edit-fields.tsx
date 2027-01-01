@@ -58,7 +58,7 @@ export function RoleEditFields({
     <form
       noValidate
       aria-label={m.keylo_role_edit()}
-      className="grid min-w-0 gap-4"
+      className="content-indent grid min-w-0 gap-4"
       onSubmit={(event) => {
         event.preventDefault()
         form.startReview()

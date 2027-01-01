@@ -68,7 +68,10 @@ function NavigationLink({
       <SidebarMenuButton
         isActive={active}
         tooltip={label}
-        className="data-active:border-keylo-navigation-accent/25 data-active:bg-keylo-navigation-selected data-active:text-keylo-navigation-accent data-active:[&>svg:first-child]:text-keylo-navigation-accent data-active:hover:bg-keylo-navigation-selected data-active:hover:text-keylo-navigation-accent border border-transparent md:h-8"
+        className={cn(
+          'data-active:border-keylo-navigation-accent/25 data-active:bg-keylo-navigation-selected data-active:text-keylo-navigation-accent data-active:[&>svg:first-child]:text-keylo-navigation-accent data-active:hover:bg-keylo-navigation-selected data-active:hover:text-keylo-navigation-accent border border-transparent md:h-8',
+          iconOnly && 'justify-center gap-0 px-0',
+        )}
         render={
           <PageLink
             href={path}
@@ -116,7 +119,11 @@ function NavigationGroup({
           />
         </button>
       )}
-      <SidebarMenu id={`keylo-nav-${id}`} hidden={!visible} className={cn(!visible && 'hidden')}>
+      <SidebarMenu
+        id={`keylo-nav-${id}`}
+        hidden={!visible}
+        className={cn(!iconOnly && 'border-sidebar-border/70 border-s ps-3', !visible && 'hidden')}
+      >
         {children}
       </SidebarMenu>
     </SidebarGroup>

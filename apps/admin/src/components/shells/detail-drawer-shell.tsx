@@ -96,13 +96,18 @@ export function DetailDrawerShell({
           <div className="flex min-w-0 flex-col gap-0.5">
             <SheetTitle className="text-base font-semibold">{title}</SheetTitle>
             {description && (
-              <SheetDescription className="text-xs wrap-anywhere">{description}</SheetDescription>
+              <SheetDescription className="content-indent text-xs wrap-anywhere">
+                {description}
+              </SheetDescription>
             )}
           </div>
           {navigation && <DetailNavigationActions navigation={navigation} open={open} />}
         </SheetHeader>
 
-        <div key={navigation?.id} className="flex-1 overflow-y-auto px-6 py-5">
+        <div
+          key={navigation?.id}
+          className="flex-1 overflow-y-auto px-[calc(1.5rem+var(--content-indent))] py-5"
+        >
           {isLoading ? (
             <div className="space-y-4">
               <Skeleton className="h-5 w-1/3" />

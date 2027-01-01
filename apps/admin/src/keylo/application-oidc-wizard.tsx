@@ -78,7 +78,7 @@ function OidcForm({
   }
   return (
     <form
-      className="grid gap-3"
+      className="content-indent grid gap-3"
       onSubmit={(event) => {
         event.preventDefault()
         submit()
@@ -152,7 +152,7 @@ function OidcForm({
 function OidcInstructions() {
   return (
     <section className="grid gap-2 text-sm">
-      <h3 className="font-medium">{m.keylo_oidc_steps()}</h3>
+      <h3 className="text-base font-semibold">{m.keylo_oidc_steps()}</h3>
       <ol className="list-decimal space-y-1 ps-5">
         <li>{m.keylo_oidc_step_register()}</li>
         <li>{m.keylo_oidc_step_configure()}</li>

@@ -3508,5 +3508,7 @@
   "keylo_session_policy_invalid": "请输入有效的分钟数。空闲时限为 5 至 120 分钟，最长时限为 15 至 1440 分钟，且空闲时限不能超过最长时限。",
   "keylo_session_policy_saved": "会话安全策略已保存。新登录将使用新策略。",
   "keylo_session_policy_latest": "策略已变更或保存结果尚未确认。请核对服务端最新值后继续。",
-  "keylo_session_policy_accept": "确认已核对最新版本"
+  "keylo_session_policy_accept": "确认已核对最新版本",
+  "keylo_compact_permission_count": "{count} 项",
+  "keylo_compact_role_custom": "自定义"
 }

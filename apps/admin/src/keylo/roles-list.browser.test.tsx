@@ -123,12 +123,41 @@ test('窄屏长角色名称换行且权限详情和菜单仍可操作', async ()
     root.unmount()
     host.remove()
   })
-  const details = page.getByText('查看权限', { exact: true })
+  const details = page.getByRole('button', { name: /查看权限/ })
   await expect.element(details).toBeVisible()
   await details.click()
-  expect(host.querySelector('details')!.open).toBe(true)
+  expect(open.mock.calls[0]![0]).toEqual(role)
   const menu = page.getByRole('button', { name: /权限管理/ })
   await menu.click()
   await page.getByRole('menuitem', { name: '查看权限' }).click()
-  await expect.poll(() => open.mock.calls.length).toBe(1)
+  await expect.poll(() => open.mock.calls.length).toBe(2)
+})
+
+test('桌面共享角色的操作说明保留足够宽度', async () => {
+  const host = document.createElement('div')
+  host.style.width = '900px'
+  document.body.append(host)
+  const root = createRoot(host)
+  root.render(
+    <ListPanel>
+      <RolesList
+        roles={[{ ...role, owner_organization_id: undefined }]}
+        organizationId="org-1"
+        mayEdit={false}
+        editBlocked={false}
+        onOpen={() => {}}
+        onEdit={() => {}}
+      />
+    </ListPanel>,
+  )
+  onTestFinished(() => {
+    root.unmount()
+    host.remove()
+  })
+  await expect
+    .poll(() => host.querySelector('tbody tr td:last-child')?.clientWidth ?? 0)
+    .toBeGreaterThan(0)
+  expect(
+    host.querySelector('tbody tr td:last-child')!.getBoundingClientRect().width,
+  ).toBeGreaterThanOrEqual(208)
 })

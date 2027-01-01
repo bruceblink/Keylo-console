@@ -16,7 +16,7 @@ import {
   ListTable,
 } from './list-panel'
 
-test('表格仅在实际溢出时提示滚动，键盘可滚动且末列操作保持可见', async () => {
+test('表格仅在实际溢出时提示滚动，键盘可滚动且操作列不遮挡数据', async () => {
   const host = document.createElement('div')
   host.style.width = '320px'
   document.body.append(host)
@@ -48,7 +48,7 @@ test('表格仅在实际溢出时提示滚动，键盘可滚动且末列操作�
   await expect.element(page.getByText(m.list_scroll_hint())).toBeVisible()
   const region = host.querySelector<HTMLElement>('[role="region"]')!
   const action = host.querySelector('td:last-child')!
-  expect(getComputedStyle(action).position).toBe('sticky')
+  expect(getComputedStyle(action).position).not.toBe('sticky')
   region.focus()
   await userEvent.keyboard('{ArrowRight}')
   await expect.poll(() => region.scrollLeft).toBeGreaterThan(0)

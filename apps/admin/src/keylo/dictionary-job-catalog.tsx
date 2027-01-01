@@ -53,29 +53,33 @@ export function DictionaryJobCatalog({ scope, org }: { scope: BusinessScope; org
           <ul className="grid gap-3 text-sm">
             {exportJob && (
               <li className="border-border space-y-1 rounded-lg border p-3">
-                <h3 className="font-medium">{jobKindLabel('dictionary_csv_export')}</h3>
-                <p>
-                  {exportJob.can_create
-                    ? m.keylo_job_catalog_can_create()
-                    : m.keylo_job_catalog_cannot_create()}
-                </p>
-                <p>{m.keylo_job_catalog_export_retention()}</p>
-                <p>
-                  {exportJob.can_delete_result
-                    ? m.keylo_job_catalog_can_delete_result()
-                    : m.keylo_job_catalog_cannot_delete_result()}
-                </p>
+                <h3 className="text-base font-semibold">{jobKindLabel('dictionary_csv_export')}</h3>
+                <div className="content-indent text-muted-foreground space-y-1">
+                  <p>
+                    {exportJob.can_create
+                      ? m.keylo_job_catalog_can_create()
+                      : m.keylo_job_catalog_cannot_create()}
+                  </p>
+                  <p>{m.keylo_job_catalog_export_retention()}</p>
+                  <p>
+                    {exportJob.can_delete_result
+                      ? m.keylo_job_catalog_can_delete_result()
+                      : m.keylo_job_catalog_cannot_delete_result()}
+                  </p>
+                </div>
               </li>
             )}
             {importJob && (
               <li className="border-border space-y-1 rounded-lg border p-3">
-                <h3 className="font-medium">{jobKindLabel('dictionary_csv_import')}</h3>
-                <p>
-                  {importJob.can_create
-                    ? m.keylo_job_catalog_can_create()
-                    : m.keylo_job_catalog_cannot_create()}
-                </p>
-                <p>{m.keylo_job_catalog_import_retention()}</p>
+                <h3 className="text-base font-semibold">{jobKindLabel('dictionary_csv_import')}</h3>
+                <div className="content-indent text-muted-foreground space-y-1">
+                  <p>
+                    {importJob.can_create
+                      ? m.keylo_job_catalog_can_create()
+                      : m.keylo_job_catalog_cannot_create()}
+                  </p>
+                  <p>{m.keylo_job_catalog_import_retention()}</p>
+                </div>
               </li>
             )}
           </ul>

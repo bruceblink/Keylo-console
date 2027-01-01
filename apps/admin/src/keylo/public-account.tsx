@@ -85,25 +85,29 @@ export function PublicAccount({
   return (
     <div lang={locale} className="grid min-w-0 gap-4">
       <h1>{kind === 'verify' ? m.keylo_public_verify() : m.keylo_public_reset()}</h1>
-      {message && (
-        <p
-          className="auth-message"
-          role={
-            status === 'invalid' || status === 'unknown' || status === 'failed' ? 'alert' : 'status'
-          }
+      <div className="content-indent grid gap-4">
+        {message && (
+          <p
+            className="auth-message"
+            role={
+              status === 'invalid' || status === 'unknown' || status === 'failed'
+                ? 'alert'
+                : 'status'
+            }
+          >
+            {message}
+          </p>
+        )}
+        {!finished && (
+          <PublicAccountForm kind={kind} hasToken={Boolean(token)} busy={busy} onSubmit={submit} />
+        )}
+        <a
+          className="text-muted-foreground hover:text-foreground w-fit text-sm underline underline-offset-4"
+          href="/sign-in"
         >
-          {message}
-        </p>
-      )}
-      {!finished && (
-        <PublicAccountForm kind={kind} hasToken={Boolean(token)} busy={busy} onSubmit={submit} />
-      )}
-      <a
-        className="text-muted-foreground hover:text-foreground w-fit text-sm underline underline-offset-4"
-        href="/sign-in"
-      >
-        {m.keylo_return_login()}
-      </a>
+          {m.keylo_return_login()}
+        </a>
+      </div>
     </div>
   )
 }

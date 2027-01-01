@@ -268,7 +268,7 @@ export function DepartmentEditDialog(props: DepartmentEditOptions) {
           <DialogDescription>{m.keylo_departments_description()}</DialogDescription>
         </DialogHeader>
         <form
-          className="grid min-w-0 gap-4"
+          className="content-indent grid min-w-0 gap-4"
           onSubmit={(event) => {
             event.preventDefault()
             submit()
@@ -395,7 +395,7 @@ export function DepartmentStatusDialog({
           <DialogDescription>{m.keylo_department_status_description()}</DialogDescription>
         </DialogHeader>
         <form
-          className="grid gap-3"
+          className="content-indent grid gap-3"
           onSubmit={(event) => {
             event.preventDefault()
             submit()

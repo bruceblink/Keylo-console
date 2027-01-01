@@ -62,31 +62,28 @@ test('platform workload identities require permission and clear stale bindings',
   await page.setViewportSize({ width: 320, height: 800 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.getByRole('button', { name: '下一页' }).press('Enter')
-  const narrowRecord = page
-    .getByRole('list', { name: '平台工作负载身份' })
-    .getByRole('listitem')
-    .filter({ hasText: 'principal-21' })
+  const region = page.getByRole('region', { name: '平台工作负载身份' })
+  const table = region.getByRole('table')
+  await expect(table.getByRole('columnheader')).toHaveCount(7)
+  const narrowRecord = table.getByRole('row').filter({ hasText: 'principal-21' })
   await expect(narrowRecord).toBeVisible()
-  const narrowFields = [
-    narrowRecord.getByText('principal-21', { exact: true }),
-    narrowRecord.getByText('已撤销', { exact: true }),
-    narrowRecord.getByText('/workload/21', { exact: true }),
-    narrowRecord.getByText('2026-01-01 00:00:00', { exact: true }),
-    narrowRecord.getByText('2027-01-01 00:00:00', { exact: true }),
-  ]
-  const fieldBounds = await Promise.all(
-    narrowFields.map(async (field) => {
-      await expect(field).toBeVisible()
-      return field.evaluate((element) => {
-        const bounds = element.getBoundingClientRect()
-        return bounds.left >= 0 && bounds.right <= window.innerWidth
-      })
-    }),
-  )
-  expect(fieldBounds).toEqual(narrowFields.map(() => true))
-  expect(await narrowRecord.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
-    true,
-  )
+  await expect(narrowRecord.getByRole('cell')).toHaveCount(7)
+  await expect(narrowRecord.getByText('已撤销', { exact: true })).toBeVisible()
+  await expect(narrowRecord.getByText('/workload/21', { exact: true })).toBeVisible()
+  await expect(narrowRecord.getByText('example.test', { exact: true })).toBeVisible()
+  const end = narrowRecord.getByRole('cell').last()
+  await region.focus()
+  await region.press('ArrowRight')
+  await expect.poll(() => region.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0)
+  await region.evaluate((element) => {
+    element.scrollLeft = element.scrollWidth
+  })
+  await expect(end.getByText('2026-01-01 00:00:00', { exact: true })).toBeInViewport()
+  await expect(end.getByText('2027-01-01 00:00:00', { exact: true })).toBeInViewport()
+  expect(await region.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true)
+  expect(
+    await page.locator('main').evaluate((element) => element.scrollWidth <= element.clientWidth),
+  ).toBe(true)
   const filtered = page.waitForResponse((response) => {
     const url = new URL(response.url())
     return url.pathname === `/api/v1${path}` && url.searchParams.get('status') === 'revoked'

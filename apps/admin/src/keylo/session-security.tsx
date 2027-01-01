@@ -196,7 +196,7 @@ export function SessionSecurityDialog({
             {state?.canContinue ? m.keylo_session_expiry_hint() : m.keylo_session_absolute_hint()}
           </DialogDescription>
         </DialogHeader>
-        <p className="tabular-nums" aria-live="off">
+        <p className="content-indent tabular-nums" aria-live="off">
           {m.keylo_session_seconds({ seconds: state?.remaining ?? 0 })}
         </p>
         <ErrorNotice error={error} />

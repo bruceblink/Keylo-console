@@ -51,7 +51,9 @@ export function PublishedAnnouncementCard({
           <DialogTitle className="wrap-anywhere">{announcement.title}</DialogTitle>
           <DialogDescription>{m.keylo_published_detail()}</DialogDescription>
         </DialogHeader>
-        <p className="text-sm wrap-anywhere whitespace-pre-wrap">{announcement.body}</p>
+        <p className="content-indent text-sm wrap-anywhere whitespace-pre-wrap">
+          {announcement.body}
+        </p>
       </DialogContent>
     </Dialog>
   )

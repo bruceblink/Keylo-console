@@ -120,50 +120,52 @@ export function AcceptInvitationPage() {
         <h1 className="text-3xl font-semibold tracking-tight focus:outline-none">
           {m.keylo_accept_title()}
         </h1>
-        <p className="text-muted-foreground text-sm">{m.keylo_accept_intro()}</p>
+        <p className="content-indent text-muted-foreground text-sm">{m.keylo_accept_intro()}</p>
       </header>
-      <ErrorNotice
-        error={feedback.error}
-        seconds={feedback.seconds}
-        message={unknown ? m.keylo_accept_unknown() : undefined}
-      />
-      {!unknown && (
-        <form
-          method="post"
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault()
-            submit()
-          }}
+      <div className="content-indent grid gap-5">
+        <ErrorNotice
+          error={feedback.error}
+          seconds={feedback.seconds}
+          message={unknown ? m.keylo_accept_unknown() : undefined}
+        />
+        {!unknown && (
+          <form
+            method="post"
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault()
+              submit()
+            }}
+          >
+            <fieldset disabled={feedback.busy || Boolean(feedback.seconds)} className="grid gap-4">
+              {field('invitation_credential', m.keylo_accept_credential(), {
+                type: 'password',
+                autoComplete: 'off',
+                required: true,
+              })}
+              {field('username', m.keylo_username(), { ...usernameProps, required: true })}
+              {field('password', m.keylo_accept_password(), {
+                type: 'password',
+                autoComplete: 'new-password',
+                required: true,
+                'aria-describedby': 'keylo-accept-password-hint',
+              })}
+              <p id="keylo-accept-password-hint" className="text-muted-foreground text-xs">
+                {m.keylo_password_hint()}
+              </p>
+              <Button type="submit" className="h-11">
+                {feedback.busy ? m.keylo_working() : m.keylo_accept_submit()}
+              </Button>
+            </fieldset>
+          </form>
+        )}
+        <PageLink
+          href="/sign-in"
+          className="text-muted-foreground hover:text-foreground w-fit text-sm underline underline-offset-4 focus-visible:outline-2"
         >
-          <fieldset disabled={feedback.busy || Boolean(feedback.seconds)} className="grid gap-4">
-            {field('invitation_credential', m.keylo_accept_credential(), {
-              type: 'password',
-              autoComplete: 'off',
-              required: true,
-            })}
-            {field('username', m.keylo_username(), { ...usernameProps, required: true })}
-            {field('password', m.keylo_accept_password(), {
-              type: 'password',
-              autoComplete: 'new-password',
-              required: true,
-              'aria-describedby': 'keylo-accept-password-hint',
-            })}
-            <p id="keylo-accept-password-hint" className="text-muted-foreground text-xs">
-              {m.keylo_password_hint()}
-            </p>
-            <Button type="submit" className="h-11">
-              {feedback.busy ? m.keylo_working() : m.keylo_accept_submit()}
-            </Button>
-          </fieldset>
-        </form>
-      )}
-      <PageLink
-        href="/sign-in"
-        className="text-muted-foreground hover:text-foreground w-fit text-sm underline underline-offset-4 focus-visible:outline-2"
-      >
-        {m.keylo_return_login()}
-      </PageLink>
+          {m.keylo_return_login()}
+        </PageLink>
+      </div>
     </div>
   )
 }

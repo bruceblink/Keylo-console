@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { m } from '@/paraglide/messages.js'
 import { useQuery } from '@tanstack/react-query'
-import { Eye, RefreshCw } from 'lucide-react'
+import { Eye, Power, RefreshCw } from 'lucide-react'
 import { useRef, useState } from 'react'
 
 import { getBusinessAccess } from './business-access'
@@ -120,6 +120,7 @@ function AccountFilters({
       }}
     >
       <ListFilterBar
+        wideActions
         actions={
           <>
             <Button type="submit" className="h-9 pointer-coarse:h-11">
@@ -185,12 +186,19 @@ function AccountList({
   const session = useKeylo((state) => state.session)
   const writable = session?.platform_permissions.includes('platform.accounts.write')
   return (
-    <ListTable label={m.keylo_platform_accounts_page()}>
+    <ListTable label={m.keylo_platform_accounts_page()} compact="accounts">
       <ListHeader>
         <ListRow>
           <ListHead className="min-w-24">{m.keylo_platform_accounts_name()}</ListHead>
           <ListHead>{m.keylo_platform_accounts_class()}</ListHead>
-          <ListHead>{m.keylo_platform_accounts_status()}</ListHead>
+          <ListHead aria-label={m.keylo_platform_accounts_status()}>
+            <span className="@max-[36rem]/list-panel:hidden">
+              {m.keylo_platform_accounts_status()}
+            </span>
+            <span className="hidden @max-[36rem]/list-panel:inline" aria-hidden="true">
+              {m.business_status()}
+            </span>
+          </ListHead>
           {writable && <ListHead isAction>{m.keylo_member_actions()}</ListHead>}
         </ListRow>
       </ListHeader>
@@ -201,12 +209,15 @@ function AccountList({
               <Button
                 type="button"
                 variant="ghost"
-                className="text-primary h-auto max-w-full justify-start px-0 text-start wrap-anywhere whitespace-normal hover:underline"
+                className="text-primary h-auto max-w-full justify-center px-0 text-center wrap-anywhere whitespace-normal hover:underline"
                 aria-label={m.keylo_platform_accounts_view({ name: account.name })}
                 onClick={(event) => onDetail(account.id, event.currentTarget)}
               >
                 <span className="min-w-0 wrap-anywhere">{account.name}</span>
-                <Eye aria-hidden="true" className="size-3.5 shrink-0" />
+                <Eye
+                  aria-hidden="true"
+                  className="size-3.5 shrink-0 @max-[36rem]/list-panel:hidden"
+                />
               </Button>
             </ListCell>
             <ListCell>{accountClassLabel(account.user_class)}</ListCell>
@@ -215,12 +226,12 @@ function AccountList({
             </ListCell>
             {writable && (
               <ListCell isAction>
-                {(account.id !== session?.user.id || account.status !== 'active') && (
+                {((account.id !== session?.user.id || account.status !== 'active') && (
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="h-9 pointer-coarse:h-11"
+                    className="h-9 @max-[36rem]/list-panel:size-11 @max-[36rem]/list-panel:p-0 pointer-coarse:h-11"
                     disabled={blocked}
                     aria-label={`${account.status === 'active' ? m.keylo_platform_accounts_disable() : m.keylo_platform_accounts_enable()} ${account.name}`}
                     onClick={(event) =>
@@ -231,11 +242,14 @@ function AccountList({
                       )
                     }
                   >
-                    {account.status === 'active'
-                      ? m.keylo_platform_accounts_disable()
-                      : m.keylo_platform_accounts_enable()}
+                    <Power aria-hidden="true" className="hidden @max-[36rem]/list-panel:block" />
+                    <span className="@max-[36rem]/list-panel:sr-only">
+                      {account.status === 'active'
+                        ? m.keylo_platform_accounts_disable()
+                        : m.keylo_platform_accounts_enable()}
+                    </span>
                   </Button>
-                )}
+                )) || <span className="text-muted-foreground">—</span>}
               </ListCell>
             )}
           </ListRow>
@@ -316,11 +330,15 @@ function PlatformAccountsContent() {
   return (
     <div className="flex min-w-0 flex-1 flex-col">
       {!detailId && <BusinessWriteNotice writer={writer} />}
-      <ListPanel fill>
-        <AccountsHeader
-          disabled={query.isFetching || Boolean(seconds)}
-          refresh={() => void query.refetch()}
-        />
+      <ListPanel
+        fill
+        header={
+          <AccountsHeader
+            disabled={query.isFetching || Boolean(seconds)}
+            refresh={() => void query.refetch()}
+          />
+        }
+      >
         <AccountFilters
           filters={filters}
           onChange={(next) => {

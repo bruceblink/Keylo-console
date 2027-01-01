@@ -117,7 +117,7 @@ function MemberList({
   const { can } = useOrgAccess()
   const canReadRoles = can('organization.members.roles.read')
   return (
-    <OrganizationDirectoryTable>
+    <OrganizationDirectoryTable kind="members">
       <ListTable label={m.keylo_members_page()}>
         <ListHeader>
           <ListRow>
@@ -133,12 +133,15 @@ function MemberList({
                 <Button
                   type="button"
                   variant="ghost"
-                  className="text-primary h-auto max-w-full justify-start px-0 text-start wrap-anywhere whitespace-normal hover:underline"
+                  className="text-primary h-auto max-w-full justify-center px-0 text-center wrap-anywhere whitespace-normal hover:underline"
                   aria-label={m.keylo_member_view_detail({ name: member.name })}
                   onClick={(event) => onDetail(member, event.currentTarget)}
                 >
                   <span className="min-w-0 wrap-anywhere">{member.name}</span>
-                  <Eye aria-hidden="true" className="size-3.5 shrink-0" />
+                  <Eye
+                    aria-hidden="true"
+                    className="size-3.5 shrink-0 @max-[36rem]/list-panel:hidden"
+                  />
                 </Button>
               </ListCell>
               <ListCell>
@@ -148,16 +151,16 @@ function MemberList({
               </ListCell>
               {canReadRoles && (
                 <ListCell isAction>
-                  <span className="organization-directory-field-label">
-                    {m.keylo_member_actions()}
-                  </span>
                   <Button
                     variant="outline"
                     size="sm"
+                    className="@max-[36rem]/list-panel:size-11 @max-[36rem]/list-panel:p-0"
                     onClick={(event) => onOpen(member, event.currentTarget)}
                   >
                     {canManage ? <Pencil aria-hidden="true" /> : <Eye aria-hidden="true" />}
-                    {canManage ? m.keylo_member_manage_roles() : m.keylo_member_view_roles()}
+                    <span className="@max-[36rem]/list-panel:sr-only">
+                      {canManage ? m.keylo_member_manage_roles() : m.keylo_member_view_roles()}
+                    </span>
                   </Button>
                 </ListCell>
               )}
@@ -373,60 +376,6 @@ function MemberNotices({
   ) : null
 }
 
-function MemberDirectoryToolbar({
-  refreshing,
-  locked,
-  showInvite,
-  showHistory,
-  showFilters,
-  filters,
-  trigger,
-  onRefresh,
-  onInvite,
-  onHistory,
-  onApply,
-}: {
-  refreshing: boolean
-  locked: boolean
-  showInvite: boolean
-  showHistory: boolean
-  showFilters: boolean
-  filters: DirectoryMember
-  trigger: { current: HTMLButtonElement | null }
-  onRefresh: () => void
-  onInvite: () => void
-  onHistory: () => void
-  onApply: (filters: DirectoryMember) => void
-}) {
-  return (
-    <>
-      <MemberListHeader
-        refreshing={refreshing}
-        locked={locked}
-        showInvite={showInvite}
-        showHistory={showHistory}
-        onRefresh={onRefresh}
-        onInvite={(button) => {
-          trigger.current = button
-          onInvite()
-        }}
-        onHistory={(button) => {
-          trigger.current = button
-          onHistory()
-        }}
-      />
-      {showFilters && (
-        <DirectoryListFilter
-          label={m.keylo_directory_member_search()}
-          value={filters}
-          options={memberStatusOptions()}
-          onApply={onApply}
-        />
-      )}
-    </>
-  )
-}
-
 function useMemberDirectory(organizationId: string, search: string) {
   const [page, setPage] = useState(1)
   const [filters, setFilters] = useState<DirectoryMember>({})
@@ -455,6 +404,39 @@ function useMemberDirectory(organizationId: string, search: string) {
     organizationName,
     canViewInvitations,
   }
+}
+
+function MembersPageHeader({
+  directory,
+  locked,
+  trigger,
+  onInvite,
+  onHistory,
+}: {
+  directory: ReturnType<typeof useMemberDirectory>
+  locked: boolean
+  trigger: { current: HTMLButtonElement | null }
+  onInvite: () => void
+  onHistory: () => void
+}) {
+  const { filter, query, seconds } = directory
+  return (
+    <MemberListHeader
+      refreshing={!filter.ready || query.isFetching || Boolean(seconds)}
+      locked={locked}
+      showInvite={filter.role === undefined}
+      showHistory={directory.canViewInvitations}
+      onRefresh={() => void query.refetch()}
+      onInvite={(button) => {
+        trigger.current = button
+        onInvite()
+      }}
+      onHistory={(button) => {
+        trigger.current = button
+        onHistory()
+      }}
+    />
+  )
 }
 
 function MembersContent({ organizationId, search }: { organizationId: string; search: string }) {
@@ -498,20 +480,26 @@ function MembersContent({ organizationId, search }: { organizationId: string; se
   }
   return (
     <div className="flex min-w-0 flex-1 flex-col">
-      <ListPanel fill>
-        <MemberDirectoryToolbar
-          refreshing={!filter.ready || query.isFetching || Boolean(seconds)}
-          locked={locked}
-          showInvite={filter.role === undefined}
-          showHistory={directory.canViewInvitations}
-          showFilters={filter.ready && can('organization.members.read')}
-          filters={filters}
-          trigger={trigger}
-          onRefresh={() => void query.refetch()}
-          onInvite={() => setInvite(true)}
-          onHistory={() => setHistory(true)}
-          onApply={applyFilters}
-        />
+      <ListPanel
+        fill
+        header={
+          <MembersPageHeader
+            directory={directory}
+            locked={locked}
+            trigger={trigger}
+            onInvite={() => setInvite(true)}
+            onHistory={() => setHistory(true)}
+          />
+        }
+      >
+        {filter.ready && can('organization.members.read') && (
+          <DirectoryListFilter
+            label={m.keylo_directory_member_search()}
+            value={filters}
+            options={memberStatusOptions()}
+            onApply={applyFilters}
+          />
+        )}
         <MemberNotices
           noticeState={noticeState}
           canManage={canManage}

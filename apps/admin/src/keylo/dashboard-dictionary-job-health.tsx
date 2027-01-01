@@ -111,8 +111,8 @@ function HealthTable({
       tabIndex={0}
       className="focus-visible:ring-ring min-w-0 overflow-x-auto rounded-lg border focus-visible:ring-2"
     >
-      <table className="[&_tr>*:not(:last-child)]:border-border w-full text-left text-sm tabular-nums [&_tr>*:not(:last-child)]:border-r">
-        <caption className="px-2 pb-2 text-left font-semibold">{title}</caption>
+      <table className="[&_tr>*:not(:last-child)]:border-border w-full text-center text-sm tabular-nums [&_tr>*:not(:last-child)]:border-r">
+        <caption className="px-2 pb-2 text-center font-semibold">{title}</caption>
         <thead>
           <tr className="bg-muted/50 border-b text-xs">
             <th scope="col" className="p-2 text-center">
@@ -234,13 +234,22 @@ export function DashboardDictionaryJobHealth({
   return (
     <Card className="@container min-w-0 gap-3 p-4 shadow-none">
       {showTitle && (
-        <h4 className="font-semibold">{m.keylo_dashboard_dictionary_job_health_title()}</h4>
+        <h4 className="text-base font-semibold tracking-tight">
+          {m.keylo_dashboard_dictionary_job_health_title()}
+        </h4>
       )}
-      {deniedPaths.includes(path) ? (
-        <DeniedHealth />
-      ) : (
-        <HealthQuery organizationId={organizationId} range={range} version={version} path={path} />
-      )}
+      <div className={showTitle ? 'content-indent' : undefined}>
+        {deniedPaths.includes(path) ? (
+          <DeniedHealth />
+        ) : (
+          <HealthQuery
+            organizationId={organizationId}
+            range={range}
+            version={version}
+            path={path}
+          />
+        )}
+      </div>
     </Card>
   )
 }

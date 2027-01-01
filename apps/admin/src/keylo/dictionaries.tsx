@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { m } from '@/paraglide/messages.js'
 import { useQuery } from '@tanstack/react-query'
+import { Download, Upload } from 'lucide-react'
 import { useState } from 'react'
 
 import { type BusinessScope } from './business-access'
@@ -349,8 +350,16 @@ function DictionaryRows({
     <>
       <BusinessTable
         list={list}
+        compact="dictionaries"
         columns={[
-          { title: m.business_code(), render: (item) => item.code },
+          {
+            title: m.business_code(),
+            render: (item) => (
+              <span className="business-table-key" title={item.code}>
+                {item.code}
+              </span>
+            ),
+          },
           { title: m.business_name(), render: (item) => item.name },
           {
             title: m.business_status(),
@@ -386,13 +395,23 @@ function DictionaryRows({
               />
             )}
             {scope.type === 'organization' && transferAccess.exportAllowed && (
-              <Button variant="outline" onClick={() => transfer(item.code, 'export')}>
-                {m.keylo_transfer_export()}
+              <Button
+                variant="outline"
+                data-business-action
+                onClick={() => transfer(item.code, 'export')}
+              >
+                <Download aria-hidden="true" />
+                <span className="@max-[36rem]/list-panel:sr-only">{m.keylo_transfer_export()}</span>
               </Button>
             )}
             {scope.type === 'organization' && transferAccess.importAllowed && (
-              <Button variant="outline" onClick={() => transfer(item.code, 'import')}>
-                {m.keylo_transfer_import()}
+              <Button
+                variant="outline"
+                data-business-action
+                onClick={() => transfer(item.code, 'import')}
+              >
+                <Upload aria-hidden="true" />
+                <span className="@max-[36rem]/list-panel:sr-only">{m.keylo_transfer_import()}</span>
               </Button>
             )}
           </>

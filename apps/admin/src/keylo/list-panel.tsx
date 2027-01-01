@@ -1,3 +1,5 @@
+import './organization-directory-table.css'
+
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 import { m } from '@/paraglide/messages.js'
@@ -5,14 +7,37 @@ import { ChevronLeft, ChevronRight, Inbox } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 
 /** 管理列表共用卡片。工具栏、表格和分页在同一边框内。 */
-export function ListPanel({ children, fill = false }: { children: ReactNode; fill?: boolean }) {
+export function ListPanel({
+  children,
+  header,
+  fill = false,
+  inset = false,
+}: {
+  children: ReactNode
+  header?: ReactNode
+  fill?: boolean
+  inset?: boolean
+}) {
+  const panelClass = cn(
+    'bg-card text-card-foreground @container/list-panel border-border min-w-0 overflow-hidden rounded-xl border',
+    fill && 'flex flex-1 flex-col',
+    (header || inset) && 'mx-[var(--content-indent)]',
+  )
+  if (header) {
+    return (
+      <section
+        data-slot="list-page"
+        className={cn('@container/list-panel flex min-w-0 flex-col gap-4', fill && 'flex-1')}
+      >
+        {header}
+        <div data-slot="list-panel" className={panelClass}>
+          {children}
+        </div>
+      </section>
+    )
+  }
   return (
-    <section
-      className={cn(
-        'bg-card text-card-foreground @container/list-panel border-border min-w-0 overflow-hidden rounded-xl border',
-        fill && 'flex flex-1 flex-col',
-      )}
-    >
+    <section data-slot="list-panel" className={panelClass}>
       {children}
     </section>
   )
@@ -20,20 +45,39 @@ export function ListPanel({ children, fill = false }: { children: ReactNode; fil
 
 export function ListPanelToolbar({ children }: { children: ReactNode }) {
   return (
-    <div className="border-border flex min-w-0 flex-wrap items-center gap-3 border-b px-4 py-4 sm:px-5">
+    <div data-slot="list-panel-toolbar" className="flex min-w-0 flex-wrap items-center gap-3">
       {children}
     </div>
   )
 }
 
 /** 筛选控件换行排列；操作区可独立对齐到末端。 */
-export function ListFilterBar({ children, actions }: { children: ReactNode; actions?: ReactNode }) {
+export function ListFilterBar({
+  children,
+  actions,
+  wideActions = false,
+}: {
+  children: ReactNode
+  actions?: ReactNode
+  wideActions?: boolean
+}) {
   return (
-    <div className="border-border flex min-w-0 flex-wrap items-end gap-3 border-b px-4 py-3 sm:px-5">
-      <div className="flex min-w-0 grow basis-full flex-wrap items-end gap-2 @min-[44rem]/list-panel:basis-0 [&>input[type=search]]:basis-full @min-[44rem]/list-panel:[&>input[type=search]]:basis-48">
+    <div className="border-border flex min-w-0 flex-wrap items-end gap-3 border-b px-4 py-3 sm:px-5 @max-[36rem]/list-panel:grid @max-[36rem]/list-panel:grid-cols-[minmax(0,1fr)_auto]">
+      <div className="flex min-w-0 grow basis-full flex-wrap items-end gap-2 @max-[36rem]/list-panel:contents @min-[44rem]/list-panel:basis-0 [&>input[type=search]]:basis-full @max-[36rem]/list-panel:[&>input[type=search]]:col-span-2 @min-[44rem]/list-panel:[&>input[type=search]]:basis-48 @max-[36rem]/list-panel:[&>select]:w-full">
         {children}
       </div>
-      {actions && <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div>}
+      {actions && (
+        <div
+          className={cn(
+            'flex max-w-full flex-wrap items-center gap-2',
+            wideActions
+              ? '@max-[36rem]/list-panel:col-span-2 @max-[36rem]/list-panel:justify-center'
+              : '@max-[36rem]/list-panel:col-start-2',
+          )}
+        >
+          {actions}
+        </div>
+      )}
     </div>
   )
 }
@@ -87,14 +131,21 @@ export function ListEmptyState({
 }
 
 /** 表格本身可横向滚动，键盘用户可以聚焦滚动区域。 */
-export function ListTable({ label, children }: { label: string; children: ReactNode }) {
+export function ListTable({
+  label,
+  children,
+  compact,
+}: {
+  label: string
+  children: ReactNode
+  compact?: 'accounts'
+}) {
   const container = useRef<HTMLDivElement>(null)
   const hintId = useId()
   const [scroll, setScroll] = useState({
     overflow: false,
     left: false,
     right: false,
-    pinActions: false,
   })
   useEffect(() => {
     const element = container.current
@@ -107,19 +158,15 @@ export function ListTable({ label, children }: { label: string; children: ReactN
       }
       const max = element.scrollWidth - element.clientWidth
       const position = Math.abs(element.scrollLeft)
-      const action = element.querySelector<HTMLElement>('thead th:last-child[data-list-action]')
-      // 操作列过宽时不固定，避免遮住可读数据。
       const next = {
         overflow: max > 1,
         left: position > 1,
         right: max - position > 1,
-        pinActions: max > 1 && Boolean(action && action.offsetWidth <= element.clientWidth * 0.45),
       }
       setScroll((previous) =>
         previous.overflow === next.overflow &&
         previous.left === next.left &&
-        previous.right === next.right &&
-        previous.pinActions === next.pinActions
+        previous.right === next.right
           ? previous
           : next,
       )
@@ -147,8 +194,8 @@ export function ListTable({ label, children }: { label: string; children: ReactN
         aria-label={label}
         tabIndex={0}
         aria-describedby={scroll.overflow ? hintId : undefined}
-        data-pin-actions={scroll.pinActions ? '' : undefined}
-        className="group/list-scroll focus-visible:ring-ring min-w-0 overflow-x-auto focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
+        data-compact-table={compact}
+        className="group/list-scroll focus-visible:ring-ring relative min-w-0 overflow-x-auto focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
       >
         <table className="text-foreground w-full text-left text-sm">{children}</table>
       </div>
@@ -179,8 +226,7 @@ export function ListHead({
     <TableHead
       className={cn(
         'border-border bg-muted/50 text-muted-foreground static h-11 px-4 text-sm font-medium backdrop-blur-none [&:not(:first-child)]:border-s @max-sm/list-panel:h-10 @max-sm/list-panel:px-2.5',
-        isAction &&
-          'w-px @max-md/list-panel:group-data-[pin-actions]/list-scroll:last:sticky @max-md/list-panel:group-data-[pin-actions]/list-scroll:last:end-0 @max-md/list-panel:group-data-[pin-actions]/list-scroll:last:z-20',
+        isAction && 'w-px',
         className,
       )}
       data-list-action={isAction ? '' : undefined}
@@ -192,6 +238,7 @@ export function ListHead({
 export function ListCell({
   className,
   isAction = false,
+  children,
   ...props
 }: ListColumnProps<typeof TableCell>) {
   return (
@@ -199,17 +246,17 @@ export function ListCell({
       className={cn(
         'border-border h-[52px] px-4 py-2 [&:not(:first-child)]:border-s @max-sm/list-panel:h-11 @max-sm/list-panel:px-2.5',
         isAction && 'text-center whitespace-normal',
-        isAction &&
-          '@max-md/list-panel:group-data-[pin-actions]/list-scroll:last:sticky @max-md/list-panel:group-data-[pin-actions]/list-scroll:last:end-0 @max-md/list-panel:group-data-[pin-actions]/list-scroll:last:z-10 @max-md/list-panel:group-data-[pin-actions]/list-scroll:last:bg-card @max-md/list-panel:group-data-[pin-actions]/list-scroll:last:group-hover/list-row:bg-muted',
         className,
       )}
       data-list-action={isAction ? '' : undefined}
       {...props}
-    />
+    >
+      {children}
+    </TableCell>
   )
 }
 
-/** 末列为操作时保持可见，并让固定单元格与行悬停状态一致。 */
+/** 表格行保留统一的悬停状态。 */
 export function ListRow({ className, ...props }: ComponentProps<typeof TableRow>) {
   return <TableRow className={cn('group/list-row hover:bg-muted/65', className)} {...props} />
 }
@@ -229,6 +276,7 @@ export function ListStatus({
   }
   return (
     <span
+      data-slot="list-status"
       className={cn(
         'inline-flex w-max max-w-56 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium',
         colors[tone],

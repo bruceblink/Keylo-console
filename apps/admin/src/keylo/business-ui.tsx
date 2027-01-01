@@ -170,10 +170,14 @@ export function BusinessPage({
   usePageTitle(title)
   return (
     <div className={fill ? 'flex min-w-0 flex-1 flex-col' : 'min-w-0'}>
-      <ListPanel fill={fill}>
-        <ListPanelToolbar>
-          <PageHeader title={title} description={description} actions={actions} compact />
-        </ListPanelToolbar>
+      <ListPanel
+        fill={fill}
+        header={
+          <ListPanelToolbar>
+            <PageHeader title={title} description={description} actions={actions} compact />
+          </ListPanelToolbar>
+        }
+      >
         {children}
       </ListPanel>
     </div>
@@ -185,11 +189,13 @@ export function BusinessTable<T>({
   columns,
   actions,
   emptyAction,
+  compact,
 }: {
   list: ReturnType<typeof useBusinessList<T>>
-  columns: { title: string; render: (item: T) => ReactNode }[]
+  columns: { title: string; shortTitle?: string; render: (item: T) => ReactNode }[]
   actions: (item: T) => ReactNode
   emptyAction?: ReactNode
+  compact?: 'parameters' | 'dictionaries'
 }) {
   const { query, setPage } = list
   if (query.isPending) {
@@ -213,12 +219,18 @@ export function BusinessTable<T>({
       {items.length === 0 ? (
         <ListEmptyState action={emptyAction}>{m.business_empty()}</ListEmptyState>
       ) : (
-        <div className="business-table">
+        <div className="business-table" data-business-compact={compact}>
           <ListTable label={m.keylo_member_actions()}>
             <ListHeader>
               <ListRow>
                 {columns.map((column) => (
-                  <ListHead key={column.title}>{column.title}</ListHead>
+                  <ListHead key={column.title}>
+                    {column.shortTitle ? (
+                      <BusinessCompactLabel full={column.title} short={column.shortTitle} />
+                    ) : (
+                      column.title
+                    )}
+                  </ListHead>
                 ))}
                 <ListHead isAction>{m.keylo_member_actions()}</ListHead>
               </ListRow>
@@ -228,16 +240,10 @@ export function BusinessTable<T>({
                 <ListRow key={index}>
                   {columns.map((column) => (
                     <ListCell key={column.title} className="wrap-anywhere whitespace-normal">
-                      <span className="business-table-label" aria-hidden="true">
-                        {column.title}
-                      </span>
                       <div className="business-table-value">{column.render(item)}</div>
                     </ListCell>
                   ))}
                   <ListCell isAction>
-                    <span className="business-table-label" aria-hidden="true">
-                      {m.keylo_member_actions()}
-                    </span>
                     <div className="business-table-buttons">{actions(item)}</div>
                   </ListCell>
                 </ListRow>
@@ -253,11 +259,28 @@ export function BusinessTable<T>({
   )
 }
 
+export function BusinessCompactLabel({ full, short }: { full: string; short: string }) {
+  return (
+    <>
+      <span className="@max-[36rem]/list-panel:hidden">{full}</span>
+      <span className="hidden @max-[36rem]/list-panel:inline">
+        <span aria-hidden="true">{short}</span>
+        <span className="sr-only">{full}</span>
+      </span>
+    </>
+  )
+}
+
 export function BusinessDetailButton({ onClick }: { onClick: () => void }) {
   return (
-    <Button variant="ghost" className="h-9 pointer-coarse:h-11" onClick={onClick}>
+    <Button
+      variant="ghost"
+      data-business-action
+      className="h-9 pointer-coarse:h-11"
+      onClick={onClick}
+    >
       <Eye aria-hidden="true" />
-      {m.business_details()}
+      <span className="@max-[36rem]/list-panel:sr-only">{m.business_details()}</span>
     </Button>
   )
 }
@@ -289,9 +312,9 @@ export function BusinessEditButton({
   disabled: boolean
 }) {
   return (
-    <Button variant="outline" disabled={disabled} onClick={onClick}>
+    <Button variant="outline" data-business-action disabled={disabled} onClick={onClick}>
       <Pencil aria-hidden="true" />
-      {m.business_edit()}
+      <span className="@max-[36rem]/list-panel:sr-only">{m.business_edit()}</span>
     </Button>
   )
 }
@@ -324,7 +347,7 @@ export function BusinessDialog({
           <DialogTitle className="text-lg font-semibold wrap-anywhere">{title}</DialogTitle>
           <DialogDescription>{m.business_details()}</DialogDescription>
         </DialogHeader>
-        {children}
+        <div className="content-indent grid min-w-0 gap-4">{children}</div>
       </DialogContent>
     </Dialog>
   )
@@ -340,7 +363,7 @@ export function BusinessField({
   children: ReactNode
 }) {
   return (
-    <div className="grid min-w-0 gap-1.5">
+    <div className="grid min-w-0 gap-1.5 [&>select]:w-full [&>select]:max-w-full [&>select]:min-w-0">
       <label htmlFor={id} className="text-sm font-medium">
         {label}
       </label>

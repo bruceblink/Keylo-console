@@ -107,6 +107,7 @@ function TableCell({ className, ...props }: React.ComponentProps<'td'>) {
       className={cn(
         'px-4 py-3 align-middle whitespace-nowrap [&:has([role=checkbox])]:pe-0',
         className,
+        'text-center [&>button]:justify-center [&>button]:text-center',
       )}
       {...props}
     />

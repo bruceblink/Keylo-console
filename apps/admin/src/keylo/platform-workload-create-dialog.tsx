@@ -161,7 +161,7 @@ export function CreateWorkloadIdentityDialog({
         <form
           noValidate
           autoComplete="off"
-          className="grid min-w-0 gap-4"
+          className="content-indent grid min-w-0 gap-4"
           onSubmit={(event) => {
             event.preventDefault()
             if (writer.blocked || writer.feedback.busy || writer.feedback.seconds) {

@@ -135,7 +135,7 @@ export function MemberInviteDialog({
         )}
         <form
           noValidate
-          className="grid gap-4"
+          className="content-indent grid gap-4"
           onSubmit={(event) => {
             event.preventDefault()
             submit()

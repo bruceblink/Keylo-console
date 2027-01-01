@@ -60,10 +60,16 @@ function pageData<T>(items: T[]) {
   return { items, pagination: { page: 1, page_size: 20, total: items.length, total_pages: 1 } }
 }
 
-async function mount(children: ReactNode, permissions: Session['permissions'], width = 800) {
+async function mount(
+  children: ReactNode,
+  permissions: Session['permissions'],
+  width = 800,
+  locale: 'en' | 'zh-CN' = 'en',
+  platformPermissions: Session['platform_permissions'] = [],
+) {
   const previous = useKeylo.getState()
   const url = window.location.href
-  await setLocale('en', { reload: false })
+  await setLocale(locale, { reload: false })
   window.history.replaceState(null, '', '/dictionaries')
   keyloQueries.clear()
   useKeylo.setState({
@@ -79,7 +85,7 @@ async function mount(children: ReactNode, permissions: Session['permissions'], w
       api_version: '1',
       csrf_token: 'test',
     },
-    session: { ...session, permissions },
+    session: { ...session, permissions, platform_permissions: platformPermissions },
     scopeVersion: 1,
     deniedPaths: [],
     transitioning: false,
@@ -108,6 +114,54 @@ async function mount(children: ReactNode, permissions: Session['permissions'], w
   return host
 }
 
+function checkParameterLayout(host: HTMLElement, record: Parameter) {
+  const table = host.querySelector('table')!
+  const cells = [...table.querySelectorAll<HTMLElement>('tbody td')]
+  const region = table.parentElement!
+  expect(cells).toHaveLength(4)
+  expect(table.querySelectorAll('thead th')).toHaveLength(4)
+  expect(region.scrollWidth).toBeLessThanOrEqual(region.clientWidth + 1)
+  expect(cells[0]!.clientWidth / table.clientWidth).toBeGreaterThanOrEqual(0.35)
+  const key = cells[0]!.querySelector<HTMLElement>('.business-table-key')!
+  expect(key.textContent).toBe(record.key)
+  expect(key.getBoundingClientRect().height).toBeLessThanOrEqual(40)
+  for (const button of cells[3]!.querySelectorAll('button')) {
+    const rect = button.getBoundingClientRect()
+    expect(rect.width).toBeGreaterThanOrEqual(40)
+    expect(rect.height).toBeGreaterThanOrEqual(40)
+    expect(rect.right).toBeLessThanOrEqual(region.getBoundingClientRect().right + 1)
+  }
+}
+
+test.each([320, 360])('组织参数表在 %ipx 下保留四列和可操作入口', async (width) => {
+  const record: Parameter = { ...parameter, key: 'workbench.announcement_limit' }
+  vi.spyOn(keyloClient, 'listOrganizationParameters').mockResolvedValue(pageData([record]))
+  const host = await mount(
+    <ParametersPage scope={scope} />,
+    ['organization.parameters.read', 'organization.parameters.write'],
+    width,
+    'zh-CN',
+  )
+  await expect.element(page.getByRole('button', { name: '编辑' })).toBeVisible()
+  checkParameterLayout(host, record)
+})
+
+test.each([320, 360])('平台参数表在 %ipx 下保留四列和完整键详情', async (width) => {
+  const record: Parameter = { ...parameter, key: 'workbench.announcement_limit' }
+  vi.spyOn(keyloClient, 'listPlatformParameters').mockResolvedValue(pageData([record]))
+  vi.spyOn(keyloClient, 'getPlatformParameter').mockResolvedValue({ data: record, etag })
+  const host = await mount(<ParametersPage scope={{ type: 'platform' }} />, [], width, 'zh-CN', [
+    'platform.parameters.read',
+    'platform.parameters.write',
+  ])
+  await expect.element(page.getByRole('button', { name: '编辑' })).toBeVisible()
+  checkParameterLayout(host, record)
+  await page.getByRole('button', { name: '查看详情' }).click()
+  await expect
+    .element(page.getByRole('dialog').getByText(record.key, { exact: true }))
+    .toBeVisible()
+})
+
 test.each([320, 390])(
   'dark English dictionary fields and actions fit a %ipx container',
   async (width) => {
@@ -122,18 +176,28 @@ test.each([320, 390])(
     const cells = [...row.querySelectorAll<HTMLElement>('[data-slot="table-cell"]')]
     expect(cells).toHaveLength(4)
     expect(getComputedStyle(cells[2]!).position).toBe('static')
-    expect(getComputedStyle(cells[2]!.querySelector('.business-table-label')!).display).toBe(
-      'block',
-    )
-    const bounds = host.getBoundingClientRect()
-    for (const cell of cells) {
+    const headers = [...host.querySelectorAll<HTMLElement>('thead th')]
+    expect(headers).toHaveLength(4)
+    const table = row.closest('table')!
+    const bounds = table.getBoundingClientRect()
+    for (const [index, cell] of cells.entries()) {
       const rect = cell.getBoundingClientRect()
+      const header = headers[index]!.getBoundingClientRect()
       expect(rect.left).toBeGreaterThanOrEqual(bounds.left - 1)
       expect(rect.right).toBeLessThanOrEqual(bounds.right + 1)
+      expect(Math.abs(rect.left + rect.width / 2 - header.left - header.width / 2)).toBeLessThan(2)
+      expect(getComputedStyle(cell).textAlign).toBe('center')
     }
     const status = cells[2]!.getBoundingClientRect()
     const actions = cells[3]!.getBoundingClientRect()
-    expect(actions.top).toBeGreaterThanOrEqual(status.bottom)
+    expect(Math.abs(actions.top - status.top)).toBeLessThan(2)
+    expect(
+      getComputedStyle(cells[3]!.querySelector('.business-table-buttons')!).justifyContent,
+    ).toBe('center')
+    expect(
+      getComputedStyle(cells[2]!.querySelector('.business-table-value > .flex')!).justifyContent,
+    ).toBe('center')
+    expect(host.scrollWidth).toBeLessThanOrEqual(host.clientWidth + 1)
   },
 )
 

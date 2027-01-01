@@ -29,10 +29,22 @@ export function canEditOrganizationRole(can: (permission: OrganizationPermission
   )
 }
 
-export function RoleOrigin({ role }: { role: Role }) {
+export function RoleOrigin({ role, compact = false }: { role: Role; compact?: boolean }) {
+  const owned = role.owner_organization_id !== undefined
   return (
-    <span className="border-border bg-muted/50 text-muted-foreground w-fit max-w-full rounded-full border px-2 py-0.5 text-xs wrap-anywhere">
-      {role.owner_organization_id === undefined ? m.keylo_role_shared() : m.keylo_role_owned()}
+    <span className="border-border bg-muted/50 text-muted-foreground inline-block w-fit max-w-full rounded-full border px-2 py-0.5 text-xs wrap-anywhere">
+      {compact && owned ? (
+        <>
+          <span className="hidden @max-[36rem]/list-panel:inline" aria-hidden="true">
+            {m.keylo_compact_role_custom()}
+          </span>
+          <span className="@max-[36rem]/list-panel:sr-only">{m.keylo_role_owned()}</span>
+        </>
+      ) : owned ? (
+        m.keylo_role_owned()
+      ) : (
+        m.keylo_role_shared()
+      )}
     </span>
   )
 }
@@ -94,7 +106,7 @@ export function RolePermissions({ role, all = false }: { role: Role; all?: boole
     return details
   }
   return (
-    <div className="grid min-w-0 gap-1.5">
+    <div className="grid min-w-0 justify-items-center gap-1.5 text-center">
       <span className="text-foreground text-sm font-medium">
         {m.keylo_permission_group_count({ count: role.permissions.length })}
       </span>
@@ -105,11 +117,11 @@ export function RolePermissions({ role, all = false }: { role: Role; all?: boole
           .join(' · ')}
         {groups.length > 3 && ` · +${groups.length - 3}`}
       </p>
-      <details>
-        <summary className="text-muted-foreground hover:text-foreground w-fit cursor-pointer text-xs">
+      <details className="w-full min-w-0">
+        <summary className="text-muted-foreground hover:text-foreground mx-auto w-fit cursor-pointer text-xs">
           {m.keylo_role_permission_view()}
         </summary>
-        <div className="mt-2">{details}</div>
+        <div className="mt-2 text-start">{details}</div>
       </details>
     </div>
   )

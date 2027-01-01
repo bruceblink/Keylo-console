@@ -20,6 +20,48 @@ import { useRoleDraft, useRoleSubmission, type DraftData } from './member-role-e
 import { RoleChoices, RoleReview } from './member-role-fields'
 import { useOrgAccess } from './org-access'
 
+function RoleEditorActions({
+  draft,
+  feedback,
+  editable,
+  onClose,
+  confirm,
+  onReview,
+}: {
+  draft: ReturnType<typeof useRoleDraft>
+  feedback: ReturnType<typeof useRoleSubmission>['feedback']
+  editable: boolean
+  onClose: () => void
+  confirm: () => void
+  onReview: () => void
+}) {
+  return (
+    <DialogFooter>
+      <Button
+        variant="outline"
+        disabled={feedback.busy}
+        onClick={draft.review ? () => draft.setReview(false) : onClose}
+      >
+        {draft.review ? m.keylo_member_back() : m.keylo_cancel()}
+      </Button>
+      {editable &&
+        !draft.needsRefresh &&
+        !draft.incomplete &&
+        (draft.review ? (
+          draft.changed && (
+            <Button disabled={feedback.busy || Boolean(feedback.seconds)} onClick={confirm}>
+              {m.keylo_member_confirm()}
+            </Button>
+          )
+        ) : (
+          <Button disabled={feedback.busy} onClick={onReview}>
+            {m.keylo_member_review()}
+          </Button>
+        ))}
+    </DialogFooter>
+  )
+}
+
 function RoleEditor({
   organizationId,
   member,
@@ -66,71 +108,59 @@ function RoleEditor({
           <DialogTitle>{m.keylo_member_roles_title()}</DialogTitle>
           <DialogDescription>{m.keylo_member_roles_description()}</DialogDescription>
         </DialogHeader>
-        <p className="font-medium wrap-anywhere">{member.name}</p>
-        {resume && (
-          <p role="status" className="text-muted-foreground text-sm">
-            {m.keylo_member_draft_restored()}
-          </p>
-        )}
-        {draft.conflict && (
-          <p role="alert" className="text-muted-foreground text-sm">
-            {m.keylo_member_conflict()}
-          </p>
-        )}
-        {draft.blocked && (
-          <p role="alert" className="text-destructive text-sm">
-            {m.keylo_member_blocked()}
-          </p>
-        )}
-        <ErrorNotice error={feedback.error ?? restoredError} seconds={feedback.seconds} />
-        {draft.needsRefresh || draft.incomplete ? (
-          <Button
-            variant="outline"
-            disabled={feedback.busy || Boolean(retrySeconds)}
-            onClick={retryRefresh}
-          >
-            {m.keylo_member_reload()}
-          </Button>
-        ) : draft.review ? (
-          <RoleReview current={draft.binding.data} selected={draft.selected} roles={draft.roles} />
-        ) : (
-          <RoleChoices
-            current={draft.binding.data}
-            selected={draft.selected}
-            roles={draft.roles}
-            editable={editable}
-            onToggle={draft.toggle}
-          />
-        )}
-        <DialogFooter>
-          <Button
-            variant="outline"
-            disabled={feedback.busy}
-            onClick={draft.review ? () => draft.setReview(false) : onClose}
-          >
-            {draft.review ? m.keylo_member_back() : m.keylo_cancel()}
-          </Button>
-          {editable &&
-            !draft.needsRefresh &&
-            !draft.incomplete &&
-            (draft.review ? (
-              draft.changed && (
-                <Button disabled={feedback.busy || Boolean(feedback.seconds)} onClick={confirm}>
-                  {m.keylo_member_confirm()}
-                </Button>
-              )
-            ) : (
-              <Button
-                disabled={feedback.busy}
-                onClick={() => {
-                  setRestoredError(undefined)
-                  draft.setReview(true)
-                }}
-              >
-                {m.keylo_member_review()}
-              </Button>
-            ))}
-        </DialogFooter>
+        <div className="content-indent grid gap-3">
+          <p className="font-medium wrap-anywhere">{member.name}</p>
+          {resume && (
+            <p role="status" className="text-muted-foreground text-sm">
+              {m.keylo_member_draft_restored()}
+            </p>
+          )}
+          {draft.conflict && (
+            <p role="alert" className="text-muted-foreground text-sm">
+              {m.keylo_member_conflict()}
+            </p>
+          )}
+          {draft.blocked && (
+            <p role="alert" className="text-destructive text-sm">
+              {m.keylo_member_blocked()}
+            </p>
+          )}
+          <ErrorNotice error={feedback.error ?? restoredError} seconds={feedback.seconds} />
+          {draft.needsRefresh || draft.incomplete ? (
+            <Button
+              variant="outline"
+              disabled={feedback.busy || Boolean(retrySeconds)}
+              onClick={retryRefresh}
+            >
+              {m.keylo_member_reload()}
+            </Button>
+          ) : draft.review ? (
+            <RoleReview
+              current={draft.binding.data}
+              selected={draft.selected}
+              roles={draft.roles}
+            />
+          ) : (
+            <RoleChoices
+              current={draft.binding.data}
+              selected={draft.selected}
+              roles={draft.roles}
+              editable={editable}
+              onToggle={draft.toggle}
+            />
+          )}
+        </div>
+        <RoleEditorActions
+          draft={draft}
+          feedback={feedback}
+          editable={editable}
+          onClose={onClose}
+          confirm={confirm}
+          onReview={() => {
+            setRestoredError(undefined)
+            draft.setReview(true)
+          }}
+        />
       </DialogContent>
     </Dialog>
   )
@@ -220,25 +250,27 @@ export function MemberRolesDialog({
           <DialogTitle>{m.keylo_member_roles_title()}</DialogTitle>
           <DialogDescription>{m.keylo_member_roles_description()}</DialogDescription>
         </DialogHeader>
-        {error ? (
-          <>
-            <ErrorNotice error={error} seconds={seconds} />
-            <Button
-              variant="outline"
-              disabled={Boolean(seconds) || binding.isFetching || catalog.isFetching}
-              onClick={() => {
-                void binding.refetch()
-                if (canReadCatalog) {
-                  void catalog.refetch()
-                }
-              }}
-            >
-              {m.keylo_retry()}
-            </Button>
-          </>
-        ) : (
-          <p role="status">{m.keylo_loading()}</p>
-        )}
+        <div className="content-indent grid gap-3">
+          {error ? (
+            <>
+              <ErrorNotice error={error} seconds={seconds} />
+              <Button
+                variant="outline"
+                disabled={Boolean(seconds) || binding.isFetching || catalog.isFetching}
+                onClick={() => {
+                  void binding.refetch()
+                  if (canReadCatalog) {
+                    void catalog.refetch()
+                  }
+                }}
+              >
+                {m.keylo_retry()}
+              </Button>
+            </>
+          ) : (
+            <p role="status">{m.keylo_loading()}</p>
+          )}
+        </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
             {m.keylo_cancel()}

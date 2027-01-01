@@ -55,6 +55,29 @@
   padding-inline: 2rem;
 }
 
+/* 仅供明确标记的标题下内容使用；随容器宽度调整，避免窄屏逐层挤压。 */
+@layer components {
+  .content-indent {
+    min-width: 0;
+    padding-inline: var(--content-indent);
+  }
+}
+
+:root {
+  --content-indent: clamp(0.5rem, 2vw, 1rem);
+}
+
+/* 路由聚焦标题用于朗读。键盘发起的导航同时显示细边提示。 */
+h1[data-route-focus]:focus {
+  outline: none;
+}
+
+h1[data-route-focus][data-keyboard-focus]:focus {
+  outline: 1px solid var(--muted-foreground);
+  outline-offset: 2px;
+  border-radius: 0.2rem;
+}
+
 @utility no-scrollbar {
   /* Hide scrollbar for Chrome, Safari and Opera */
   &::-webkit-scrollbar {

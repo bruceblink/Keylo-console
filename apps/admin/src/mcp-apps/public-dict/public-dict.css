@@ -65,7 +65,7 @@ th,
 td {
   padding: 6px 4px;
   border-bottom: 1px solid color-mix(in oklab, CanvasText 15%, transparent);
-  text-align: start;
+  text-align: center;
   overflow-wrap: anywhere;
 }
 td:nth-child(2) {

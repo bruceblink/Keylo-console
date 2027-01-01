@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { type BusinessScope } from './business-access'
 import { type Parameter } from './business-contracts'
 import {
+  BusinessCompactLabel,
   BusinessDetailButton,
   BusinessEditButton,
   BusinessDialog,
@@ -385,28 +386,45 @@ export function ParametersPage({ scope }: { scope: BusinessScope }) {
       />
       <BusinessTable
         list={page.list}
+        compact="parameters"
         columns={[
           {
             title: m.business_name(),
             render: (item) => (
               <div className="grid gap-1">
                 <span>{parameterLabel(item.key)}</span>
-                <span className="text-muted-foreground font-mono text-xs">{item.key}</span>
+                <span
+                  className="business-table-key text-muted-foreground font-mono text-xs"
+                  title={item.key}
+                >
+                  {item.key}
+                </span>
               </div>
             ),
           },
           { title: m.business_value(), render: (item) => displayValue(item.value) },
           {
             title: platform ? m.business_overridable() : m.business_status(),
+            shortTitle: platform ? m.business_status() : undefined,
             render: (item) => (
               <ListStatus tone={item.overridden ? 'success' : 'neutral'}>
-                {platform
-                  ? item.overridable
-                    ? m.business_enabled()
-                    : '—'
-                  : item.overridden
-                    ? m.business_overridden()
-                    : m.business_inherited()}
+                {platform ? (
+                  item.overridable ? (
+                    m.business_enabled()
+                  ) : (
+                    '—'
+                  )
+                ) : item.overridden ? (
+                  <BusinessCompactLabel
+                    full={m.business_overridden()}
+                    short={m.keylo_compact_role_custom()}
+                  />
+                ) : (
+                  <BusinessCompactLabel
+                    full={m.business_inherited()}
+                    short={m.business_default()}
+                  />
+                )}
               </ListStatus>
             ),
           },

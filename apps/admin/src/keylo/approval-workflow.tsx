@@ -337,6 +337,36 @@ function WorkflowKindField({
   )
 }
 
+function WorkflowActions({
+  canSave,
+  canPublish,
+  canDeactivate,
+  onSave,
+  onPublish,
+  onDeactivate,
+}: {
+  canSave: boolean
+  canPublish: boolean
+  canDeactivate: boolean
+  onSave: () => void
+  onPublish: () => void
+  onDeactivate: () => void
+}) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Button disabled={!canSave} onClick={onSave}>
+        {m.keylo_approval_workflow_save()}
+      </Button>
+      <Button variant="outline" disabled={!canPublish} onClick={onPublish}>
+        {m.keylo_approval_workflow_publish()}
+      </Button>
+      <Button variant="outline" disabled={!canDeactivate} onClick={onDeactivate}>
+        {m.keylo_approval_workflow_deactivate()}
+      </Button>
+    </div>
+  )
+}
+
 function OrganizationWorkflow({
   scope,
   kind,
@@ -375,11 +405,13 @@ function OrganizationWorkflow({
         />
       }
     >
-      <WorkflowKindField
-        kind={kind}
-        disabled={writer.feedback.busy || writer.verifying || writer.blocked}
-        onKindChange={onKindChange}
-      />
+      <div className="min-w-0 px-4 pt-4 sm:px-5">
+        <WorkflowKindField
+          kind={kind}
+          disabled={writer.feedback.busy || writer.verifying || writer.blocked}
+          onKindChange={onKindChange}
+        />
+      </div>
       <BusinessWriteNotice writer={writer} />
       {query.isPending && <PageLoading />}
       <ErrorNotice error={query.error} seconds={seconds} />
@@ -393,7 +425,7 @@ function OrganizationWorkflow({
         </Button>
       )}
       {workflow && !query.isError && (
-        <div className="grid gap-4 p-4">
+        <div className="grid min-w-0 gap-4 p-4 sm:px-5">
           <p role="status">
             {workflow.active
               ? `${m.keylo_approval_workflow_active()} · ${m.keylo_approval_version()} ${workflow.active.version} · ${workflow.active.reviewer_member_id}`
@@ -413,29 +445,18 @@ function OrganizationWorkflow({
             }}
           />
           <p className="text-muted-foreground text-sm">{m.keylo_approval_workflow_hint()}</p>
-          <div className="flex flex-wrap gap-2">
-            <Button disabled={!ready || !changed || !reviewer.trim() || !eligible} onClick={save}>
-              {m.keylo_approval_workflow_save()}
-            </Button>
-            <Button
-              variant="outline"
-              disabled={!ready || !workflow.draft || changed || !eligible}
-              onClick={() =>
-                query.data && setConfirmation({ action: 'publish', etag: query.data.etag })
-              }
-            >
-              {m.keylo_approval_workflow_publish()}
-            </Button>
-            <Button
-              variant="outline"
-              disabled={!ready || !workflow.active}
-              onClick={() =>
-                query.data && setConfirmation({ action: 'deactivate', etag: query.data.etag })
-              }
-            >
-              {m.keylo_approval_workflow_deactivate()}
-            </Button>
-          </div>
+          <WorkflowActions
+            canSave={ready && changed && Boolean(reviewer.trim()) && eligible}
+            canPublish={ready && Boolean(workflow.draft) && !changed && eligible}
+            canDeactivate={ready && Boolean(workflow.active)}
+            onSave={save}
+            onPublish={() =>
+              query.data && setConfirmation({ action: 'publish', etag: query.data.etag })
+            }
+            onDeactivate={() =>
+              query.data && setConfirmation({ action: 'deactivate', etag: query.data.etag })
+            }
+          />
           {confirmation && (
             <div className="flex flex-wrap items-center gap-2">
               <p>

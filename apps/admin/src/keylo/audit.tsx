@@ -306,7 +306,7 @@ function AuditDetails({ event }: { event: AuditEvent | PlatformAuditEvent }) {
           <DialogTitle>{m.keylo_audit_detail_title()}</DialogTitle>
           <DialogDescription>{m.keylo_audit_description()}</DialogDescription>
         </DialogHeader>
-        <dl className="grid gap-3">
+        <dl className="content-indent grid gap-3">
           {details.map(([label, value]) => (
             <div key={label} className="grid gap-1 sm:grid-cols-[8rem_1fr]">
               <dt className="text-muted-foreground">{label}</dt>
@@ -327,14 +327,10 @@ function AuditTable({ events }: { events: (AuditEvent | PlatformAuditEvent)[] })
       <ListHeader>
         <ListRow>
           <ListHead>{m.keylo_audit_action()}</ListHead>
-          <ListHead className="hidden @md/list-panel:table-cell">
-            {m.keylo_audit_actor_label()}
-          </ListHead>
-          <ListHead className="hidden @sm/list-panel:table-cell">{m.keylo_audit_time()}</ListHead>
-          <ListHead className="hidden @3xl/list-panel:table-cell">
-            {m.keylo_audit_operation()}
-          </ListHead>
-          <ListHead className="hidden @xl/list-panel:table-cell">{m.keylo_audit_result()}</ListHead>
+          <ListHead>{m.keylo_audit_actor_label()}</ListHead>
+          <ListHead>{m.keylo_audit_time()}</ListHead>
+          <ListHead>{m.keylo_audit_operation()}</ListHead>
+          <ListHead>{m.keylo_audit_result()}</ListHead>
           <ListHead isAction>{m.keylo_member_actions()}</ListHead>
         </ListRow>
       </ListHeader>
@@ -343,31 +339,13 @@ function AuditTable({ events }: { events: (AuditEvent | PlatformAuditEvent)[] })
           <ListRow key={event.id}>
             <ListCell className="wrap-anywhere whitespace-normal">
               <p className="font-medium">{actionLabel(event.action)}</p>
-              <div className="text-muted-foreground grid gap-1 text-xs @md/list-panel:hidden">
-                <span>
-                  {m.keylo_audit_actor_label()}: {event.actor_id || '—'}
-                </span>
-                <span className="tabular-nums @sm/list-panel:hidden">
-                  {auditTime(event.occurred_at)}
-                </span>
-                <span className="tabular-nums @3xl/list-panel:hidden">
-                  {m.keylo_audit_operation()}: {event.operation_id}
-                </span>
-              </div>
-              <span className="text-muted-foreground hidden text-xs wrap-anywhere tabular-nums @md/list-panel:block @3xl/list-panel:hidden">
-                {m.keylo_audit_operation()}: {event.operation_id}
-              </span>
             </ListCell>
-            <ListCell className="hidden wrap-anywhere whitespace-normal @md/list-panel:table-cell">
-              {event.actor_id || '—'}
-            </ListCell>
-            <ListCell className="hidden tabular-nums @sm/list-panel:table-cell">
-              {auditTime(event.occurred_at)}
-            </ListCell>
-            <ListCell className="hidden wrap-anywhere whitespace-normal tabular-nums @3xl/list-panel:table-cell">
+            <ListCell className="wrap-anywhere whitespace-normal">{event.actor_id || '—'}</ListCell>
+            <ListCell className="tabular-nums">{auditTime(event.occurred_at)}</ListCell>
+            <ListCell className="wrap-anywhere whitespace-normal tabular-nums">
               {event.operation_id}
             </ListCell>
-            <ListCell className="hidden @xl/list-panel:table-cell">
+            <ListCell>
               <ListStatus tone={event.result === 'success' ? 'success' : 'destructive'}>
                 {resultLabel(event.result)}
               </ListStatus>
@@ -512,10 +490,14 @@ export function AuditPage({ organizationId }: { organizationId?: string }) {
   }
   return (
     <div className="flex min-w-0 flex-1 flex-col">
-      <ListPanel fill>
-        <ListPanelToolbar>
-          <PageHeader title={title} description={m.keylo_audit_description()} compact />
-        </ListPanelToolbar>
+      <ListPanel
+        fill
+        header={
+          <ListPanelToolbar>
+            <PageHeader title={title} description={m.keylo_audit_description()} compact />
+          </ListPanelToolbar>
+        }
+      >
         <AuditFilters
           draft={draft}
           setDraft={(next) => {

@@ -181,55 +181,32 @@ function ApplicationList({
   }
   return (
     <>
-      <div className="hidden @sm/list-panel:block">
-        <ListTable label={m.keylo_applications_page()}>
-          <ListHeader>
-            <ListRow>
-              <ListHead>{m.keylo_applications_name()}</ListHead>
-              <ListHead>{m.keylo_applications_slug()}</ListHead>
-              <ListHead>{m.keylo_applications_kind()}</ListHead>
-              <ListHead>{m.keylo_applications_status()}</ListHead>
-              {onOpen && <ListHead isAction>{m.business_details()}</ListHead>}
+      <ListTable label={m.keylo_applications_page()}>
+        <ListHeader>
+          <ListRow>
+            <ListHead>{m.keylo_applications_name()}</ListHead>
+            <ListHead>{m.keylo_applications_slug()}</ListHead>
+            <ListHead>{m.keylo_applications_kind()}</ListHead>
+            <ListHead>{m.keylo_applications_status()}</ListHead>
+            {onOpen && <ListHead isAction>{m.business_details()}</ListHead>}
+          </ListRow>
+        </ListHeader>
+        <ListBody>
+          {items.map((item) => (
+            <ListRow key={item.id}>
+              <ListCell className="font-medium wrap-anywhere whitespace-normal">
+                {name(item)}
+              </ListCell>
+              <ListCell className="wrap-anywhere whitespace-normal">{item.slug}</ListCell>
+              <ListCell>{kindLabels[item.kind]()}</ListCell>
+              <ListCell>
+                <ApplicationStatusBadge status={item.status} />
+              </ListCell>
+              {onOpen && <ListCell isAction>{detail(item)}</ListCell>}
             </ListRow>
-          </ListHeader>
-          <ListBody>
-            {items.map((item) => (
-              <ListRow key={item.id}>
-                <ListCell className="font-medium wrap-anywhere whitespace-normal">
-                  {name(item)}
-                </ListCell>
-                <ListCell className="wrap-anywhere whitespace-normal">{item.slug}</ListCell>
-                <ListCell>{kindLabels[item.kind]()}</ListCell>
-                <ListCell>
-                  <ApplicationStatusBadge status={item.status} />
-                </ListCell>
-                {onOpen && <ListCell isAction>{detail(item)}</ListCell>}
-              </ListRow>
-            ))}
-          </ListBody>
-        </ListTable>
-      </div>
-      <ul className="divide-border divide-y @sm/list-panel:hidden">
-        {items.map((item) => (
-          <li key={item.id} className="grid min-w-0 gap-2 px-4 py-3 wrap-anywhere">
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <span className="font-medium">{name(item)}</span>
-              <ApplicationStatusBadge status={item.status} />
-            </div>
-            <dl className="text-muted-foreground grid gap-1 text-sm">
-              <div>
-                <dt className="inline">{m.keylo_applications_slug()} · </dt>
-                <dd className="inline">{item.slug}</dd>
-              </div>
-              <div>
-                <dt className="inline">{m.keylo_applications_kind()} · </dt>
-                <dd className="inline">{kindLabels[item.kind]()}</dd>
-              </div>
-            </dl>
-            {onOpen && <div className="justify-self-start">{detail(item)}</div>}
-          </li>
-        ))}
-      </ul>
+          ))}
+        </ListBody>
+      </ListTable>
     </>
   )
 }
@@ -328,36 +305,40 @@ function ApplicationsContent({ organizationId }: { organizationId: string }) {
   } = useApplicationsPage(organizationId)
   return (
     <div className="flex min-w-0 flex-1 flex-col">
-      <ListPanel fill>
-        <ListPanelToolbar>
-          <PageHeader
-            compact
-            title={m.keylo_applications_page()}
-            description={m.keylo_applications_description()}
-            actions={
-              <>
-                <Button
-                  variant="outline"
-                  disabled={query.isFetching || Boolean(seconds)}
-                  onClick={() => void query.refetch()}
-                >
-                  <RefreshCw aria-hidden="true" />
-                  {m.keylo_data_refresh()}
-                </Button>
-                <Can permission="organization.applications.write">
+      <ListPanel
+        fill
+        header={
+          <ListPanelToolbar>
+            <PageHeader
+              compact
+              title={m.keylo_applications_page()}
+              description={m.keylo_applications_description()}
+              actions={
+                <>
                   <Button
-                    type="button"
-                    disabled={!canManage || writer.blocked}
-                    onClick={() => open({ kind: 'create' })}
+                    variant="outline"
+                    disabled={query.isFetching || Boolean(seconds)}
+                    onClick={() => void query.refetch()}
                   >
-                    <Plus aria-hidden="true" />
-                    {m.keylo_applications_create()}
+                    <RefreshCw aria-hidden="true" />
+                    {m.keylo_data_refresh()}
                   </Button>
-                </Can>
-              </>
-            }
-          />
-        </ListPanelToolbar>
+                  <Can permission="organization.applications.write">
+                    <Button
+                      type="button"
+                      disabled={!canManage || writer.blocked}
+                      onClick={() => open({ kind: 'create' })}
+                    >
+                      <Plus aria-hidden="true" />
+                      {m.keylo_applications_create()}
+                    </Button>
+                  </Can>
+                </>
+              }
+            />
+          </ListPanelToolbar>
+        }
+      >
         {!dialog && (!selected || !canManage) && <BusinessWriteNotice writer={writer} />}
         <ApplicationFilters hasFilters={hasFilters} onChange={filter} />
         {query.isPending ? (

@@ -25,22 +25,24 @@ export function AccessNotice({
   return (
     <>
       <PageHeader title={title} description={message} />
-      <ErrorNotice error={feedback.error} seconds={feedback.seconds} />
-      <div className="flex flex-wrap gap-2">
-        <PageLink className={buttonVariants({ variant: 'outline' })} href="/setup/account">
-          {m.keylo_account()}
-        </PageLink>
-        <PageLink className={buttonVariants({ variant: 'outline' })} href="/dashboard">
-          {m.keylo_back_overview()}
-        </PageLink>
-        {canRefresh && (
-          <Button
-            disabled={feedback.busy || Boolean(feedback.seconds)}
-            onClick={() => void feedback.run(() => refreshSession())}
-          >
-            {m.keylo_refresh()}
-          </Button>
-        )}
+      <div className="content-indent grid gap-3">
+        <ErrorNotice error={feedback.error} seconds={feedback.seconds} />
+        <div className="flex flex-wrap gap-2">
+          <PageLink className={buttonVariants({ variant: 'outline' })} href="/setup/account">
+            {m.keylo_account()}
+          </PageLink>
+          <PageLink className={buttonVariants({ variant: 'outline' })} href="/dashboard">
+            {m.keylo_back_overview()}
+          </PageLink>
+          {canRefresh && (
+            <Button
+              disabled={feedback.busy || Boolean(feedback.seconds)}
+              onClick={() => void feedback.run(() => refreshSession())}
+            >
+              {m.keylo_refresh()}
+            </Button>
+          )}
+        </div>
       </div>
     </>
   )

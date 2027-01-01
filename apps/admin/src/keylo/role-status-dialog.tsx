@@ -113,13 +113,15 @@ export function RoleStatusDialog({
               : m.keylo_role_disable_description()}
           </DialogDescription>
         </DialogHeader>
-        {form.data && (
-          <Impact name={form.data.data.role.name} count={form.data.data.direct_member_count} />
-        )}
-        {form.loading && <p role="status">{m.keylo_loading()}</p>}
-        {form.error && <ErrorNotice error={form.error} seconds={form.seconds} />}
-        {(form.stale || form.changed) && <p role="alert">{m.keylo_role_status_changed()}</p>}
-        <BusinessWriteNotice writer={writer} />
+        <div className="content-indent grid gap-3">
+          {form.data && (
+            <Impact name={form.data.data.role.name} count={form.data.data.direct_member_count} />
+          )}
+          {form.loading && <p role="status">{m.keylo_loading()}</p>}
+          {form.error && <ErrorNotice error={form.error} seconds={form.seconds} />}
+          {(form.stale || form.changed) && <p role="alert">{m.keylo_role_status_changed()}</p>}
+          <BusinessWriteNotice writer={writer} />
+        </div>
         <StatusActions form={form} writer={writer} intent={intent} onClose={onClose} />
       </DialogContent>
     </Dialog>

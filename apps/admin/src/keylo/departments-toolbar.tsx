@@ -8,54 +8,61 @@ import { ListFilterBar, ListFilterSelect, ListPanelToolbar } from './list-panel'
 import { Can } from './org-access'
 import { PageHeader } from './org-ui'
 
-export function DepartmentsToolbar({
+export function DepartmentsHeader({
+  refreshing,
+  createBlocked,
+  onRefresh,
+  onCreate,
+}: {
+  refreshing: boolean
+  createBlocked: boolean
+  onRefresh: () => void
+  onCreate: () => void
+}) {
+  return (
+    <ListPanelToolbar>
+      <PageHeader
+        compact
+        title={m.keylo_departments_page()}
+        description={m.keylo_departments_description()}
+        actions={
+          <>
+            <Button variant="outline" disabled={refreshing} onClick={onRefresh}>
+              <RefreshCw aria-hidden="true" />
+              {m.keylo_data_refresh()}
+            </Button>
+            <Can permission="organization.departments.write">
+              <Button type="button" disabled={createBlocked} onClick={onCreate}>
+                <Plus aria-hidden="true" />
+                {m.keylo_department_create()}
+              </Button>
+            </Can>
+          </>
+        }
+      />
+    </ListPanelToolbar>
+  )
+}
+
+export function DepartmentsFilters({
   search,
   status,
   parent,
-  refreshing,
-  createBlocked,
   onSearch,
   onStatus,
-  onRefresh,
-  onCreate,
   onBack,
   onAll,
 }: {
   search: string
   status: DepartmentStatus | ''
   parent?: Department
-  refreshing: boolean
-  createBlocked: boolean
   onSearch: (value: string) => void
   onStatus: (value: DepartmentStatus | '') => void
-  onRefresh: () => void
-  onCreate: () => void
   onBack: () => void
   onAll: () => void
 }) {
   return (
     <>
-      <ListPanelToolbar>
-        <PageHeader
-          compact
-          title={m.keylo_departments_page()}
-          description={m.keylo_departments_description()}
-          actions={
-            <>
-              <Button variant="outline" disabled={refreshing} onClick={onRefresh}>
-                <RefreshCw aria-hidden="true" />
-                {m.keylo_data_refresh()}
-              </Button>
-              <Can permission="organization.departments.write">
-                <Button type="button" disabled={createBlocked} onClick={onCreate}>
-                  <Plus aria-hidden="true" />
-                  {m.keylo_department_create()}
-                </Button>
-              </Can>
-            </>
-          }
-        />
-      </ListPanelToolbar>
       <ListFilterBar
         actions={
           Boolean(search || status) && (

@@ -72,20 +72,22 @@ export function PageHeader({
 }) {
   return (
     <header className="flex w-full min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-3">
-      <div className="grid min-w-0 gap-0.5">
+      <div className="grid min-w-0 gap-1">
         <h1
           tabIndex={-1}
           className={cn(
-            'text-foreground focus-visible:outline-ring font-semibold tracking-tight wrap-anywhere focus-visible:outline-2 focus-visible:outline-offset-2',
-            compact ? 'text-lg leading-7' : 'text-xl sm:text-2xl',
+            'text-foreground focus-visible:outline-muted-foreground w-fit max-w-full font-semibold tracking-tight wrap-anywhere outline-none focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-solid',
+            compact ? 'text-xl leading-7 sm:text-2xl' : 'text-xl sm:text-2xl',
           )}
         >
           {title}
         </h1>
-        <p className="text-muted-foreground text-sm leading-relaxed wrap-anywhere">{description}</p>
+        <p className="content-indent text-muted-foreground text-sm leading-relaxed wrap-anywhere">
+          {description}
+        </p>
       </div>
       {actions && (
-        <div className="flex min-w-0 flex-wrap items-center gap-2 [&_button]:min-h-9 pointer-coarse:[&_button]:min-h-11">
+        <div className="content-indent flex min-w-0 flex-wrap items-center gap-2 [&_button]:min-h-9 pointer-coarse:[&_button]:min-h-11">
           {actions}
         </div>
       )}

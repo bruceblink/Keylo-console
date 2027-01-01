@@ -48,7 +48,7 @@ export function RoleCreateDialog({
         <p className="min-w-0 text-sm font-medium wrap-anywhere">{organizationName}</p>
         <form
           noValidate
-          className="grid min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)_auto_auto] gap-4"
+          className="content-indent grid min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)_auto_auto] gap-4"
           onSubmit={(event) => {
             event.preventDefault()
             form.submit()

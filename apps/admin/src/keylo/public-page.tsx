@@ -31,17 +31,19 @@ function PublicPage({
       {blocked || entry.kind === 'invalid' ? (
         <div className="grid gap-4">
           <h1>{title}</h1>
-          <p role="alert" className="auth-message">
-            {window.location.pathname === '/oidc/authorize'
-              ? m.keylo_public_oidc_invalid()
-              : m.keylo_public_invalid()}
-          </p>
-          <a
-            className="text-muted-foreground hover:text-foreground w-fit text-sm underline underline-offset-4"
-            href="/sign-in"
-          >
-            {m.keylo_return_login()}
-          </a>
+          <div className="content-indent grid gap-4">
+            <p role="alert" className="auth-message">
+              {window.location.pathname === '/oidc/authorize'
+                ? m.keylo_public_oidc_invalid()
+                : m.keylo_public_invalid()}
+            </p>
+            <a
+              className="text-muted-foreground hover:text-foreground w-fit text-sm underline underline-offset-4"
+              href="/sign-in"
+            >
+              {m.keylo_return_login()}
+            </a>
+          </div>
         </div>
       ) : entry.kind === 'oidc' ? (
         <PublicOidc fields={entry.fields} locale={locale} />

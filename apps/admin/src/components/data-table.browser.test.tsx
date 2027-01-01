@@ -18,7 +18,7 @@ function TestTable({ onSort }: { onSort: (id: string) => void }) {
   return <DataTable table={table} sort={{ columns: ['count'], onChange: onSort }} />
 }
 
-test('排序表头和按钮居中，数字单元仍保持右对齐', async () => {
+test('排序表头、按钮和数字单元均与列中心对齐', async () => {
   const host = document.createElement('div')
   host.style.width = '900px'
   document.body.append(host)
@@ -40,7 +40,13 @@ test('排序表头和按钮居中，数字单元仍保持右对齐', async () =>
   expect(
     Math.abs((button.left + button.right) / 2 - (header.left + header.right) / 2),
   ).toBeLessThan(2)
-  expect(getComputedStyle(host.querySelectorAll('tbody td')[1]!).textAlign).toBe('end')
+  const cell = host.querySelectorAll('tbody td')[1]!
+  expect(getComputedStyle(cell).textAlign).toBe('center')
+  const text = document.createRange()
+  text.selectNodeContents(cell)
+  const number = text.getBoundingClientRect()
+  const column = cell.getBoundingClientRect()
+  expect(Math.abs((number.left + number.right - column.left - column.right) / 2)).toBeLessThan(2)
   await sort.click()
   expect(onSort).toHaveBeenCalledWith('count')
 })

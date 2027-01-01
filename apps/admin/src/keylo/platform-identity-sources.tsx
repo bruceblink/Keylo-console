@@ -254,40 +254,44 @@ function PlatformIdentitySourcesContent() {
       {!detailId && <BusinessWriteNotice writer={writer} />}
       {!creating && <BusinessWriteNotice writer={createWriter} />}
       {!detailId && <BusinessWriteNotice writer={updateWriter} />}
-      <ListPanel fill>
-        <ListPanelToolbar>
-          <PageHeader
-            compact
-            title={m.keylo_identity_sources_page()}
-            description={m.keylo_identity_sources_description()}
-            actions={
-              <>
-                <Button
-                  variant="outline"
-                  disabled={refreshing}
-                  onClick={() => void query.refetch()}
-                >
-                  <RefreshCw aria-hidden="true" />
-                  {m.keylo_data_refresh()}
-                </Button>
-                {writable && (
+      <ListPanel
+        fill
+        header={
+          <ListPanelToolbar>
+            <PageHeader
+              compact
+              title={m.keylo_identity_sources_page()}
+              description={m.keylo_identity_sources_description()}
+              actions={
+                <>
                   <Button
-                    type="button"
-                    disabled={createWriter.blocked || createWriter.feedback.busy}
-                    onClick={(event) => {
-                      trigger.current = event.currentTarget
-                      createWriter.clear()
-                      setCreating(true)
-                    }}
+                    variant="outline"
+                    disabled={refreshing}
+                    onClick={() => void query.refetch()}
                   >
-                    <Plus aria-hidden="true" />
-                    {m.keylo_identity_sources_create()}
+                    <RefreshCw aria-hidden="true" />
+                    {m.keylo_data_refresh()}
                   </Button>
-                )}
-              </>
-            }
-          />
-        </ListPanelToolbar>
+                  {writable && (
+                    <Button
+                      type="button"
+                      disabled={createWriter.blocked || createWriter.feedback.busy}
+                      onClick={(event) => {
+                        trigger.current = event.currentTarget
+                        createWriter.clear()
+                        setCreating(true)
+                      }}
+                    >
+                      <Plus aria-hidden="true" />
+                      {m.keylo_identity_sources_create()}
+                    </Button>
+                  )}
+                </>
+              }
+            />
+          </ListPanelToolbar>
+        }
+      >
         <IdentitySourceFilters
           key={filterKey}
           onChange={(nextQ, nextStatus) => {

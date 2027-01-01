@@ -1,67 +1,73 @@
 @container list-panel (max-width: 36rem) {
-  .organization-directory-table table,
-  .organization-directory-table [data-slot='table-body'] {
-    display: block;
+  [role='region'] > table:has(> thead > tr > th:nth-child(5)) {
+    min-width: 42rem;
+  }
+  [data-directory-table] table {
     width: 100%;
+    table-layout: fixed;
   }
-
-  .organization-directory-table [data-slot='table-header'] {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .organization-directory-table [data-slot='table-body'] [data-slot='table-row'] {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(5rem, 32%);
-    align-items: start;
-    padding: 0.75rem 1rem;
-    gap: 0.5rem 0;
-  }
-
-  .organization-directory-table [data-slot='table-cell'] {
-    display: block;
-    position: static;
-    min-width: 0;
-    height: auto;
-    padding: 0;
-    border: 0;
-    text-align: start;
+  [data-directory-table] th,
+  [data-directory-table] td {
+    padding-inline: 0.25rem;
     white-space: normal;
     overflow-wrap: anywhere;
+    text-align: center;
   }
-
-  /* 名称和状态并排显示，状态前的线分隔两组内容。 */
-  .organization-directory-table [data-slot='table-cell']:nth-child(2) {
-    border-inline-start: 1px solid var(--border);
-    padding-inline-start: 0.75rem;
+  [data-directory-table] th {
+    min-width: 0;
   }
-
-  /* 后续权限和操作占整行，边线标出独立字段的范围。 */
-  .organization-directory-table [data-slot='table-cell']:nth-child(n + 3) {
-    grid-column: 1 / -1;
-    border-block-start: 1px solid var(--border);
-    border-inline-start: 1px solid var(--border);
-    padding: 0.5rem 0 0 0.75rem;
+  [data-directory-table='roles'] th:nth-child(1) {
+    width: 29%;
   }
-
-  .organization-directory-table [data-slot='table-cell']:last-child[data-list-action] {
-    display: grid;
-    justify-items: start;
-    gap: 0.25rem;
+  [data-directory-table='roles'] th:nth-child(2) {
+    width: 22%;
   }
-
-  .organization-directory-table .organization-directory-field-label {
-    display: block;
-    justify-self: start;
-    color: var(--muted-foreground);
-    font-size: 0.75rem;
+  [data-directory-table='roles'] th:nth-child(3) {
+    width: 24%;
   }
-}
-
-.organization-directory-field-label {
-  display: none;
+  [data-directory-table='roles'] th:nth-child(4) {
+    width: 25%;
+  }
+  [data-directory-table='members'] th:nth-child(1) {
+    width: 45%;
+  }
+  [data-directory-table='members'] th:nth-child(2) {
+    width: 23%;
+  }
+  [data-directory-table='members'] th:nth-child(3) {
+    width: 32%;
+  }
+  [data-compact-table='accounts'] table {
+    width: 100%;
+    table-layout: fixed;
+  }
+  [data-compact-table='accounts'] th,
+  [data-compact-table='accounts'] td {
+    padding-inline: 0.25rem;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+  [data-compact-table='accounts'] th:nth-child(1) {
+    width: 35%;
+  }
+  [data-compact-table='accounts'] th:nth-child(2) {
+    width: 24%;
+  }
+  [data-compact-table='accounts'] th:nth-child(3) {
+    width: 19%;
+  }
+  [data-compact-table='accounts'] th:nth-child(4) {
+    width: 22%;
+  }
+  [data-directory-table] [data-slot='list-status'],
+  [data-compact-table] [data-slot='list-status'] {
+    max-width: 100%;
+    padding-inline: 0.25rem;
+  }
+  [data-directory-table] [data-slot='list-status'] > :first-child,
+  [data-compact-table] [data-slot='list-status'] > :first-child {
+    display: none;
+  }
 }
