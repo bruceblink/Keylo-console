@@ -73,10 +73,12 @@ async function expectProtectedLoading(page: Page, path = '/dashboard', heading =
   await expect(status).toHaveText('正在加载…')
   const offset = await status.evaluate((element) => {
     const content = [...element.children].map((child) => child.getBoundingClientRect())
+    // 根元素的布局区域可能因系统滚动条预留宽度而窄于窗口。
+    const layout = document.documentElement.getBoundingClientRect()
     return {
       x: Math.abs(
         (Math.min(...content.map((r) => r.left)) + Math.max(...content.map((r) => r.right))) / 2 -
-          innerWidth / 2,
+          (layout.left + layout.right) / 2,
       ),
       y: Math.abs(
         (Math.min(...content.map((r) => r.top)) + Math.max(...content.map((r) => r.bottom))) / 2 -
@@ -144,6 +146,33 @@ for (const viewport of [
     }
   })
 }
+
+test('刷新加载在预留滚动条宽度时仍按布局区域居中', async ({ page, api }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  api.signedIn = true
+  await page.goto('/dashboard')
+  await expect(page.getByRole('heading', { name: '管理概览' })).toBeVisible()
+  const bootstrap = await holdRead(page, '/bootstrap')
+  await watchRefresh(page)
+  try {
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await bootstrap.started
+    // 在使用覆盖式滚动条的系统上模拟 10px 的布局宽度差。
+    const style = await page.addStyleTag({
+      content: 'html { width: calc(100% - 10px) !important; }',
+    })
+    const reserved = await page.evaluate(
+      () => innerWidth - document.documentElement.getBoundingClientRect().width,
+    )
+    expect(reserved).toBeGreaterThanOrEqual(10)
+    await expectProtectedLoading(page)
+    await style.evaluate((element) => element.remove())
+  } finally {
+    bootstrap.release()
+  }
+  await expect(page.getByRole('heading', { name: '管理概览' })).toBeVisible()
+})
 
 test('受保护页刷新遇到 401 后转登录并保留返回地址', async ({ page, api }) => {
   api.signedIn = true
