@@ -1,10 +1,10 @@
 import { Button } from '@/components/ui/button'
-import { AuthFrame } from '@/features/auth/auth-frame'
 import { m } from '@/paraglide/messages.js'
 import { lazy, Suspense, useEffect, useLayoutEffect } from 'react'
 
 import { AcceptInvitationPage } from './accept-invitation'
 import { AccountArea } from './account'
+import { KeyloAuthFrame } from './auth-frame'
 import { currentBusinessScope } from './business-access'
 import { BusinessRoute } from './business-route'
 import { ConsoleLayout } from './console-layout'
@@ -346,7 +346,7 @@ export function KeyloApp() {
 
   if (loginEntry && !destination) {
     return (
-      <AuthFrame siteName={siteName}>
+      <KeyloAuthFrame siteName={siteName}>
         <SignInPage
           available={phase === 'ready' && bootstrap?.installation === 'ready' && !session}
           checking={phase === 'idle' || phase === 'loading'}
@@ -355,7 +355,7 @@ export function KeyloApp() {
           mfaUnavailable={Boolean(bootstrap?.mfa_setup_required && !bootstrap.mfa_setup_available)}
           retry={() => void reload()}
         />
-      </AuthFrame>
+      </KeyloAuthFrame>
     )
   }
 
@@ -374,14 +374,14 @@ export function KeyloApp() {
   }
   if (path === '/setup') {
     return (
-      <AuthFrame siteName={siteName}>
+      <KeyloAuthFrame siteName={siteName}>
         <SetupPage />
-      </AuthFrame>
+      </KeyloAuthFrame>
     )
   }
   if (path === '/accept-invitation' && !session) {
     return (
-      <AuthFrame siteName={siteName}>
+      <KeyloAuthFrame siteName={siteName}>
         {bootstrap?.modules.includes('organization-management') ? (
           <AcceptInvitationPage />
         ) : (
@@ -392,7 +392,7 @@ export function KeyloApp() {
             </PageLink>
           </div>
         )}
-      </AuthFrame>
+      </KeyloAuthFrame>
     )
   }
   if (session) {

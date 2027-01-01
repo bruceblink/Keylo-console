@@ -18,7 +18,6 @@ import {
 import { navigate, PageLink } from './navigation'
 import { safeReturn } from './recovery'
 import { publishSessionEvent } from './session-events'
-import { ConsoleSourceLinks } from './source-links'
 import { useKeylo } from './store'
 import { usePageTitle } from './title'
 
@@ -292,7 +291,6 @@ export function SignInPage({
           )}
         </div>
       )}
-      <ConsoleSourceLinks className="mt-2" />
     </div>
   )
 }

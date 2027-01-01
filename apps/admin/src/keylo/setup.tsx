@@ -8,7 +8,6 @@ import { SetupNavigation, SetupProgress } from './setup-controls'
 import { useSetupForm } from './setup-form'
 import { useSetupInstallation } from './setup-installation'
 import { SetupStepFields } from './setup-step'
-import { ConsoleSourceLinks } from './source-links'
 import { useKeylo } from './store'
 import { usePageTitle } from './title'
 
@@ -119,7 +118,6 @@ export function SetupPage() {
           </fieldset>
         </form>
       )}
-      <ConsoleSourceLinks className="mt-2" />
     </div>
   )
 }

@@ -1,8 +1,8 @@
-import { AuthFrame } from '@/features/auth/auth-frame'
 import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
 import { useEffect, useState } from 'react'
 
+import { KeyloAuthFrame } from './auth-frame'
 import { PublicAccount } from './public-account'
 import { consumePublicEntry, type PublicEntry } from './public-entry'
 import { PublicOidc } from './public-oidc'
@@ -27,7 +27,7 @@ function PublicPage({
         : m.keylo_public_reset()
   usePageTitle(title)
   return (
-    <AuthFrame siteName="Keylo Console" onLocaleChange={onLocaleChange} localeKey={locale}>
+    <KeyloAuthFrame siteName="Keylo Console" onLocaleChange={onLocaleChange} localeKey={locale}>
       {blocked || entry.kind === 'invalid' ? (
         <div className="grid gap-4">
           <h1>{title}</h1>
@@ -48,7 +48,7 @@ function PublicPage({
       ) : (
         <PublicAccount kind={entry.kind} initialToken={entry.token} locale={locale} />
       )}
-    </AuthFrame>
+    </KeyloAuthFrame>
   )
 }
 

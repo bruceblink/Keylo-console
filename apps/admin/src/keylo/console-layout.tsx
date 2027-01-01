@@ -38,7 +38,7 @@ import {
   workspaceForPath,
 } from './console-workspaces'
 import { PageLink, useLocation } from './navigation'
-import { ConsoleSourceLinks } from './source-links'
+import { ConsoleSourceFooter } from './source-links'
 import { useKeylo } from './store'
 import { WorkspaceNavigation } from './workspace-navigation'
 
@@ -406,9 +406,7 @@ export function ConsoleLayout({ children }: { children: ReactNode }) {
               {children}
             </div>
           </main>
-          <footer className="px-4 pb-3">
-            <ConsoleSourceLinks className="justify-end" />
-          </footer>
+          <ConsoleSourceFooter />
         </div>
       </SidebarProvider>
     </TooltipProvider>
