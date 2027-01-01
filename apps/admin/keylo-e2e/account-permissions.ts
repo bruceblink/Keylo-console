@@ -1,5 +1,16 @@
 import { type Locator, type Page } from '@playwright/test'
 
+// 展开管理概览中的权限摘要，再核对组织权限标题。
+export async function openOverviewPermissions(page: Page) {
+  const heading = page.getByRole('heading', { name: '组织权限', exact: true, includeHidden: true })
+  const details = page.locator('details').filter({ has: heading })
+  await details.locator(':scope > summary').waitFor({ state: 'visible' })
+  if (!(await details.evaluate((element) => (element as HTMLDetailsElement).open))) {
+    await details.locator(':scope > summary').click()
+  }
+  await heading.waitFor({ state: 'visible' })
+}
+
 async function openPermissionGroups(groups: Locator, index: number, count: number): Promise<void> {
   if (index === count) {
     return
