@@ -142,7 +142,7 @@ test('组织与平台切换清除表单并使用各自范围', async ({ page, na
     .getByRole('navigation', { name: '管理导航' })
     .getByRole('link', { name: '字典管理' })
     .click()
-  const search = page.getByRole('textbox', { name: '搜索字典' })
+  const search = page.getByRole('searchbox', { name: '搜索字典', exact: true })
   await search.fill('组织草稿')
   const workspace = page.getByRole('navigation', { name: '工作区页面' })
   await workspace.getByRole('link', { name: '平台 · 字典管理' }).click()

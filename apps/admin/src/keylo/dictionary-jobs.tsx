@@ -9,6 +9,7 @@ import {
   BusinessDetailButton,
   BusinessDialog,
   BusinessPage,
+  BusinessRefreshButton,
   BusinessTable,
   useBusinessDetail,
   useBusinessList,
@@ -18,7 +19,8 @@ import { keyloClient } from './client'
 import { DictionaryJobCatalog } from './dictionary-job-catalog'
 import { JobResultDeleteAction, useJobResultDeletion } from './dictionary-job-deletion'
 import { ErrorNotice } from './feedback'
-import { ListStatus } from './list-panel'
+import { ListFilterBar, ListFilterSelect, ListStatus } from './list-panel'
+import { PageLink } from './navigation'
 import {
   organizationJobKindSchema,
   organizationJobQuerySchema,
@@ -55,9 +57,6 @@ export function DictionaryJobsPage({ scope }: { scope: BusinessScope }) {
 
 type Job = Awaited<ReturnType<typeof keyloClient.getOrganizationJob>>['data']
 type JobFilters = Pick<OrganizationJobQuery, 'kind' | 'status' | 'q'>
-
-const selectClass =
-  'border-input bg-background focus-visible:ring-ring h-9 rounded-md border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none'
 
 function jobColumns(): { title: string; render: (item: Job) => ReactNode }[] {
   return [
@@ -153,7 +152,7 @@ function useJobPolling(
   }, [activeList, activeDetail, refetchList, refetchDetail])
 }
 
-function DictionaryJobFilters({
+function JobFilterSelects({
   filters,
   importAllowed,
   exportAllowed,
@@ -164,47 +163,11 @@ function DictionaryJobFilters({
   exportAllowed: boolean
   onChange: (filters: JobFilters) => void
 }) {
-  const [search, setSearch] = useState(filters.q ?? '')
-  const [invalid, setInvalid] = useState(false)
   return (
-    <form
-      aria-label={m.keylo_transfer_search()}
-      onSubmit={(event) => {
-        event.preventDefault()
-        const q = search.trim()
-        if (q && !organizationJobQuerySchema.shape.q.safeParse(q).success) {
-          setInvalid(true)
-          return
-        }
-        setInvalid(false)
-        onChange({ ...filters, q: q || undefined })
-      }}
-      className="border-border flex flex-wrap items-end gap-3 border-b px-4 py-3"
-    >
-      <div className="grid min-w-0 flex-1 basis-48 gap-1.5">
-        <label htmlFor="dictionary-job-search" className="text-sm font-medium">
-          {m.keylo_transfer_search()}
-        </label>
-        <Input
-          id="dictionary-job-search"
-          value={search}
-          aria-invalid={invalid}
-          aria-describedby={invalid ? 'dictionary-job-search-error' : undefined}
-          onChange={(event) => setSearch(event.target.value)}
-        />
-        {invalid && (
-          <p id="dictionary-job-search-error" role="alert" className="text-destructive text-xs">
-            {m.keylo_transfer_search_hint()}
-          </p>
-        )}
-      </div>
-      <Button type="submit" variant="outline">
-        {m.keylo_transfer_search()}
-      </Button>
-      <label className="grid gap-1.5 text-sm font-medium">
+    <div className="flex min-w-0 flex-1 gap-2">
+      <label className="grid min-w-0 flex-1 gap-1 text-sm font-medium">
         {m.keylo_transfer_status()}
-        <select
-          className={selectClass}
+        <ListFilterSelect
           value={filters.status ?? ''}
           onChange={(event) => {
             const value = organizationJobStatusSchema.safeParse(event.target.value)
@@ -217,12 +180,11 @@ function DictionaryJobFilters({
           <option value="succeeded">{m.keylo_transfer_succeeded()}</option>
           <option value="failed">{m.keylo_transfer_failed()}</option>
           <option value="cancelled">{m.keylo_transfer_cancelled()}</option>
-        </select>
+        </ListFilterSelect>
       </label>
-      <label className="grid gap-1.5 text-sm font-medium">
+      <label className="grid min-w-0 flex-1 gap-1 text-sm font-medium">
         {m.keylo_transfer_kind()}
-        <select
-          className={selectClass}
+        <ListFilterSelect
           value={filters.kind ?? ''}
           onChange={(event) => {
             const value = organizationJobKindSchema.safeParse(event.target.value)
@@ -236,21 +198,98 @@ function DictionaryJobFilters({
           {importAllowed && (
             <option value="dictionary_csv_import">{m.keylo_transfer_import()}</option>
           )}
-        </select>
+        </ListFilterSelect>
       </label>
-      {(filters.q !== undefined || filters.status !== undefined || filters.kind !== undefined) && (
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={() => {
-            setSearch('')
+    </div>
+  )
+}
+
+function DictionaryJobFilters({
+  filters,
+  importAllowed,
+  exportAllowed,
+  onChange,
+}: {
+  filters: JobFilters
+  importAllowed: boolean
+  exportAllowed: boolean
+  onChange: (filters: JobFilters) => void
+}) {
+  const [search, setSearch] = useState(filters.q ?? '')
+  const [invalid, setInvalid] = useState(false)
+  function submit() {
+    const q = search.trim()
+    if (q && !organizationJobQuerySchema.shape.q.safeParse(q).success) {
+      setInvalid(true)
+      return
+    }
+    setInvalid(false)
+    onChange({ ...filters, q: q || undefined })
+  }
+  function clear() {
+    setSearch('')
+    setInvalid(false)
+    onChange({})
+  }
+  return (
+    <form
+      aria-label={m.keylo_transfer_search()}
+      onSubmit={(event) => {
+        event.preventDefault()
+        submit()
+      }}
+    >
+      <ListFilterBar
+        actions={
+          <>
+            <Button type="submit" className="h-9 pointer-coarse:h-11">
+              {m.keylo_applications_query()}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              className="h-9 pointer-coarse:h-11"
+              disabled={
+                !search &&
+                !invalid &&
+                filters.q === undefined &&
+                filters.status === undefined &&
+                filters.kind === undefined
+              }
+              onClick={clear}
+            >
+              {m.keylo_transfer_filter_reset()}
+            </Button>
+          </>
+        }
+      >
+        <label htmlFor="dictionary-job-search" className="sr-only">
+          {m.keylo_transfer_search()}
+        </label>
+        <Input
+          id="dictionary-job-search"
+          type="search"
+          placeholder={m.keylo_transfer_search()}
+          className="h-9 min-w-0 basis-full sm:flex-1 sm:basis-48 pointer-coarse:h-11"
+          value={search}
+          aria-invalid={invalid}
+          aria-describedby={invalid ? 'dictionary-job-search-error' : undefined}
+          onChange={(event) => {
+            setSearch(event.target.value)
             setInvalid(false)
-            onChange({})
           }}
-        >
-          {m.keylo_transfer_filter_reset()}
-        </Button>
-      )}
+        />
+        <JobFilterSelects {...{ filters, importAllowed, exportAllowed, onChange }} />
+        {invalid && (
+          <p
+            id="dictionary-job-search-error"
+            role="alert"
+            className="text-destructive w-full text-sm"
+          >
+            {m.keylo_transfer_search_hint()}
+          </p>
+        )}
+      </ListFilterBar>
     </form>
   )
 }
@@ -282,12 +321,151 @@ function JobCancelAction({
   )
 }
 
-function OrganizationJobs({ scope, org }: { scope: BusinessScope; org: string }) {
-  const access = useTransferAccess(scope)
-  const writer = useBusinessWrite(scope, 'jobs')
-  const download = useTransferDownload()
-  const [id, setId] = useState<string>()
-  const [confirm, setConfirm] = useState(false)
+function JobDialog({
+  id,
+  close,
+  writer,
+  deletion,
+  detail,
+  job,
+  canDownload,
+  download,
+  org,
+  canDeleteResult,
+  canManage,
+  confirm,
+  setConfirm,
+  cancel,
+}: {
+  id?: string
+  close: () => void
+  writer: ReturnType<typeof useBusinessWrite>
+  deletion: ReturnType<typeof useJobResultDeletion>
+  detail: ReturnType<typeof useBusinessDetail<{ data: Job; etag: string }>>
+  job?: Job
+  canDownload: boolean
+  download: ReturnType<typeof useTransferDownload>
+  org: string
+  canDeleteResult: boolean
+  canManage: boolean | undefined
+  confirm: boolean
+  setConfirm: (value: boolean) => void
+  cancel: () => void
+}) {
+  return (
+    <BusinessDialog
+      open={Boolean(id) && !deletion.writer.verifying}
+      onClose={close}
+      title={m.keylo_transfer_jobs()}
+    >
+      <BusinessWriteNotice writer={writer} />
+      <BusinessWriteNotice writer={deletion.writer} />
+      {detail.isPending && <p role="status">{m.keylo_loading()}</p>}
+      <ErrorNotice error={detail.error} />
+      {job && (
+        <>
+          <JobSummary job={job} />
+          {canDownload && (
+            <Button
+              variant="outline"
+              disabled={download.feedback.busy}
+              onClick={() =>
+                download.download((signal) =>
+                  keyloClient.downloadOrganizationJobResult(org, job.id, signal),
+                )
+              }
+            >
+              {m.keylo_transfer_result()}
+            </Button>
+          )}
+          <JobResultDeleteAction
+            deletion={deletion}
+            allowed={canDeleteResult}
+            deletedAt={job.result_deleted_at}
+          />
+          {canManage && job.status === 'queued' && (
+            <JobCancelAction
+              confirm={confirm}
+              blocked={writer.blocked}
+              busy={writer.feedback.busy}
+              request={() => setConfirm(true)}
+              cancel={cancel}
+            />
+          )}
+        </>
+      )}
+      <ErrorNotice error={download.feedback.error} seconds={download.feedback.seconds} />
+    </BusinessDialog>
+  )
+}
+
+function JobRowActions({
+  item,
+  access,
+  setId,
+  setConfirm,
+  deletion,
+  writer,
+  download,
+  org,
+}: {
+  item: Job
+  access: ReturnType<typeof useTransferAccess>
+  setId: (id: string) => void
+  setConfirm: (value: boolean) => void
+  deletion: ReturnType<typeof useJobResultDeletion>
+  writer: ReturnType<typeof useBusinessWrite>
+  download: ReturnType<typeof useTransferDownload>
+  org: string
+}) {
+  return (
+    <>
+      <BusinessDetailButton
+        onClick={() => {
+          setId(item.id)
+          setConfirm(false)
+          deletion.reset()
+        }}
+      />
+      {item.status === 'queued' &&
+        access.can(
+          item.kind === 'dictionary_csv_export'
+            ? 'organization.dictionaries.export'
+            : 'organization.dictionaries.import',
+        ) && (
+          <Button
+            variant="outline"
+            disabled={writer.blocked}
+            onClick={() => {
+              setId(item.id)
+              setConfirm(true)
+              deletion.reset()
+            }}
+          >
+            {m.keylo_transfer_cancel()}
+          </Button>
+        )}
+      {item.kind === 'dictionary_csv_export' &&
+        item.status === 'succeeded' &&
+        !item.result_deleted_at &&
+        access.exportAllowed && (
+          <Button
+            variant="outline"
+            disabled={download.feedback.busy}
+            onClick={() =>
+              download.download((signal) =>
+                keyloClient.downloadOrganizationJobResult(org, item.id, signal),
+              )
+            }
+          >
+            {m.keylo_transfer_result()}
+          </Button>
+        )}
+    </>
+  )
+}
+
+function useJobDirectory(scope: BusinessScope, org: string, id: string | undefined) {
   const [filters, setFilters] = useState<JobFilters>({})
   const list = useBusinessList(
     scope,
@@ -299,16 +477,25 @@ function OrganizationJobs({ scope, org }: { scope: BusinessScope; org: string })
   const detail = useBusinessDetail(scope, 'jobs', id, (jobId, signal) =>
     keyloClient.getOrganizationJob(org, jobId, signal),
   )
-  const canDeleteResult =
-    access.exportAllowed && access.can('organization.dictionary_job_results.delete')
-  const deletion = useJobResultDeletion(scope, org, detail, canDeleteResult)
   const activeList = list.query.data?.items.some(
     (job) => job.status === 'queued' || job.status === 'running',
   )
   const activeDetail =
     detail.data?.data.status === 'queued' || detail.data?.data.status === 'running'
   useJobPolling(activeList, activeDetail, list.query.refetch, detail.refetch)
+  return { filters, setFilters, list, detail }
+}
 
+function OrganizationJobs({ scope, org }: { scope: BusinessScope; org: string }) {
+  const access = useTransferAccess(scope)
+  const writer = useBusinessWrite(scope, 'jobs')
+  const download = useTransferDownload()
+  const [id, setId] = useState<string>()
+  const [confirm, setConfirm] = useState(false)
+  const { filters, setFilters, list, detail } = useJobDirectory(scope, org, id)
+  const canDeleteResult =
+    access.exportAllowed && access.can('organization.dictionary_job_results.delete')
+  const deletion = useJobResultDeletion(scope, org, detail, canDeleteResult)
   const job = detail.data?.data
   const canManage =
     job &&
@@ -354,13 +541,10 @@ function OrganizationJobs({ scope, org }: { scope: BusinessScope; org: string })
       actions={
         <>
           <DictionaryJobCatalog scope={scope} org={org} />
-          <Button
-            variant="outline"
-            disabled={list.query.isFetching}
-            onClick={() => void list.query.refetch()}
-          >
-            {m.keylo_transfer_refresh()}
-          </Button>
+          <BusinessRefreshButton
+            busy={list.query.isFetching}
+            onRefresh={() => void list.query.refetch()}
+          />
         </>
       }
     >
@@ -378,59 +562,38 @@ function OrganizationJobs({ scope, org }: { scope: BusinessScope; org: string })
       <BusinessTable
         list={list}
         columns={jobColumns()}
+        emptyAction={
+          access.can('organization.dictionaries.read') && (
+            <PageLink href="/dictionaries" className="text-primary underline">
+              {m.business_dictionaries()}
+            </PageLink>
+          )
+        }
         actions={(item) => (
-          <BusinessDetailButton
-            onClick={() => {
-              setId(item.id)
-              setConfirm(false)
-              deletion.reset()
-            }}
+          <JobRowActions
+            {...{ item, access, setId, setConfirm, deletion, writer, download, org }}
           />
         )}
       />
-      <BusinessDialog
-        open={Boolean(id) && !deletion.writer.verifying}
-        onClose={close}
-        title={m.keylo_transfer_jobs()}
-      >
-        <BusinessWriteNotice writer={writer} />
-        <BusinessWriteNotice writer={deletion.writer} />
-        {detail.isPending && <p role="status">{m.keylo_loading()}</p>}
-        <ErrorNotice error={detail.error} />
-        {job && (
-          <>
-            <JobSummary job={job} />
-            {canDownload && (
-              <Button
-                variant="outline"
-                disabled={download.feedback.busy}
-                onClick={() =>
-                  download.download((signal) =>
-                    keyloClient.downloadOrganizationJobResult(org, job.id, signal),
-                  )
-                }
-              >
-                {m.keylo_transfer_result()}
-              </Button>
-            )}
-            <JobResultDeleteAction
-              deletion={deletion}
-              allowed={canDeleteResult}
-              deletedAt={job.result_deleted_at}
-            />
-            {canManage && job.status === 'queued' && (
-              <JobCancelAction
-                confirm={confirm}
-                blocked={writer.blocked}
-                busy={writer.feedback.busy}
-                request={() => setConfirm(true)}
-                cancel={cancel}
-              />
-            )}
-          </>
-        )}
-        <ErrorNotice error={download.feedback.error} seconds={download.feedback.seconds} />
-      </BusinessDialog>
+      {!id && <ErrorNotice error={download.feedback.error} seconds={download.feedback.seconds} />}
+      <JobDialog
+        {...{
+          id,
+          close,
+          writer,
+          deletion,
+          detail,
+          job,
+          canDownload,
+          download,
+          org,
+          canDeleteResult,
+          canManage,
+          confirm,
+          setConfirm,
+          cancel,
+        }}
+      />
     </BusinessPage>
   )
 }

@@ -32,14 +32,14 @@ async function exportDictionary(page: Page) {
   const code = uniqueCode()
   await createDictionary(page, path, code)
   const search = page.getByRole('form', { name: '搜索字典' })
-  await search.getByLabel('搜索字典', { exact: true }).fill(code)
+  await search.getByRole('searchbox', { name: '搜索字典', exact: true }).fill(code)
   const filtered = await responseFor(page, 'GET', path, () =>
-    search.getByRole('button', { name: '搜索字典', exact: true }).click(),
+    search.getByRole('button', { name: '查询', exact: true }).click(),
   )
   requireStatus(filtered, 200)
   const row = page.getByRole('row').filter({ hasText: code })
   await row.getByRole('button', { name: '查看详情', exact: true }).click()
-  await button(page, '导出 CSV').click()
+  await page.getByRole('dialog').getByRole('button', { name: '导出 CSV', exact: true }).click()
   const org = path.replace(/\/dictionaries$/, '')
   const response = await businessWrite(page, 'POST', `${org}/jobs`, 202, () =>
     button(page, '确认变更').click(),
@@ -64,10 +64,10 @@ async function openJob(page: Page, jobPath: string, code: string) {
   await page.goto('/dictionaries/jobs')
   const search = page
     .getByRole('form')
-    .filter({ has: page.getByLabel('搜索任务', { exact: true }) })
-  await search.getByLabel('搜索任务', { exact: true }).fill(code)
+    .filter({ has: page.getByRole('searchbox', { name: '搜索任务', exact: true }) })
+  await search.getByRole('searchbox', { name: '搜索任务', exact: true }).fill(code)
   const query = await responseFor(page, 'GET', jobPath.replace(/\/[^/]+$/, ''), () =>
-    search.getByRole('button', { name: '搜索任务', exact: true }).click(),
+    search.getByRole('button', { name: '查询', exact: true }).click(),
   )
   requireStatus(query, 200)
   const row = page.getByRole('row').filter({ hasText: code }).filter({ hasText: '导出 CSV' })

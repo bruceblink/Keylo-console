@@ -50,9 +50,9 @@ async function search(
   value: string,
 ) {
   const form = page.getByRole('form', { name: label })
-  await form.getByLabel(label, { exact: true }).fill(value)
+  await form.getByRole('searchbox', { name: label, exact: true }).fill(value)
   return filteredResponse(page, path, { ...query, q: value, page: '1' }, () =>
-    form.getByRole('button', { name: label, exact: true }).click(),
+    form.getByRole('button', { name: '查询', exact: true }).click(),
   )
 }
 

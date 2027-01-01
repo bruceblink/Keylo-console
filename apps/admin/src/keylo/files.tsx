@@ -10,6 +10,7 @@ import {
   BusinessDialog,
   BusinessField,
   BusinessPage,
+  BusinessRefreshButton,
   BusinessTable,
   useBusinessDetail,
   useBusinessList,
@@ -186,9 +187,15 @@ function FileDetailsDialog({
 function FileList({
   list,
   select,
+  canDownload,
+  download,
+  org,
 }: {
   list: ReturnType<typeof useBusinessList<FileDetail['data']>>
   select: (id: string) => void
+  canDownload: boolean
+  download: ReturnType<typeof useTransferDownload>
+  org: string
 }) {
   return (
     <BusinessTable
@@ -204,7 +211,24 @@ function FileList({
           render: (item) => <span className="tabular-nums">{formatDateTime(item.created_at)}</span>,
         },
       ]}
-      actions={(item) => <BusinessDetailButton onClick={() => select(item.id)} />}
+      actions={(item) => (
+        <>
+          <BusinessDetailButton onClick={() => select(item.id)} />
+          {canDownload && (
+            <Button
+              variant="outline"
+              disabled={download.feedback.busy}
+              onClick={() =>
+                download.download((signal) =>
+                  keyloClient.downloadOrganizationFile(org, item.id, signal),
+                )
+              }
+            >
+              {m.keylo_transfer_download()}
+            </Button>
+          )}
+        </>
+      )}
     />
   )
 }
@@ -228,30 +252,19 @@ function useFileDirectory(scope: BusinessScope, org: string, id: string | undefi
   return { list, detail, filters, applyFilters }
 }
 
-function OrganizationFiles({ scope, org }: { scope: BusinessScope; org: string }) {
+function useFileUpload(scope: BusinessScope, org: string) {
   const access = useTransferAccess(scope)
   const writer = useBusinessWrite(scope, 'files')
-  const [id, setId] = useState<string>()
   const [upload, setUpload] = useState(false)
   const [file, setFile] = useState<File>()
   const [invalid, setInvalid] = useState(false)
   const preparation = useFeedback()
   const begin = useOperationScope()
-  const download = useTransferDownload()
-  const { list, detail, filters, applyFilters } = useFileDirectory(scope, org, id)
-  const deletion = useFileDeletion({ scope, org, id, setId, list, detail })
-
-  function close() {
-    if (writer.feedback.busy || deletion.writer.feedback.busy || preparation.busy) {
-      return
-    }
-    setId(undefined)
+  function reset() {
     setUpload(false)
     setFile(undefined)
     setInvalid(false)
-    deletion.reset()
     preparation.clear()
-    download.feedback.clear()
   }
   function submit() {
     if (!file || !access.can('organization.files.write')) {
@@ -283,21 +296,69 @@ function OrganizationFiles({ scope, org }: { scope: BusinessScope; org: string }
       }
     })
   }
+  return {
+    access,
+    writer,
+    upload,
+    setUpload,
+    file,
+    setFile,
+    invalid,
+    setInvalid,
+    preparation,
+    reset,
+    submit,
+  }
+}
+
+function OrganizationFiles({ scope, org }: { scope: BusinessScope; org: string }) {
+  const {
+    access,
+    writer,
+    upload,
+    setUpload,
+    file,
+    setFile,
+    invalid,
+    setInvalid,
+    preparation,
+    reset,
+    submit,
+  } = useFileUpload(scope, org)
+  const [id, setId] = useState<string>()
+  const download = useTransferDownload()
+  const { list, detail, filters, applyFilters } = useFileDirectory(scope, org, id)
+  const deletion = useFileDeletion({ scope, org, id, setId, list, detail })
+  function close() {
+    if (writer.feedback.busy || deletion.writer.feedback.busy || preparation.busy) {
+      return
+    }
+    setId(undefined)
+    reset()
+    deletion.reset()
+    download.feedback.clear()
+  }
   return (
     <BusinessPage
       title={m.keylo_transfer_files()}
       description={m.keylo_transfer_files_intro()}
       actions={
-        access.can('organization.files.write') && (
-          <Button
-            onClick={() => {
-              writer.feedback.clear()
-              setUpload(true)
-            }}
-          >
-            {m.keylo_transfer_upload()}
-          </Button>
-        )
+        <div className="flex flex-wrap gap-2">
+          <BusinessRefreshButton
+            busy={list.query.isFetching}
+            onRefresh={() => void list.query.refetch()}
+          />
+          {access.can('organization.files.write') && (
+            <Button
+              onClick={() => {
+                writer.feedback.clear()
+                setUpload(true)
+              }}
+            >
+              {m.keylo_transfer_upload()}
+            </Button>
+          )}
+        </div>
       }
     >
       {!upload && <BusinessWriteNotice writer={writer} />}
@@ -307,7 +368,14 @@ function OrganizationFiles({ scope, org }: { scope: BusinessScope; org: string }
         value={filters}
         onApply={applyFilters}
       />
-      <FileList list={list} select={setId} />
+      {!id && <ErrorNotice error={download.feedback.error} seconds={download.feedback.seconds} />}
+      <FileList
+        list={list}
+        select={setId}
+        canDownload={access.can('organization.files.download')}
+        download={download}
+        org={org}
+      />
       <FileDetailsDialog
         open={Boolean(id)}
         close={close}

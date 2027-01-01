@@ -85,8 +85,8 @@ test('dictionary job filters combine with pagination and reset to the first page
     .poll(() => Object.fromEntries(jobsApi.queries.at(-1) ?? []))
     .toMatchObject({ page: '1', status: 'failed' })
   await page.getByRole('combobox', { name: '任务类型' }).selectOption('dictionary_csv_export')
-  await page.getByRole('textbox', { name: '搜索任务' }).fill('  TICKET_type  ')
-  await page.getByRole('button', { name: '搜索任务' }).click()
+  await page.getByRole('searchbox', { name: '搜索任务', exact: true }).fill('  TICKET_type  ')
+  await page.getByRole('button', { name: '查询', exact: true }).click()
 
   await expect
     .poll(() => Object.fromEntries(jobsApi.queries.at(-1) ?? []))

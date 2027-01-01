@@ -1,0 +1,68 @@
+.business-table-label {
+  display: none;
+}
+
+.business-table-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.375rem;
+}
+
+.business-table-actions {
+  text-align: end;
+}
+
+@container list-panel (max-width: 36rem) {
+  .business-table [data-slot='table'],
+  .business-table [data-slot='table-body'] {
+    display: block;
+    width: 100%;
+  }
+
+  .business-table [data-slot='table-header'] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .business-table [data-slot='table-body'] [data-slot='table-row'] {
+    display: grid;
+    gap: 0.625rem;
+    padding: 0.875rem 1rem;
+  }
+
+  .business-table [data-slot='table-cell'] {
+    display: grid;
+    grid-template-columns: minmax(5rem, 32%) minmax(0, 1fr);
+    align-items: start;
+    gap: 0.5rem;
+    position: static;
+    min-width: 0;
+    height: auto;
+    padding: 0;
+    border: 0;
+    text-align: start;
+    white-space: normal;
+  }
+
+  .business-table-label {
+    display: block;
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+
+  .business-table-value {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .business-table-buttons {
+    justify-content: flex-start;
+  }
+}

@@ -7,12 +7,15 @@ import { type BusinessScope } from './business-access'
 import { type Parameter } from './business-contracts'
 import {
   BusinessDetailButton,
+  BusinessEditButton,
   BusinessDialog,
   BusinessField,
   BusinessPage,
+  BusinessRefreshButton,
   BusinessTable,
   useBusinessAccess,
   useBusinessDetail,
+  useBusinessDetailAction,
   useBusinessList,
 } from './business-ui'
 import { BusinessWriteNotice, useBusinessWrite } from './business-write'
@@ -205,22 +208,77 @@ function useParameterQueries(scope: BusinessScope, key: string | undefined) {
   return { list, detail, filters, applyFilters }
 }
 
+function useParameterDraft(options: {
+  scope: BusinessScope
+  detail: ReturnType<typeof useParameterQueries>['detail']
+  canWrite: boolean
+  writable: boolean
+  setEtag: (etag: string) => void
+  setInvalid: (value: boolean) => void
+  setConfirm: (value: boolean) => void
+  setMode: (mode: ParameterMode) => void
+}) {
+  const [text, setText] = useState('')
+  const [checked, setChecked] = useState(false)
+  const [overridable, setOverridable] = useState(false)
+  function edit(record = options.detail.data) {
+    if (
+      !record ||
+      !options.canWrite ||
+      (options.scope.type === 'organization' && !record.data.overridable)
+    ) {
+      return
+    }
+    const value = record.data
+    setText(String(value.value))
+    setChecked(value.value === true)
+    setOverridable(value.overridable)
+    options.setEtag(record.etag)
+    options.setInvalid(false)
+    options.setConfirm(false)
+    options.setMode('edit')
+  }
+  function reset() {
+    const record = options.detail.data
+    if (!record || !options.writable || !record.data.overridden) {
+      return
+    }
+    options.setEtag(record.etag)
+    options.setConfirm(true)
+    options.setMode('reset')
+  }
+  return { text, setText, checked, setChecked, overridable, setOverridable, edit, reset }
+}
+
 function useParametersPage(scope: BusinessScope) {
   const access = useBusinessAccess(scope, 'parameters')
   const writer = useBusinessWrite(scope, 'parameters')
   const [key, setKey] = useState<string>()
   const [mode, setMode] = useState<ParameterMode>()
-  const [text, setText] = useState('')
-  const [checked, setChecked] = useState(false)
-  const [overridable, setOverridable] = useState(false)
   const [etag, setEtag] = useState('')
   const [latest, setLatest] = useState<VersionedParameter>()
   const [invalid, setInvalid] = useState(false)
   const [confirm, setConfirm] = useState(false)
   const { list, detail, filters, applyFilters } = useParameterQueries(scope, key)
+  const editAction = useBusinessDetailAction(scope, 'parameters', (id, signal) =>
+    scope.type === 'platform'
+      ? keyloClient.getPlatformParameter(id, signal)
+      : keyloClient.getOrganizationParameter(scope.organizationId, id, signal),
+  )
   const parameter = detail.data?.data
   const writable =
     access.can('write') && (scope.type === 'platform' || Boolean(parameter?.overridable))
+  const { text, setText, checked, setChecked, overridable, setOverridable, edit, reset } =
+    useParameterDraft({
+      scope,
+      detail,
+      canWrite: access.can('write'),
+      writable,
+      setEtag,
+      setInvalid,
+      setConfirm,
+      setMode,
+    })
 
   function clear() {
     setMode(undefined)
@@ -236,29 +294,6 @@ function useParametersPage(scope: BusinessScope) {
     if (!writer.feedback.busy) {
       clear()
     }
-  }
-
-  function edit() {
-    if (!detail.data || !writable) {
-      return
-    }
-    const value = detail.data.data
-    setText(String(value.value))
-    setChecked(value.value === true)
-    setOverridable(value.overridable)
-    setEtag(detail.data.etag)
-    setInvalid(false)
-    setConfirm(false)
-    setMode('edit')
-  }
-
-  function reset() {
-    if (!detail.data || !writable || !parameter?.overridden) {
-      return
-    }
-    setEtag(detail.data.etag)
-    setConfirm(true)
-    setMode('reset')
   }
 
   function save() {
@@ -313,6 +348,7 @@ function useParametersPage(scope: BusinessScope) {
     filters,
     applyFilters,
     detail,
+    editAction,
     parameter,
     writable,
     close,
@@ -328,8 +364,18 @@ export function ParametersPage({ scope }: { scope: BusinessScope }) {
   const { writer, mode } = page
   const platform = scope.type === 'platform'
   return (
-    <BusinessPage title={m.business_parameters()} description={m.business_parameter_intro()}>
+    <BusinessPage
+      title={m.business_parameters()}
+      description={m.business_parameter_intro()}
+      actions={
+        <BusinessRefreshButton
+          busy={page.list.query.isFetching}
+          onRefresh={() => void page.list.query.refetch()}
+        />
+      }
+    >
       {!mode && <BusinessWriteNotice writer={writer} />}
+      <ErrorNotice error={page.editAction.feedback.error} />
       <DirectoryListFilter
         label={m.keylo_directory_parameter_search()}
         value={page.filters}
@@ -364,12 +410,25 @@ export function ParametersPage({ scope }: { scope: BusinessScope }) {
           },
         ]}
         actions={(item) => (
-          <BusinessDetailButton
-            onClick={() => {
-              page.setKey(item.key)
-              page.setMode('detail')
-            }}
-          />
+          <>
+            <BusinessDetailButton
+              onClick={() => {
+                page.setKey(item.key)
+                page.setMode('detail')
+              }}
+            />
+            {page.access.can('write') && (platform || item.overridable) && (
+              <BusinessEditButton
+                disabled={page.editAction.feedback.busy}
+                onClick={() =>
+                  page.editAction.open(item.key, (record) => {
+                    page.setKey(item.key)
+                    page.edit(record)
+                  })
+                }
+              />
+            )}
+          </>
         )}
       />
       <ParameterDialog page={page} scope={scope} />
@@ -402,7 +461,7 @@ function ParameterDialog({
       )}
       {mode === 'detail' && page.writable && (
         <div className="flex flex-wrap gap-2">
-          <Button onClick={page.edit}>{m.business_edit()}</Button>
+          <Button onClick={() => page.edit()}>{m.business_edit()}</Button>
           {scope.type === 'organization' && parameter?.overridden && (
             <Button variant="outline" onClick={page.reset}>
               {m.business_reset()}

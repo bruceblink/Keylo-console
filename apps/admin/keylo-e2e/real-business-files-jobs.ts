@@ -107,7 +107,9 @@ export function registerRealBusinessFilesJobs() {
           await openBusiness(page, 'organization', 'dictionaries', '字典管理')
           await findDictionary(page, code)
         })
-        await transferStep(page, '打开导入窗口', () => button(page, '导入 CSV').click())
+        await transferStep(page, '打开导入窗口', () =>
+          page.getByRole('dialog').getByRole('button', { name: '导入 CSV', exact: true }).click(),
+        )
         const row = page.getByRole('row').filter({ hasText: `${code}.csv` })
         await transferStep(page, '选择导入文件', () =>
           row.getByRole('button', { name: '选择 CSV 文件', exact: true }).click(),
@@ -141,7 +143,10 @@ export function registerRealBusinessFilesJobs() {
           .waitFor()
       })
       await transferStep(page, '导出字典并下载结果', async () => {
-        await button(page, '导出 CSV').click()
+        await page
+          .getByRole('dialog')
+          .getByRole('button', { name: '导出 CSV', exact: true })
+          .click()
         await businessWrite(page, 'POST', `${org}/jobs`, 202, () =>
           button(page, '确认变更').click(),
         )
@@ -151,7 +156,7 @@ export function registerRealBusinessFilesJobs() {
         await waitForJob(page, code, '导出 CSV')
         const [download] = await Promise.all([
           page.waitForEvent('download'),
-          button(page, '下载结果').click(),
+          page.getByRole('dialog').getByRole('button', { name: '下载结果', exact: true }).click(),
         ])
         const path = await download.path()
         if (!path || !(await readFile(path, 'utf8')).includes('合成导入选项')) {

@@ -30,8 +30,8 @@ test('dictionary filters combine, reset pagination, and return matching totals',
     .poll(() => Object.fromEntries(dictionariesApi.queries.at(-1) ?? []))
     .toMatchObject({ page: '1', enabled: 'true' })
   await page.getByRole('combobox', { name: '公开状态' }).selectOption('false')
-  await page.getByRole('textbox', { name: '搜索字典' }).fill('  TICKET  ')
-  await page.getByRole('button', { name: '搜索字典' }).click()
+  await page.getByRole('searchbox', { name: '搜索字典', exact: true }).fill('  TICKET  ')
+  await page.getByRole('button', { name: '查询', exact: true }).click()
 
   await expect
     .poll(() => Object.fromEntries(dictionariesApi.queries.at(-1) ?? []))
@@ -55,8 +55,8 @@ test('dictionary search rejects invalid text without requesting the API', async 
   await page.goto('/dictionaries')
   await expect(page.getByRole('button', { name: '下一页' })).toBeEnabled()
   const calls = dictionariesApi.queries.length
-  await page.getByRole('textbox', { name: '搜索字典' }).fill('名'.repeat(81))
-  await page.getByRole('button', { name: '搜索字典' }).click()
+  await page.getByRole('searchbox', { name: '搜索字典', exact: true }).fill('名'.repeat(81))
+  await page.getByRole('button', { name: '查询', exact: true }).click()
   await expect(page.getByRole('alert')).toBeVisible()
   expect(dictionariesApi.queries).toHaveLength(calls)
 })

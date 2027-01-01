@@ -1,3 +1,5 @@
+import './business-table.css'
+
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -7,14 +9,14 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { m } from '@/paraglide/messages.js'
-import { useQuery } from '@tanstack/react-query'
-import { Eye } from 'lucide-react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Eye, Pencil } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 
 import { getBusinessAccess, type BusinessScope } from './business-access'
 import { type BusinessResource, businessKey } from './business-write'
 import { type OrganizationPermission, type PlatformPermission } from './contracts'
-import { ErrorNotice } from './feedback'
+import { ErrorNotice, useFeedback } from './feedback'
 import {
   ListBody,
   ListCell,
@@ -27,6 +29,7 @@ import {
   ListRow,
   ListTable,
 } from './list-panel'
+import { useOperationScope } from './member-write'
 import { useOrgAccess } from './org-access'
 import { PageHeader, Pagination } from './org-ui'
 import { PageLoading } from './page-loading'
@@ -119,6 +122,38 @@ export function useBusinessDetail<T>(
   })
 }
 
+/** 列表编辑先读取详情和版本，离开当前范围时丢弃响应。 */
+export function useBusinessDetailAction<T>(
+  scope: BusinessScope,
+  resource: BusinessResource,
+  read: (id: string, signal: AbortSignal) => Promise<T>,
+) {
+  const client = useQueryClient()
+  const version = useKeylo((state) => state.scopeVersion)
+  const begin = useOperationScope()
+  const { handleError } = useOrgAccess()
+  const feedback = useFeedback()
+  function open(id: string, accept: (record: T) => void) {
+    void feedback.run(async () => {
+      const operation = begin()
+      try {
+        const record = await read(id, operation.signal)
+        operation.check()
+        client.setQueryData([...businessKey(scope, resource), version, 'detail', id], record)
+        accept(record)
+      } catch (error) {
+        if (!operation.signal.aborted) {
+          await handleError(error)
+          throw error
+        }
+      } finally {
+        operation.end()
+      }
+    })
+  }
+  return { open, feedback }
+}
+
 export function BusinessPage({
   title,
   description,
@@ -149,10 +184,12 @@ export function BusinessTable<T>({
   list,
   columns,
   actions,
+  emptyAction,
 }: {
   list: ReturnType<typeof useBusinessList<T>>
   columns: { title: string; render: (item: T) => ReactNode }[]
   actions: (item: T) => ReactNode
+  emptyAction?: ReactNode
 }) {
   const { query, setPage } = list
   if (query.isPending) {
@@ -174,30 +211,40 @@ export function BusinessTable<T>({
         </div>
       )}
       {items.length === 0 ? (
-        <ListEmptyState>{m.business_empty()}</ListEmptyState>
+        <ListEmptyState action={emptyAction}>{m.business_empty()}</ListEmptyState>
       ) : (
-        <ListTable label={m.business_details()}>
-          <ListHeader>
-            <ListRow>
-              {columns.map((column) => (
-                <ListHead key={column.title}>{column.title}</ListHead>
-              ))}
-              <ListHead className="text-end">{m.business_details()}</ListHead>
-            </ListRow>
-          </ListHeader>
-          <ListBody>
-            {items.map((item, index) => (
-              <ListRow key={index}>
+        <div className="business-table">
+          <ListTable label={m.keylo_member_actions()}>
+            <ListHeader>
+              <ListRow>
                 {columns.map((column) => (
-                  <ListCell key={column.title} className="wrap-anywhere whitespace-normal">
-                    {column.render(item)}
-                  </ListCell>
+                  <ListHead key={column.title}>{column.title}</ListHead>
                 ))}
-                <ListCell className="text-end">{actions(item)}</ListCell>
+                <ListHead className="business-table-actions">{m.keylo_member_actions()}</ListHead>
               </ListRow>
-            ))}
-          </ListBody>
-        </ListTable>
+            </ListHeader>
+            <ListBody>
+              {items.map((item, index) => (
+                <ListRow key={index}>
+                  {columns.map((column) => (
+                    <ListCell key={column.title} className="wrap-anywhere whitespace-normal">
+                      <span className="business-table-label" aria-hidden="true">
+                        {column.title}
+                      </span>
+                      <div className="business-table-value">{column.render(item)}</div>
+                    </ListCell>
+                  ))}
+                  <ListCell className="business-table-actions">
+                    <span className="business-table-label" aria-hidden="true">
+                      {m.keylo_member_actions()}
+                    </span>
+                    <div className="business-table-buttons">{actions(item)}</div>
+                  </ListCell>
+                </ListRow>
+              ))}
+            </ListBody>
+          </ListTable>
+        </div>
       )}
       <ListPanelFooter>
         <Pagination pagination={pagination} onPageChange={setPage} disabled={query.isFetching} />
@@ -211,6 +258,40 @@ export function BusinessDetailButton({ onClick }: { onClick: () => void }) {
     <Button variant="ghost" className="h-9 pointer-coarse:h-11" onClick={onClick}>
       <Eye aria-hidden="true" />
       {m.business_details()}
+    </Button>
+  )
+}
+
+export function BusinessRefreshButton({
+  busy,
+  onRefresh,
+}: {
+  busy: boolean
+  onRefresh: () => void
+}) {
+  return (
+    <Button
+      variant="outline"
+      className="h-9 pointer-coarse:h-11"
+      disabled={busy}
+      onClick={onRefresh}
+    >
+      {m.keylo_data_refresh()}
+    </Button>
+  )
+}
+
+export function BusinessEditButton({
+  onClick,
+  disabled,
+}: {
+  onClick: () => void
+  disabled: boolean
+}) {
+  return (
+    <Button variant="outline" disabled={disabled} onClick={onClick}>
+      <Pencil aria-hidden="true" />
+      {m.business_edit()}
     </Button>
   )
 }

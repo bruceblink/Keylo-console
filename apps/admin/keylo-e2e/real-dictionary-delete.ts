@@ -36,13 +36,13 @@ function strongEtag(response: Response) {
 
 async function searchDictionary(page: Page, path: string, code: string) {
   const form = page.getByRole('form', { name: '搜索字典' })
-  const input = form.getByLabel('搜索字典', { exact: true })
+  const input = form.getByRole('searchbox', { name: '搜索字典', exact: true })
   if ((await input.inputValue()) === code) {
     return
   }
   await input.fill(code)
   const response = await responseFor(page, 'GET', path, () =>
-    form.getByRole('button', { name: '搜索字典', exact: true }).click(),
+    form.getByRole('button', { name: '查询', exact: true }).click(),
   )
   requireStatus(response, 200)
 }

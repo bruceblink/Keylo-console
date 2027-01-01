@@ -167,14 +167,14 @@ async function createLinkedFile(page: Page, files: string) {
   const org = files.replace(/\/files$/, '')
   await openBusiness(page, 'organization', 'dictionaries', '字典管理')
   const search = page.getByRole('form', { name: '搜索字典' })
-  await search.getByLabel('搜索字典', { exact: true }).fill(code)
+  await search.getByRole('searchbox', { name: '搜索字典', exact: true }).fill(code)
   const result = await responseFor(page, 'GET', dictionaries, () =>
-    search.getByRole('button', { name: '搜索字典', exact: true }).click(),
+    search.getByRole('button', { name: '查询', exact: true }).click(),
   )
   requireStatus(result, 200)
   const row = page.getByRole('row').filter({ hasText: code })
   await row.getByRole('button', { name: '查看详情', exact: true }).click()
-  await button(page, '导入 CSV').click()
+  await page.getByRole('dialog').getByRole('button', { name: '导入 CSV', exact: true }).click()
   await fileRow(page, file.name).getByRole('button', { name: '选择 CSV 文件', exact: true }).click()
   const preview = await responseFor(page, 'POST', `${org}/jobs/import-preview`, () =>
     button(page, '预检导入').click(),

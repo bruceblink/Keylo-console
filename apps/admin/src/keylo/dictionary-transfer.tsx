@@ -15,6 +15,47 @@ import { useTransferAccess } from './transfer-ui'
 type OrganizationScope = Extract<BusinessScope, { type: 'organization' }>
 type TransferKind = 'import' | 'export'
 type Preview = Awaited<ReturnType<typeof keyloClient.previewOrganizationDictionaryImport>>
+type ImportPreview = { data: Preview; etag: string; fileId: string }
+
+function submitDictionaryTransfer(options: {
+  org: string
+  code: string
+  kind: TransferKind
+  allowed: boolean
+  etag?: string
+  fileId?: string
+  preview?: ImportPreview
+  writer: ReturnType<typeof useBusinessWrite>
+  onSuccess: () => void
+  onConflict: () => Promise<void>
+}) {
+  const { org, code, kind, allowed, etag, fileId, preview, writer } = options
+  if (
+    !allowed ||
+    !etag ||
+    (kind === 'import' &&
+      (!fileId || !preview || preview.fileId !== fileId || preview.etag !== etag))
+  ) {
+    return
+  }
+  const input =
+    kind === 'import' && fileId
+      ? {
+          kind: 'dictionary_csv_import' as const,
+          dictionary_code: code,
+          file_id: fileId,
+          confirmed: true as const,
+        }
+      : { kind: 'dictionary_csv_export' as const, dictionary_code: code }
+  writer.submit(
+    (operationId, proof) => keyloClient.createOrganizationJob(org, input, etag, operationId, proof),
+    {
+      onSuccess: options.onSuccess,
+      onVerification: () => undefined,
+      onConflict: options.onConflict,
+    },
+  )
+}
 
 function ImportFiles({
   scope,
@@ -29,12 +70,31 @@ function ImportFiles({
   select: (id: string) => void
   disabled: boolean
 }) {
+  const access = useTransferAccess(scope)
   const list = useBusinessList(scope, 'files', (page, signal) =>
     keyloClient.listOrganizationFiles(org, { page, page_size: 20 }, signal),
   )
   return (
     <>
-      <p className="font-medium">{m.keylo_transfer_select_file()}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="font-medium">{m.keylo_transfer_select_file()}</p>
+        {access.can('organization.files.write') && (
+          <Button
+            nativeButton={false}
+            variant="outline"
+            render={<PageLink href="/organization/files" />}
+          >
+            {m.keylo_transfer_upload()}
+          </Button>
+        )}
+        <Button
+          variant="outline"
+          disabled={list.query.isFetching}
+          onClick={() => void list.query.refetch()}
+        >
+          {m.keylo_transfer_refresh()}
+        </Button>
+      </div>
       <BusinessTable
         list={list}
         columns={[
@@ -118,31 +178,20 @@ function ImportIssues({ error }: { error: unknown }) {
 }
 
 /** 使用字典详情返回的强 ETag 预检和提交。版本变化后必须重新预检。 */
-export function DictionaryTransferDialog({
-  scope,
-  code,
-  kind,
-  close,
-}: {
-  scope: OrganizationScope
+function useDictionaryImportCheck(options: {
+  org: string
   code: string
-  kind: TransferKind
-  close: () => void
+  fileId?: string
+  detail: ReturnType<
+    typeof useBusinessDetail<Awaited<ReturnType<typeof keyloClient.getOrganizationDictionary>>>
+  >
+  allowed: boolean
+  setPreview: (preview: ImportPreview | undefined) => void
 }) {
-  const org = scope.organizationId
-  const access = useTransferAccess(scope)
-  const writer = useBusinessWrite(scope, 'jobs')
+  const { org, code, fileId, detail, allowed, setPreview } = options
   const feedback = useFeedback()
   const begin = useOperationScope()
   const { handleError } = useOrgAccess()
-  const [fileId, setFileId] = useState<string>()
-  const [preview, setPreview] = useState<{ data: Preview; etag: string; fileId: string }>()
-  const [done, setDone] = useState(false)
-  const detail = useBusinessDetail(scope, 'dictionaries', code, (id, signal) =>
-    keyloClient.getOrganizationDictionary(org, id, signal),
-  )
-  const allowed = kind === 'import' ? access.importAllowed : access.exportAllowed
-
   function checkFile() {
     if (!fileId || !detail.data?.etag || !allowed) {
       return
@@ -176,37 +225,55 @@ export function DictionaryTransferDialog({
       }
     })
   }
+  return { feedback, checkFile }
+}
+
+export function DictionaryTransferDialog({
+  scope,
+  code,
+  kind,
+  close,
+}: {
+  scope: OrganizationScope
+  code: string
+  kind: TransferKind
+  close: () => void
+}) {
+  const org = scope.organizationId
+  const access = useTransferAccess(scope)
+  const writer = useBusinessWrite(scope, 'jobs')
+  const [fileId, setFileId] = useState<string>()
+  const [preview, setPreview] = useState<ImportPreview>()
+  const [done, setDone] = useState(false)
+  const detail = useBusinessDetail(scope, 'dictionaries', code, (id, signal) =>
+    keyloClient.getOrganizationDictionary(org, id, signal),
+  )
+  const allowed = kind === 'import' ? access.importAllowed : access.exportAllowed
+  const { feedback, checkFile } = useDictionaryImportCheck({
+    org,
+    code,
+    fileId,
+    detail,
+    allowed,
+    setPreview,
+  })
+
   function submit() {
-    if (
-      !allowed ||
-      !detail.data?.etag ||
-      (kind === 'import' &&
-        (!fileId || !preview || preview.fileId !== fileId || preview.etag !== detail.data.etag))
-    ) {
-      return
-    }
-    const etag = kind === 'import' && preview ? preview.etag : detail.data.etag
-    const input =
-      kind === 'import' && fileId
-        ? {
-            kind: 'dictionary_csv_import' as const,
-            dictionary_code: code,
-            file_id: fileId,
-            confirmed: true as const,
-          }
-        : { kind: 'dictionary_csv_export' as const, dictionary_code: code }
-    writer.submit(
-      (operationId, proof) =>
-        keyloClient.createOrganizationJob(org, input, etag, operationId, proof),
-      {
-        onSuccess: () => setDone(true),
-        onVerification: () => undefined,
-        onConflict: async () => {
-          setPreview(undefined)
-          await detail.refetch()
-        },
+    submitDictionaryTransfer({
+      org,
+      code,
+      kind,
+      allowed,
+      etag: detail.data?.etag,
+      fileId,
+      preview,
+      writer,
+      onSuccess: () => setDone(true),
+      onConflict: async () => {
+        setPreview(undefined)
+        await detail.refetch()
       },
-    )
+    })
   }
   return (
     <BusinessDialog
