@@ -76,8 +76,8 @@ export function PageHeader({
         <h1
           tabIndex={-1}
           className={cn(
-            'focus-visible:outline-ring font-semibold tracking-tight wrap-anywhere focus-visible:outline-2 focus-visible:outline-offset-2',
-            compact ? 'text-lg' : 'text-xl sm:text-2xl',
+            'text-foreground focus-visible:outline-ring font-semibold tracking-tight wrap-anywhere focus-visible:outline-2 focus-visible:outline-offset-2',
+            compact ? 'text-lg leading-7' : 'text-xl sm:text-2xl',
           )}
         >
           {title}
@@ -104,14 +104,14 @@ export function Pagination({
       aria-label={m.ui_pagination()}
       className="flex flex-wrap items-center justify-between gap-2"
     >
-      <span className="text-muted-foreground text-sm tabular-nums">
+      <span className="text-muted-foreground text-xs font-medium tabular-nums sm:text-sm">
         {m.list_pagination_page_position({ page, totalPages: Math.max(1, totalPages) })}
       </span>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1.5">
         <Button
           type="button"
           variant="outline"
-          size="icon"
+          size="icon-sm"
           aria-label={m.ui_pagination_previous()}
           disabled={disabled || page <= 1}
           onClick={() => onPageChange(page - 1)}
@@ -121,7 +121,7 @@ export function Pagination({
         <Button
           type="button"
           variant="outline"
-          size="icon"
+          size="icon-sm"
           aria-label={m.ui_pagination_next()}
           disabled={disabled || page >= totalPages}
           onClick={() => onPageChange(page + 1)}

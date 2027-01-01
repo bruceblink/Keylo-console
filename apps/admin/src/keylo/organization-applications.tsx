@@ -35,6 +35,7 @@ import {
   applicationKindLabels as kindLabels,
   applicationStatusLabels as statusLabels,
 } from './organization-application-labels'
+import { PageLoading } from './page-loading'
 import { useKeylo } from './store'
 import { usePageTitle } from './title'
 
@@ -298,7 +299,7 @@ function ApplicationsContent({ organizationId }: { organizationId: string }) {
     setPage,
   } = useApplicationsPage(organizationId)
   return (
-    <div className="min-w-0 md:flex md:flex-1 md:flex-col">
+    <div className="flex min-w-0 flex-1 flex-col">
       <ListPanel fill>
         <ListPanelToolbar>
           <PageHeader
@@ -332,9 +333,7 @@ function ApplicationsContent({ organizationId }: { organizationId: string }) {
         {!dialog && (!selected || !canManage) && <BusinessWriteNotice writer={writer} />}
         <ApplicationFilters onChange={filter} />
         {query.isPending ? (
-          <p role="status" className="p-4">
-            {m.keylo_loading()}
-          </p>
+          <PageLoading />
         ) : query.isError ? (
           <div className="grid justify-items-start gap-3 p-4">
             <ErrorNotice error={query.error} seconds={seconds} />

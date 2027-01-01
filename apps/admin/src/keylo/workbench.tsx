@@ -10,6 +10,7 @@ import { keyloClient } from './client'
 import { ErrorNotice, useRetrySeconds } from './feedback'
 import { PageLink } from './navigation'
 import { AuditDashboard } from './organization-dashboard'
+import { PageLoading } from './page-loading'
 import { PublishedAnnouncementCard } from './published-announcement'
 import { useKeylo } from './store'
 
@@ -226,7 +227,7 @@ export function WorkbenchPanel() {
         </p>
       ) : (
         <>
-          {query.isPending && <p role="status">{m.keylo_loading()}</p>}
+          {query.isPending && <PageLoading compact />}
           {query.isError && (
             <div className="grid justify-items-start gap-3">
               <ErrorNotice error={query.error} seconds={seconds} />

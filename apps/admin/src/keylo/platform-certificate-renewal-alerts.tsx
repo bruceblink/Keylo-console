@@ -1,10 +1,13 @@
 import { Button } from '@/components/ui/button'
 import { formatDateTime } from '@/lib/format-date'
+import { cn } from '@/lib/utils'
 import { m } from '@/paraglide/messages.js'
+import { ShieldAlert } from 'lucide-react'
 
 import {
   ListBody,
   ListCell,
+  ListEmptyState,
   ListHead,
   ListHeader,
   ListPanelFooter,
@@ -40,11 +43,18 @@ export function CertificateViewSwitch({
   onChange: (alerts: boolean) => void
 }) {
   return (
-    <fieldset className="border-border flex flex-wrap gap-3 border-b px-4 py-3">
+    <fieldset className="border-border bg-muted/50 flex w-fit max-w-full flex-wrap gap-0.5 rounded-lg border p-0.5">
       <legend className="sr-only">{m.keylo_certificates_page()}</legend>
       {[false, true].map((value) => (
-        <label key={String(value)} className="flex cursor-pointer items-center gap-2 text-sm">
+        <label
+          key={String(value)}
+          className={cn(
+            'text-muted-foreground has-focus-visible:ring-ring relative flex min-h-8 cursor-pointer items-center rounded-md border border-transparent px-3 text-sm font-medium has-focus-visible:ring-2',
+            alerts === value && 'border-border bg-card text-foreground shadow-xs',
+          )}
+        >
           <input
+            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
             type="radio"
             name="platform-certificate-view"
             checked={alerts === value}
@@ -69,38 +79,42 @@ export function RenewalAlertFilters({
   onSeverityChange: (severity: RenewalAlertSeverity | undefined) => void
 }) {
   return (
-    <div className="border-border flex flex-wrap items-center gap-3 border-b px-4 py-3 text-sm">
-      <label htmlFor="renewal-alert-days">{m.keylo_renewal_alert_window()}</label>
-      <select
-        id="renewal-alert-days"
-        className="border-input bg-background h-8 rounded-md border px-3"
-        value={days}
-        onChange={(event) => onDaysChange(Number(event.target.value))}
-      >
-        {[7, 30, 90].map((value) => (
-          <option key={value} value={value}>
-            {m.keylo_renewal_alert_days({ days: value })}
-          </option>
-        ))}
-      </select>
-      <label htmlFor="renewal-alert-severity">{m.keylo_renewal_alert_severity()}</label>
-      <select
-        id="renewal-alert-severity"
-        className="border-input bg-background h-8 rounded-md border px-3"
-        value={severity ?? ''}
-        onChange={(event) =>
-          onSeverityChange(
-            renewalAlertSeveritySchema.optional().parse(event.target.value || undefined),
-          )
-        }
-      >
-        <option value="">{m.keylo_platform_accounts_all()}</option>
-        {renewalAlertSeveritySchema.options.map((value) => (
-          <option key={value} value={value}>
-            {severityLabels[value]()}
-          </option>
-        ))}
-      </select>
+    <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
+      <label htmlFor="renewal-alert-days" className="flex items-center gap-2">
+        {m.keylo_renewal_alert_window()}
+        <select
+          id="renewal-alert-days"
+          className="border-input bg-background h-9 rounded-md border px-3"
+          value={days}
+          onChange={(event) => onDaysChange(Number(event.target.value))}
+        >
+          {[7, 30, 90].map((value) => (
+            <option key={value} value={value}>
+              {m.keylo_renewal_alert_days({ days: value })}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label htmlFor="renewal-alert-severity" className="flex items-center gap-2">
+        {m.keylo_renewal_alert_severity()}
+        <select
+          id="renewal-alert-severity"
+          className="border-input bg-background h-9 rounded-md border px-3"
+          value={severity ?? ''}
+          onChange={(event) =>
+            onSeverityChange(
+              renewalAlertSeveritySchema.optional().parse(event.target.value || undefined),
+            )
+          }
+        >
+          <option value="">{m.keylo_platform_accounts_all()}</option>
+          {renewalAlertSeveritySchema.options.map((value) => (
+            <option key={value} value={value}>
+              {severityLabels[value]()}
+            </option>
+          ))}
+        </select>
+      </label>
       <p className="text-muted-foreground w-full">{m.keylo_renewal_alert_window_hint()}</p>
     </div>
   )
@@ -201,9 +215,7 @@ export function RenewalAlertResults({
       {items.length ? (
         <RenewalAlertTable items={items} onRecover={onRecover} recoveryBlocked={recoveryBlocked} />
       ) : (
-        <p className="text-muted-foreground py-16 text-center text-sm">
-          {m.keylo_renewal_alert_empty()}
-        </p>
+        <ListEmptyState icon={<ShieldAlert />}>{m.keylo_renewal_alert_empty()}</ListEmptyState>
       )}
       <ListPanelFooter>
         <Pagination pagination={pagination} onPageChange={onPage} disabled={refreshing} />

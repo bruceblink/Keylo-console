@@ -24,6 +24,7 @@ import { MemberRolesDialog } from './member-roles-dialog'
 import { useLocation } from './navigation'
 import { Can, useOrgAccess } from './org-access'
 import { PageHeader, Pagination } from './org-ui'
+import { PageLoading } from './page-loading'
 import {
   RoleMemberFilterNotice,
   useMemberListQuery,
@@ -173,7 +174,7 @@ function MemberResults({
 }) {
   return (
     <>
-      {pending && <p role="status">{m.keylo_loading()}</p>}
+      {pending && <PageLoading />}
       {Boolean(error) && (
         <div className="grid justify-items-start gap-3">
           <ErrorNotice error={error} seconds={seconds} />
@@ -325,7 +326,7 @@ function MembersContent({ organizationId, search }: { organizationId: string; se
   }
 
   return (
-    <div className="min-w-0 md:flex md:flex-1 md:flex-col">
+    <div className="flex min-w-0 flex-1 flex-col">
       <ListPanel fill>
         <MemberListHeader
           refreshing={!filter.ready || query.isFetching || Boolean(seconds)}

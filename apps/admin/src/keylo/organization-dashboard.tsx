@@ -19,6 +19,7 @@ import { DashboardInsightsPanel } from './dashboard-insights'
 import { DashboardDeviceChart, DashboardLoginStatistics } from './dashboard-login-statistics'
 import { ErrorNotice, useRetrySeconds } from './feedback'
 import { OrganizationDashboardTrend } from './organization-dashboard-trend'
+import { PageLoading } from './page-loading'
 import { useKeylo } from './store'
 
 const ranges: readonly DashboardRange[] = ['7d', '30d', '13w']
@@ -189,7 +190,7 @@ function AuditMetricsQuery({
   const seconds = useRetrySeconds(query.error, query.errorUpdatedAt)
   return (
     <>
-      {query.isPending && <p role="status">{m.keylo_loading()}</p>}
+      {query.isPending && <PageLoading compact />}
       {query.isError && (
         <div className="grid justify-items-start gap-3">
           <ErrorNotice error={query.error} seconds={seconds} />

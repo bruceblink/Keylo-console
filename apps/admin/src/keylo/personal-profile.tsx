@@ -17,6 +17,7 @@ import { BusinessWriteNotice, useBusinessWrite } from './business-write'
 import { keyloClient } from './client'
 import { ErrorNotice, useFeedback, useRetrySeconds } from './feedback'
 import { useOrgAccess } from './org-access'
+import { PageLoading } from './page-loading'
 import {
   useProfileEditor,
   type ProfileIntent,
@@ -284,7 +285,7 @@ export function PersonalProfileCard({ userId, locked }: { userId: string; locked
     <div className="grid min-w-0 gap-3 @3xl/content:grid-cols-2">
       <section className="bg-card text-card-foreground grid content-start gap-3 rounded-xl border p-4">
         <h2 className="text-sm font-semibold">{m.keylo_profile_title()}</h2>
-        {query.isPending && !locked && <p role="status">{m.keylo_loading()}</p>}
+        {query.isPending && !locked && <PageLoading compact />}
         <ErrorNotice error={query.error} seconds={seconds} />
         <ErrorNotice error={feedback.error} seconds={feedback.seconds} />
         {query.isError && (

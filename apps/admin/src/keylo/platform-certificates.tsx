@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { formatDateTime } from '@/lib/format-date'
 import { m } from '@/paraglide/messages.js'
-import { Eye, RefreshCw } from 'lucide-react'
+import { Eye, RefreshCw, ShieldCheck } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 
 import { BusinessWriteNotice, useBusinessWrite } from './business-write'
@@ -9,6 +9,7 @@ import { ErrorNotice, useRetrySeconds } from './feedback'
 import {
   ListBody,
   ListCell,
+  ListEmptyState,
   ListHead,
   ListHeader,
   ListPanel,
@@ -19,6 +20,7 @@ import {
   ListTable,
 } from './list-panel'
 import { PageHeader, Pagination } from './org-ui'
+import { PageLoading } from './page-loading'
 import {
   certificateStatusSchema,
   type CertificateStatus,
@@ -100,23 +102,25 @@ function CertificateFilters({
   onChange: (status: CertificateStatus | undefined) => void
 }) {
   return (
-    <div className="border-border flex flex-wrap items-center gap-2 border-b px-4 py-3">
-      <label htmlFor="platform-certificate-status">{m.keylo_member_status()}</label>
-      <select
-        id="platform-certificate-status"
-        className="border-input bg-background h-8 rounded-md border px-3 text-sm"
-        value={status ?? ''}
-        onChange={(event) =>
-          onChange(certificateStatusSchema.optional().parse(event.target.value || undefined))
-        }
-      >
-        <option value="">{m.keylo_platform_accounts_all()}</option>
-        {certificateStatusSchema.options.map((value) => (
-          <option key={value} value={value}>
-            {certificateStatusLabels[value]()}
-          </option>
-        ))}
-      </select>
+    <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
+      <label htmlFor="platform-certificate-status" className="flex items-center gap-2">
+        {m.keylo_member_status()}
+        <select
+          id="platform-certificate-status"
+          className="border-input bg-background h-9 rounded-md border px-3 text-sm"
+          value={status ?? ''}
+          onChange={(event) =>
+            onChange(certificateStatusSchema.optional().parse(event.target.value || undefined))
+          }
+        >
+          <option value="">{m.keylo_platform_accounts_all()}</option>
+          {certificateStatusSchema.options.map((value) => (
+            <option key={value} value={value}>
+              {certificateStatusLabels[value]()}
+            </option>
+          ))}
+        </select>
+      </label>
     </div>
   )
 }
@@ -139,9 +143,7 @@ function CertificateResults({
       {items.length ? (
         <CertificateTable items={items} onDetail={onDetail} />
       ) : (
-        <p className="text-muted-foreground py-16 text-center text-sm">
-          {m.keylo_certificates_empty()}
-        </p>
+        <ListEmptyState icon={<ShieldCheck />}>{m.keylo_certificates_empty()}</ListEmptyState>
       )}
       <ListPanelFooter>
         <Pagination pagination={pagination} onPageChange={onPage} disabled={refreshing} />
@@ -166,11 +168,7 @@ function QueryContent({
   children: ReactNode
 }) {
   if (pending) {
-    return (
-      <p role="status" className="p-4 text-center text-sm">
-        {m.keylo_loading()}
-      </p>
-    )
+    return <PageLoading />
   }
   if (error) {
     return (
@@ -239,7 +237,7 @@ function PlatformCertificatesContent() {
   }
 
   return (
-    <div className="min-w-0 md:flex md:flex-1 md:flex-col">
+    <div className="flex min-w-0 flex-1 flex-col">
       {!detailId && <BusinessWriteNotice writer={writer} />}
       {!recoveryId && <BusinessWriteNotice writer={recoveryWriter} />}
       <ListPanel fill>
@@ -262,17 +260,19 @@ function PlatformCertificatesContent() {
             }
           />
         </ListPanelToolbar>
-        <CertificateViewSwitch alerts={alerts} onChange={setAlerts} />
-        {alerts ? (
-          <RenewalAlertFilters
-            days={days}
-            severity={severity}
-            onDaysChange={changeDays}
-            onSeverityChange={changeSeverity}
-          />
-        ) : (
-          <CertificateFilters status={status} onChange={changeStatus} />
-        )}
+        <div className="border-border bg-muted/20 flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 sm:px-5">
+          <CertificateViewSwitch alerts={alerts} onChange={setAlerts} />
+          {alerts ? (
+            <RenewalAlertFilters
+              days={days}
+              severity={severity}
+              onDaysChange={changeDays}
+              onSeverityChange={changeSeverity}
+            />
+          ) : (
+            <CertificateFilters status={status} onChange={changeStatus} />
+          )}
+        </div>
         <QueryContent
           pending={activeQuery.isPending}
           error={activeQuery.isError ? activeQuery.error : undefined}

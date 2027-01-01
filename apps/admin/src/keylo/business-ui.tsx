@@ -28,6 +28,7 @@ import {
 } from './list-panel'
 import { useOrgAccess } from './org-access'
 import { PageHeader, Pagination } from './org-ui'
+import { PageLoading } from './page-loading'
 import { useKeylo } from './store'
 import { usePageTitle } from './title'
 
@@ -132,7 +133,7 @@ export function BusinessPage({
 }) {
   usePageTitle(title)
   return (
-    <div className={fill ? 'min-w-0 md:flex md:flex-1 md:flex-col' : 'min-w-0'}>
+    <div className={fill ? 'flex min-w-0 flex-1 flex-col' : 'min-w-0'}>
       <ListPanel fill={fill}>
         <ListPanelToolbar>
           <PageHeader title={title} description={description} actions={actions} compact />
@@ -154,7 +155,7 @@ export function BusinessTable<T>({
 }) {
   const { query, setPage } = list
   if (query.isPending) {
-    return <p role="status">{m.keylo_loading()}</p>
+    return <PageLoading />
   }
   if (query.isError) {
     return (

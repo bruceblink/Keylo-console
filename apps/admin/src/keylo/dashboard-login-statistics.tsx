@@ -14,6 +14,7 @@ import {
   type PlatformDashboardLoginStatistics,
 } from './dashboard-login-contracts'
 import { ErrorNotice, useFeedback, useRetrySeconds } from './feedback'
+import { PageLoading } from './page-loading'
 import { refreshSession } from './session-actions'
 import { useKeylo } from './store'
 
@@ -245,7 +246,7 @@ function StatisticsQuery({ scope, range, version, path }: Props & { path: string
   const query = useStatisticsQuery({ scope, range, version, path })
   const seconds = useRetrySeconds(query.error, query.errorUpdatedAt)
   if (query.isPending) {
-    return <p role="status">{m.keylo_loading()}</p>
+    return <PageLoading compact />
   }
   if (query.isError) {
     return (
@@ -332,7 +333,7 @@ function DeviceDistribution({ data }: { data: Statistics }) {
 function DeviceChartQuery(props: Props & { path: string }) {
   const query = useStatisticsQuery(props, true)
   if (query.isPending) {
-    return <p role="status">{m.keylo_loading()}</p>
+    return <PageLoading compact />
   }
   if (query.isError) {
     return null

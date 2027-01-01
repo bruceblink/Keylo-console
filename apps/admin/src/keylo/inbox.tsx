@@ -14,6 +14,7 @@ import { InboxFilters, InboxList } from './inbox-list'
 import { ListPanel, ListPanelFooter } from './list-panel'
 import { useOrgAccess } from './org-access'
 import { PageHeader, Pagination } from './org-ui'
+import { PageLoading } from './page-loading'
 import { keyloQueries, useKeylo } from './store'
 
 type Filters = Omit<InboxQuery, 'page' | 'page_size'>
@@ -55,11 +56,7 @@ function InboxResults({
   onPageChange: (page: number) => void
 }) {
   if (query.isPending || query.isFetching || invalidPage) {
-    return (
-      <p role="status" className="text-muted-foreground py-16 text-center text-sm">
-        {m.keylo_loading()}
-      </p>
-    )
+    return <PageLoading />
   }
   if (query.isError) {
     return (
@@ -134,7 +131,7 @@ function InboxContent({
     void keyloQueries.invalidateQueries({ queryKey: [...prefix, 'list'] })
   }
   return (
-    <div className="grid min-w-0 gap-4">
+    <div className="flex min-w-0 flex-1 flex-col gap-4">
       <PageHeader
         title={m.keylo_inbox_title()}
         description={m.keylo_inbox_description()}

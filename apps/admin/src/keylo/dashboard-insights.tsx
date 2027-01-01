@@ -18,6 +18,7 @@ import {
 } from './dashboard-insights-contracts'
 import { ErrorNotice, useFeedback, useRetrySeconds } from './feedback'
 import { PageLink } from './navigation'
+import { PageLoading } from './page-loading'
 import { refreshSession } from './session-actions'
 import { useKeylo } from './store'
 
@@ -327,7 +328,7 @@ function InsightsQuery({
   })
   const seconds = useRetrySeconds(query.error, query.errorUpdatedAt)
   if (query.isPending) {
-    return <p role="status">{m.keylo_loading()}</p>
+    return <PageLoading compact />
   }
   if (query.isError) {
     return (

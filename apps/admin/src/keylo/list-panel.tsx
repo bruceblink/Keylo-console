@@ -7,8 +7,8 @@ export function ListPanel({ children, fill = false }: { children: ReactNode; fil
   return (
     <section
       className={cn(
-        'bg-card text-card-foreground @container/list-panel min-w-0 overflow-hidden rounded-xl border shadow-xs',
-        fill && 'md:flex md:flex-1 md:flex-col',
+        'bg-card text-card-foreground @container/list-panel border-border min-w-0 overflow-hidden rounded-xl border shadow-xs',
+        fill && 'flex flex-1 flex-col',
       )}
     >
       {children}
@@ -18,14 +18,31 @@ export function ListPanel({ children, fill = false }: { children: ReactNode; fil
 
 export function ListPanelToolbar({ children }: { children: ReactNode }) {
   return (
-    <div className="border-border flex flex-wrap items-center justify-end gap-2 border-b px-4 py-3">
+    <div className="border-border flex flex-wrap items-center gap-2 border-b px-4 py-4 sm:px-5">
       {children}
     </div>
   )
 }
 
 export function ListPanelFooter({ children }: { children: ReactNode }) {
-  return <div className="border-border border-t px-4 py-3 md:mt-auto">{children}</div>
+  return (
+    <div className="border-border bg-muted/20 mt-auto border-t px-4 py-2.5 sm:px-5">{children}</div>
+  )
+}
+
+/** 空结果在可用列表区域居中，并保留文字说明。 */
+export function ListEmptyState({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex min-h-48 flex-1 flex-col items-center justify-center gap-3 px-4 py-8 text-center">
+      <span
+        aria-hidden="true"
+        className="bg-muted text-muted-foreground grid size-10 place-items-center rounded-xl border [&_svg]:size-5"
+      >
+        {icon}
+      </span>
+      <p className="text-muted-foreground text-sm">{children}</p>
+    </div>
+  )
 }
 
 /** 表格本身可横向滚动，键盘用户可以聚焦滚动区域。 */

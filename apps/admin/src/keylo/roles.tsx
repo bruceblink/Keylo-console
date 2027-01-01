@@ -11,6 +11,7 @@ import { ListPanel, ListPanelFooter } from './list-panel'
 import { organizationKey, readOrganization } from './member-queries'
 import { useOrgAccess } from './org-access'
 import { Pagination } from './org-ui'
+import { PageLoading } from './page-loading'
 import { RoleCreateDialog } from './role-create-dialog'
 import { RoleDetailDrawer } from './role-detail'
 import { canEditOrganizationRole } from './role-display'
@@ -78,7 +79,7 @@ export function RolesPage({ organizationId }: { organizationId: string }) {
   })
   const seconds = useRetrySeconds(query.error, query.errorUpdatedAt)
   return (
-    <div className="min-w-0 md:flex md:flex-1 md:flex-col">
+    <div className="flex min-w-0 flex-1 flex-col">
       <ListPanel fill>
         <RolePageHeader
           refreshing={query.isFetching || Boolean(seconds)}
@@ -187,7 +188,7 @@ function RolesResults({
 }) {
   return (
     <>
-      {query.isPending && <p role="status">{m.keylo_loading()}</p>}
+      {query.isPending && <PageLoading />}
       {query.error && (
         <div className="grid justify-items-start gap-3">
           <ErrorNotice error={query.error} seconds={seconds} />

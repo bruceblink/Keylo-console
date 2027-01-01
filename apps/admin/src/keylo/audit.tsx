@@ -45,6 +45,7 @@ import { organizationKey } from './member-queries'
 import { navigate } from './navigation'
 import { useOrgAccess } from './org-access'
 import { PageHeader, Pagination, permissionLabel, roleLabel } from './org-ui'
+import { PageLoading } from './page-loading'
 import { useKeylo } from './store'
 import { usePageTitle } from './title'
 
@@ -395,7 +396,7 @@ function AuditResults({
 }) {
   return (
     <>
-      {pending && <p role="status">{m.keylo_loading()}</p>}
+      {pending && <PageLoading />}
       {Boolean(error) && (
         <div className="grid justify-items-start gap-3">
           <ErrorNotice error={error} seconds={seconds} />
@@ -500,7 +501,7 @@ export function AuditPage({ organizationId }: { organizationId?: string }) {
     }
   }
   return (
-    <div className="min-w-0 md:flex md:flex-1 md:flex-col">
+    <div className="flex min-w-0 flex-1 flex-col">
       <ListPanel fill>
         <ListPanelToolbar>
           <PageHeader title={title} description={m.keylo_audit_description()} compact />

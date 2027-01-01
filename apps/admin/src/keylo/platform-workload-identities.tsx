@@ -22,6 +22,7 @@ import {
   ListTable,
 } from './list-panel'
 import { PageHeader, Pagination } from './org-ui'
+import { PageLoading } from './page-loading'
 import {
   workloadIdentityStatusSchema,
   type PlatformWorkloadIdentity,
@@ -247,7 +248,7 @@ function PlatformWorkloadIdentitiesContent() {
   }
 
   return (
-    <div className="min-w-0 md:flex md:flex-1 md:flex-col">
+    <div className="flex min-w-0 flex-1 flex-col">
       {!detailId && <BusinessWriteNotice writer={writer} />}
       <ListPanel fill>
         <ListPanelToolbar>
@@ -271,9 +272,7 @@ function PlatformWorkloadIdentitiesContent() {
           }}
         />
         {query.isPending ? (
-          <p role="status" className="p-4 text-center text-sm">
-            {m.keylo_loading()}
-          </p>
+          <PageLoading />
         ) : query.isError ? (
           <div className="grid justify-items-start gap-3 p-4">
             <ErrorNotice error={query.error} seconds={seconds} />

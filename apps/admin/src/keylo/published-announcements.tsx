@@ -9,6 +9,7 @@ import { keyloClient } from './client'
 import { ErrorNotice, useRetrySeconds } from './feedback'
 import { AccessNotice } from './org-route'
 import { PageHeader, Pagination } from './org-ui'
+import { PageLoading } from './page-loading'
 import { PublishedAnnouncementCard } from './published-announcement'
 import { useKeylo } from './store'
 import { usePageTitle } from './title'
@@ -78,10 +79,10 @@ function PublishedAnnouncementsContent() {
     )
   }
   return (
-    <div className="grid min-w-0 gap-6">
+    <div className="flex min-w-0 flex-1 flex-col gap-6">
       <PageHeader title={m.keylo_published_page()} description={m.keylo_published_description()} />
       <p className="text-muted-foreground text-sm wrap-anywhere">{scopeLabel}</p>
-      {query.isPending && <p role="status">{m.keylo_loading()}</p>}
+      {query.isPending && <PageLoading />}
       {query.isError && (
         <div className="grid justify-items-start gap-3">
           <ErrorNotice error={query.error} seconds={seconds} />

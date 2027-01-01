@@ -5,6 +5,7 @@ import { lazy, Suspense } from 'react'
 
 import { type DashboardMetrics, type PlatformDashboardMetrics } from './dashboard-contracts'
 import { utcLabel } from './dashboard-format'
+import { PageLoading } from './page-loading'
 
 const Chart = lazy(() =>
   import('./organization-dashboard-chart').then((module) => ({
@@ -63,7 +64,7 @@ export function OrganizationDashboardTrend({
           </span>
         )}
       </div>
-      <Suspense fallback={<p role="status">{m.keylo_loading()}</p>}>
+      <Suspense fallback={<PageLoading compact />}>
         <Chart data={data} />
       </Suspense>
       <details className="min-w-0">

@@ -12,6 +12,7 @@ import { readBusinessScope } from './business-read'
 import { keyloClient } from './client'
 import { type DashboardHealth, type PlatformDashboardHealth } from './dashboard-health-contracts'
 import { ErrorNotice, useFeedback, useRetrySeconds } from './feedback'
+import { PageLoading } from './page-loading'
 import { refreshSession } from './session-actions'
 import { useKeylo } from './store'
 
@@ -173,7 +174,7 @@ function HealthQuery({
           {m.keylo_health_refresh()}
         </Button>
       </div>
-      {query.isPending && <p role="status">{m.keylo_loading()}</p>}
+      {query.isPending && <PageLoading compact />}
       {query.isError && (
         <div className="grid justify-items-start gap-2">
           <ErrorNotice error={query.error} seconds={seconds} />

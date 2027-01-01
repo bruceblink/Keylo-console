@@ -13,6 +13,7 @@ import type { Member } from './contracts'
 import { ErrorNotice } from './feedback'
 import { readRoleCatalog } from './member-queries'
 import { useOrgAccess } from './org-access'
+import { PageLoading } from './page-loading'
 import { approvalWorkflowKindSchema, type ApprovalWorkflowKind } from './phase05-contracts'
 import { useKeylo } from './store'
 
@@ -305,7 +306,6 @@ function OrganizationWorkflow({
 
   return (
     <BusinessPage
-      fill={false}
       title={m.keylo_approval_workflow_page()}
       description={m.keylo_approval_workflow_description()}
     >
@@ -331,7 +331,7 @@ function OrganizationWorkflow({
         </select>
       </BusinessField>
       <BusinessWriteNotice writer={writer} />
-      {query.isPending && <p role="status">{m.keylo_loading()}</p>}
+      {query.isPending && <PageLoading />}
       <ErrorNotice error={query.error} />
       {query.isError && (
         <Button variant="outline" onClick={() => void query.refetch()}>

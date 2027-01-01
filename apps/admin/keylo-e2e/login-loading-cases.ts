@@ -11,6 +11,72 @@ const test = base.extend<{ api: ContractServer }>({
   },
 })
 
+for (const width of [390, 1280]) {
+  test(`列表加载在 ${width}px 内容区居中，失败后可以重试`, async ({ page, api }) => {
+    api.signedIn = true
+    api.override('GET', '/session', () => ({
+      status: 200,
+      json: { ...api.session(), permissions: ['organization.roles.read'] },
+    }))
+    await page.setViewportSize({ width, height: 800 })
+    let release: () => void = () => undefined
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    let markRequested: () => void = () => undefined
+    const requested = new Promise<void>((resolve) => {
+      markRequested = resolve
+    })
+    let attempts = 0
+    let released = false
+    await page.route('**/api/v1/organizations/org-first/roles?*', async (route) => {
+      attempts++
+      markRequested()
+      if (!released) {
+        await held
+        await route.fulfill(failure(503, 'unavailable'))
+      } else {
+        await route.fulfill({
+          status: 200,
+          json: { items: [], pagination: { page: 1, page_size: 20, total: 0, total_pages: 0 } },
+        })
+      }
+    })
+    try {
+      await page.goto('/organization/roles')
+      await requested
+      const loading = page.locator('[data-slot="page-loading"]').filter({ hasText: '正在加载' })
+      await expect(loading).toBeVisible()
+      const offset = await loading.evaluate((element) => {
+        const panel = element.parentElement!
+        const area = panel.getBoundingClientRect()
+        const children = [...element.children].map((child) => child.getBoundingClientRect())
+        const left = Math.min(...children.map((child) => child.left))
+        const right = Math.max(...children.map((child) => child.right))
+        const contentTop = Math.min(...children.map((child) => child.top))
+        const contentBottom = Math.max(...children.map((child) => child.bottom))
+        const previous = element.previousElementSibling?.getBoundingClientRect()
+        const top = previous?.bottom ?? area.top
+        return {
+          x: Math.abs((left + right) / 2 - (area.left + area.width / 2)),
+          y: Math.abs((contentTop + contentBottom) / 2 - (top + (area.bottom - top) / 2)),
+        }
+      })
+      expect(offset.x).toBeLessThanOrEqual(2)
+      expect(offset.y).toBeLessThanOrEqual(2)
+      released = true
+      release()
+      await expect(page.getByRole('alert')).toBeVisible()
+      await page.getByRole('button', { name: '重试', exact: true }).click()
+      await expect(page.getByText('当前组织没有可见角色。')).toBeVisible()
+      await expect(loading).toHaveCount(0)
+      expect(attempts).toBeGreaterThanOrEqual(2)
+    } finally {
+      release()
+    }
+  })
+}
+
 /** 挂起指定读取，释放后交给原模拟服务处理。 */
 async function holdGet(page: Page, path: string) {
   let release: () => void = () => undefined

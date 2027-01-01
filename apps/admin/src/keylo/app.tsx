@@ -12,6 +12,7 @@ import { consoleRoutes, isConsolePath, type ConsolePath } from './console-routes
 import { ErrorNotice } from './feedback'
 import { navigate, PageLink, signInPath, useLocation } from './navigation'
 import { OrganizationRoute } from './org-route'
+import { PageLoading } from './page-loading'
 import { isProtectedPath, safeReturn } from './recovery'
 import { SetupPage } from './setup'
 import { SignInPage } from './sign-in'
@@ -161,13 +162,7 @@ function OrganizationArea({
   const { permission, title, Page } = organizationPages[path]
   return (
     <OrganizationRoute permission={permission} title={title()}>
-      <Suspense
-        fallback={
-          <p role="status" className="text-center">
-            {m.keylo_loading()}
-          </p>
-        }
-      >
+      <Suspense fallback={<PageLoading />}>
         <Page organizationId={organizationId} />
       </Suspense>
     </OrganizationRoute>
@@ -237,7 +232,7 @@ function ResourceArea({ path, organizationId }: { path: ConsolePath; organizatio
   }
   return (
     <BusinessRoute key={path} path={path}>
-      <Suspense fallback={<p role="status">{m.keylo_loading()}</p>}>{page}</Suspense>
+      <Suspense fallback={<PageLoading />}>{page}</Suspense>
     </BusinessRoute>
   )
 }
@@ -379,11 +374,11 @@ export function KeyloApp() {
             organizationId={scope.type === 'organization' ? scope.organizationId : undefined}
           />
         ) : path === '/announcements' ? (
-          <Suspense fallback={<p role="status">{m.keylo_loading()}</p>}>
+          <Suspense fallback={<PageLoading />}>
             <PublishedAnnouncementsPage />
           </Suspense>
         ) : path === '/inbox' ? (
-          <Suspense fallback={<p role="status">{m.keylo_loading()}</p>}>
+          <Suspense fallback={<PageLoading />}>
             <InboxPage />
           </Suspense>
         ) : (

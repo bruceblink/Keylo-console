@@ -19,6 +19,7 @@ import { ListPanel, ListPanelFooter } from './list-panel'
 import { organizationKey, readOrganization } from './member-queries'
 import { useOrgAccess } from './org-access'
 import { Pagination } from './org-ui'
+import { PageLoading } from './page-loading'
 import { usePageTitle } from './title'
 
 type DialogState =
@@ -164,7 +165,7 @@ export function DepartmentsPage({ organizationId }: { organizationId: string }) 
     open,
   } = useDepartmentsPage(organizationId)
   return (
-    <div className="min-w-0 md:flex md:flex-1 md:flex-col">
+    <div className="flex min-w-0 flex-1 flex-col">
       <ListPanel fill>
         <DepartmentsToolbar
           search={search}
@@ -187,7 +188,7 @@ export function DepartmentsPage({ organizationId }: { organizationId: string }) 
         />
         {Boolean(navigationError) && <ErrorNotice error={navigationError} />}
         {!dialog && <BusinessWriteNotice writer={writer} />}
-        {query.isPending && <p role="status">{m.keylo_loading()}</p>}
+        {query.isPending && <PageLoading />}
         {query.error && (
           <div className="grid justify-items-start gap-2 p-4">
             <ErrorNotice error={query.error} seconds={seconds} />
