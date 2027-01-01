@@ -1,5 +1,38 @@
 # Keylo Console 更新记录
 
+## [1.0.3] - 2027-01-01
+
+Keylo Console 1.0.3
+
+对比范围：`v1.0.2..v1.0.3` 发布日期：2027-01-01（UTC，拟定）
+
+本版本配对 [Keylo v3.0.4](https://github.com/bruceblink/Keylo/releases/tag/v3.0.4)，标签指向[提交](https://github.com/bruceblink/Keylo/commit/00c0b18a001eba122a2a7fbda83f61f82953b5be)。Console 正式发布前核对标签、提交和配对摘要。实际发布状态以 GitHub Release 和 Tag 为准。
+
+### 🚀 新功能 / Features
+
+- 会话页面显示剩余空闲和绝对期限，支持主动续期和退出。多个标签页同步会话状态。
+- 平台参数提供会话安全策略配置。具名平台管理员使用验证器完成敏感修改。
+- 个人账户支持使用密码和验证码绑定或停用验证器。操作成功后需要重新登录。
+
+### 🔒 安全 / Security
+
+- 会话到期后清理页面和缓存。续期失败时提供重试，绝对期限不可延长。
+- 会话安全策略修改使用版本校验。强制使用验证器的账号无法自行停用。
+
+### 🐛 问题修复 / Bug Fixes
+
+- 工作区保存期间不再显示结果未知提示。请求中断或结果无法确认时仍可查询原操作，避免重复写入。
+- 工作区页面保存时在标签栏底部显示加载进度，支持减少动态效果的系统设置。
+
+### 🧰 维护、文档与测试 / Maintenance, Docs & Tests
+
+- 配对 Keylo OpenAPI `1.23.0`，共 149 个操作。更新部署兼容范围和发布顺序。
+- 增加会话切换、过期、跨标签同步和验证器管理的无头测试。
+
+---
+
+**Full Changelog** · [v1.0.2...v1.0.3](https://github.com/bruceblink/Keylo-console/compare/v1.0.2...v1.0.3)
+
 ## [1.0.2] - 2027-01-01
 
 Keylo Console 1.0.2

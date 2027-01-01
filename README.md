@@ -8,7 +8,9 @@ Keylo Console 是 [Keylo](https://github.com/bruceblink/Keylo) 的现代化 Web 
 
 已发布的 Console [v1.0.2](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.2) 配对 [Keylo v3.0.3](https://github.com/bruceblink/Keylo/releases/tag/v3.0.3)。版本变更见[更新记录](CHANGELOG.md)。
 
-当前开发版本配对 Keylo 主线的固定提交，使用 OpenAPI `1.23.0`（149 个操作）。已发布版本和开发版本的配对提交及摘要见[版本基线](docs/versions.md)。
+Console 1.0.3 配对 [Keylo v3.0.4](https://github.com/bruceblink/Keylo/releases/tag/v3.0.4)，使用 OpenAPI `1.23.0`（149 个操作）。固定提交和摘要见[版本基线](docs/versions.md)。
+
+Console 1.0.3 已完成配对准备，尚未发布。跨版本限制和发布顺序见[部署指南](docs/deployment.md#版本配对与发布顺序)。
 
 ## 功能特性
 

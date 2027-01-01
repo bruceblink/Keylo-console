@@ -35,8 +35,8 @@ async function checkSourceLinks(page: Page, english: boolean) {
 }
 
 test('版本源码与许可在登录和管理台支持窄屏、暗色及双语', async ({ page, orgApi }) => {
-  expect(consolePackage.version).toBe('1.0.2')
-  expect(adminPackage.version).toBe('1.0.2')
+  expect(consolePackage.version).toBe('1.0.3')
+  expect(adminPackage.version).toBe('1.0.3')
   await page.setViewportSize({ width: 320, height: 800 })
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto('/sign-in')
