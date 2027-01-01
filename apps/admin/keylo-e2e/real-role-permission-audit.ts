@@ -60,7 +60,7 @@ async function editRole(page: Page, org: string, role: Role) {
 
 async function checkAudit(page: Page, org: string, role: Role, operation: string) {
   const path = `/organizations/${org}/audit-events`
-  await page.goto('/organization/audit')
+  await page.goto('/audit')
   await page.getByLabel('操作 ID', { exact: true }).fill(operation)
   await page.getByLabel('动作代码', { exact: true }).fill('role.replace')
   const response = await responseFor(page, 'GET', path, () =>

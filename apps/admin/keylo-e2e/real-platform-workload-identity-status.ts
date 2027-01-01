@@ -41,7 +41,7 @@ async function audit(page: Page, id: string, operation: string, action: string) 
 
 async function change(page: Page, id: string, status: 'disabled' | 'revoked') {
   const disabling = status === 'disabled'
-  await page.goto(path)
+  await page.goto('/platform/certificates/workload-identities')
   const response = await responseFor(page, 'GET', `${path}/${encodeURIComponent(id)}`, () =>
     page.getByRole('button', { name: `查看工作负载身份详情 ${id}`, exact: true }).press('Enter'),
   )

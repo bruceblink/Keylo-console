@@ -236,9 +236,7 @@ export function MemberOperationNotice({
               type="button"
               variant="outline"
               onClick={() =>
-                navigate(
-                  `/organization/audit?operation_id=${encodeURIComponent(notice.operationId)}`,
-                )
+                navigate(`/audit?operation_id=${encodeURIComponent(notice.operationId)}`)
               }
             >
               {m.keylo_operation_audit()}

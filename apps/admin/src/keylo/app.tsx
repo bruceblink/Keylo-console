@@ -9,6 +9,7 @@ import { currentBusinessScope } from './business-access'
 import { BusinessRoute } from './business-route'
 import { ConsoleLayout } from './console-layout'
 import { consoleRoutes, isConsolePath, type ConsolePath } from './console-routes'
+import { type Session } from './contracts'
 import { ErrorNotice } from './feedback'
 import { navigate, PageLink, signInPath, useLocation } from './navigation'
 import { OrganizationRoute } from './org-route'
@@ -141,7 +142,7 @@ const organizationPages = {
     title: m.keylo_roles_page,
     Page: RolesPage,
   },
-  '/organization/audit': {
+  '/audit': {
     permission: 'organization.audit.read',
     title: m.keylo_audit_page,
     Page: AuditPage,
@@ -188,43 +189,43 @@ function ResourceArea({ path, organizationId }: { path: ConsolePath; organizatio
     case '/platform/certificates':
       page = <PlatformCertificatesPage />
       break
-    case '/platform/trust-domains':
+    case '/platform/certificates/trust-domains':
       page = <PlatformTrustDomainsPage />
       break
-    case '/platform/certificate-profiles':
+    case '/platform/certificates/profiles':
       page = <PlatformCertificateProfilesPage />
       break
     case '/platform/identity-sources':
       page = <PlatformIdentitySourcesPage />
       break
-    case '/platform/workload-identities':
+    case '/platform/certificates/workload-identities':
       page = <PlatformWorkloadIdentitiesPage />
       break
-    case '/organization/dictionaries':
-    case '/platform/dictionaries':
+    case '/dictionaries':
+    case '/dictionaries/platform':
       page = <DictionariesPage scope={scope} />
       break
     case '/organization/files':
       page = <FilesPage scope={scope} />
       break
-    case '/organization/dictionary-jobs':
+    case '/dictionaries/jobs':
       page = <DictionaryJobsPage scope={scope} />
       break
     case '/organization/approvals':
       page = <ApprovalsPage scope={scope} />
       break
-    case '/organization/approval-workflow':
+    case '/organization/approvals/workflow':
       page = <ApprovalWorkflowPage scope={scope} />
       break
-    case '/organization/parameters':
-    case '/platform/parameters':
+    case '/parameters':
+    case '/parameters/platform':
       page = <ParametersPage scope={scope} />
       break
-    case '/organization/announcements':
-    case '/platform/announcements':
+    case '/announcement-management':
+    case '/announcement-management/platform':
       page = <AnnouncementsPage scope={scope} />
       break
-    case '/platform/audit':
+    case '/audit/platform':
       page = <AuditPage />
       break
     default:
@@ -262,11 +263,51 @@ function getDestination(
       } else if (path === '/accept-invitation' && session) {
         destination = '/setup/admin'
       } else if (!isProtectedPath(path) && !['/sign-in', '/accept-invitation'].includes(path)) {
-        destination = session ? '/setup/admin' : '/sign-in'
+        destination = session ? undefined : '/sign-in'
       }
     }
   }
   return destination
+}
+
+function AuthenticatedArea({ path, session }: { path: string; session: Session }) {
+  const scope = currentBusinessScope(session)
+  // 仅外壳跨页面保留；业务页面仍按路径卸载，原授权与数据范围组件不变。
+  return (
+    <ConsoleLayout key={session.user.id}>
+      {isOrganizationPath(path) ? (
+        <OrganizationArea
+          key={path}
+          path={path}
+          organizationId={session.active_organization_id ?? ''}
+        />
+      ) : isConsolePath(path) ? (
+        <ResourceArea
+          key={path}
+          path={path}
+          organizationId={scope.type === 'organization' ? scope.organizationId : undefined}
+        />
+      ) : path === '/inbox/announcements' ? (
+        <Suspense fallback={<PageLoading />}>
+          <PublishedAnnouncementsPage />
+        </Suspense>
+      ) : path === '/inbox' ? (
+        <Suspense fallback={<PageLoading />}>
+          <InboxPage />
+        </Suspense>
+      ) : path === '/setup/admin' || path === '/setup/account' ? (
+        <AccountArea key={path} account={path === '/setup/account'} />
+      ) : (
+        <div className="grid gap-3">
+          <h1 className="text-xl font-semibold">{m.error_page_not_found()}</h1>
+          <p className="text-muted-foreground">{m.error_page_not_found_description()}</p>
+          <PageLink href="/setup/admin" className="text-primary underline">
+            {m.keylo_back_overview()}
+          </PageLink>
+        </div>
+      )}
+    </ConsoleLayout>
+  )
 }
 
 export function KeyloApp() {
@@ -356,36 +397,8 @@ export function KeyloApp() {
       </AuthFrame>
     )
   }
-  if (session && isProtectedPath(path)) {
-    const scope = currentBusinessScope(session)
-    // 仅外壳跨页面保留；业务页面仍按路径卸载，原授权与数据范围组件不变。
-    return (
-      <ConsoleLayout key={session.user.id}>
-        {isOrganizationPath(path) ? (
-          <OrganizationArea
-            key={path}
-            path={path}
-            organizationId={session.active_organization_id ?? ''}
-          />
-        ) : isConsolePath(path) ? (
-          <ResourceArea
-            key={path}
-            path={path}
-            organizationId={scope.type === 'organization' ? scope.organizationId : undefined}
-          />
-        ) : path === '/announcements' ? (
-          <Suspense fallback={<PageLoading />}>
-            <PublishedAnnouncementsPage />
-          </Suspense>
-        ) : path === '/inbox' ? (
-          <Suspense fallback={<PageLoading />}>
-            <InboxPage />
-          </Suspense>
-        ) : (
-          <AccountArea key={path} account={path === '/setup/account'} />
-        )}
-      </ConsoleLayout>
-    )
+  if (session) {
+    return <AuthenticatedArea path={path} session={session} />
   }
   return <AuthLoading siteName={siteName} />
 }

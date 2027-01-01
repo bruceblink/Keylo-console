@@ -118,7 +118,7 @@ function pageKind(page: Page) {
     '/accept-invitation': 'accept-invitation',
     '/organization/members': 'members',
     '/organization/roles': 'roles',
-    '/organization/audit': 'audit',
+    '/audit': 'audit',
   }
   return known[path] ?? 'other'
 }

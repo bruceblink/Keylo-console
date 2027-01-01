@@ -21,7 +21,7 @@ test('real platform workload identity bindings and permissions', async ({ browse
     await businessLogin(page, 'platform')
     await businessStep(page, '核对平台绑定分页和已撤销记录', async () => {
       const first = await responseFor(page, 'GET', path, async () => {
-        await page.goto(path)
+        await page.goto('/platform/certificates/workload-identities')
       })
       requireStatus(first, 200)
       const initial = await readJson<BindingPage>(first)
@@ -58,7 +58,7 @@ test('real platform workload identity bindings and permissions', async ({ browse
   await withBusinessPage(browser, baseURL, async (page) => {
     await businessLogin(page, 'admin')
     await businessStep(page, '核对仅组织权限无法读取平台工作负载身份', async () => {
-      await page.goto(path)
+      await page.goto('/platform/certificates/workload-identities')
       await expect(page.getByText('当前账号无权访问此页面。请联系组织管理员。')).toBeVisible()
       requireStatus(await page.request.get(`/api/v1${path}`), 403)
     })

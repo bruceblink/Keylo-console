@@ -18,6 +18,7 @@ import { resourcesEnabled } from './business-access'
 import { BusinessWriteNotice, useBusinessWrite } from './business-write'
 import { keyloClient } from './client'
 import { consoleRoutes, getConsoleAccess, isConsolePath } from './console-routes'
+import { workspacePageTitle } from './console-workspaces'
 import { ErrorNotice, useFeedback, useRetrySeconds } from './feedback'
 import { navigate, PageLink } from './navigation'
 import { refreshSession } from './session-actions'
@@ -38,16 +39,7 @@ import {
 } from './workspace-tabs-state'
 
 export function consolePageTitle(path: string) {
-  if (isConsolePath(path)) {
-    return consoleRoutes[path].title()
-  }
-  if (path === '/setup/account') {
-    return m.keylo_account()
-  }
-  if (path === '/inbox') {
-    return m.keylo_inbox_title()
-  }
-  return path === '/announcements' ? m.keylo_published_page() : m.keylo_admin()
+  return workspacePageTitle(path)
 }
 
 function pageIcon(path: string) {
@@ -60,7 +52,7 @@ function pageIcon(path: string) {
   if (path === '/inbox') {
     return Bell
   }
-  return path === '/announcements' ? Megaphone : LayoutDashboard
+  return path === '/inbox/announcements' ? Megaphone : LayoutDashboard
 }
 
 function useCanOpenPage() {
@@ -73,7 +65,7 @@ function useCanOpenPage() {
     if (path === homeTab || path === '/setup/account') {
       return Boolean(session)
     }
-    if (path === '/announcements' || path === '/inbox') {
+    if (path === '/inbox/announcements' || path === '/inbox') {
       return Boolean(session) && resourcesEnabled(bootstrap)
     }
     return isConsolePath(path) && getConsoleAccess(bootstrap, session, path) === 'allowed'

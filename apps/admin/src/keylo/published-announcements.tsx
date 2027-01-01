@@ -42,7 +42,7 @@ function PublishedAnnouncementsContent() {
     !transitioning &&
     !logoutUncertain &&
     !organizationUncertain &&
-    !deniedPaths.includes('/announcements')
+    !deniedPaths.includes('/inbox/announcements')
   const query = useQuery({
     queryKey: ['keylo', 'published-announcements', scope.type, organizationId, scopeVersion, page],
     queryFn: ({ signal }) =>
@@ -56,7 +56,7 @@ function PublishedAnnouncementsContent() {
               )
             : keyloClient.listPublishedAnnouncements({ page, page_size: 20 }, signal),
         scopeVersion,
-        '/announcements',
+        '/inbox/announcements',
       ),
     enabled,
     retryOnMount: false,

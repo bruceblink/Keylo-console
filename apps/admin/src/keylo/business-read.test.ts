@@ -32,12 +32,12 @@ it('范围不可见时清除旧数据并刷新会话，保留页面拒绝状态'
         throw notFound
       },
       10,
-      '/announcements',
+      '/inbox/announcements',
     ),
   ).rejects.toBe(notFound)
   expect(refresh).toHaveBeenCalledOnce()
   expect(keyloQueries.getQueryData(['old'])).toBeUndefined()
-  expect(useKeylo.getState().deniedPaths).toContain('/announcements')
+  expect(useKeylo.getState().deniedPaths).toContain('/inbox/announcements')
 })
 
 it('旧范围的失败不能关闭新范围页面', async () => {
@@ -49,7 +49,7 @@ it('旧范围的失败不能关闭新范围页面', async () => {
         throw notFound
       },
       10,
-      '/announcements',
+      '/inbox/announcements',
     ),
   ).rejects.toBe(notFound)
   expect(refresh).not.toHaveBeenCalled()

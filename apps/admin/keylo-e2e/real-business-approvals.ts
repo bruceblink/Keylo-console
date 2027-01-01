@@ -32,7 +32,7 @@ async function openWorkflow(page: Page) {
           new URL(reply.url()).pathname,
         ),
     ),
-    page.goto('/organization/approval-workflow'),
+    page.goto('/organization/approvals/workflow'),
   ])
   requireStatus(response, 200)
   await page.getByRole('heading', { name: '公告审批流程', exact: true }).waitFor()
@@ -177,7 +177,7 @@ test('real business approvals', async ({ browser, baseURL }) => {
             200,
             () => button(requester, '确认操作').click(),
           )
-          await requester.goto('/announcements')
+          await requester.goto('/inbox/announcements')
           await requester.getByRole('heading', { name: request.title, exact: true }).waitFor()
         })
       })

@@ -22,8 +22,8 @@ runs:
     - name: 获取并校验固定配对的 Keylo OpenAPI
       shell: bash
       env:
-        PAIRED_BACKEND_COMMIT: c2bc43acaf8703ddc31741ae3b88b38fb5856b4e
-        PAIRED_SPEC_SHA256: b9c54345718d117ea93d0ce52e248395b92c8a82ae3ad0deb87eabdb7bd9df05
+        PAIRED_BACKEND_COMMIT: e99315cf487ececcd117cf852001044d95a41c11
+        PAIRED_SPEC_SHA256: f07efebab5c1bb5f279056b0521683268a677a1c8260d6d1327ef797b1d8715a
       run: |
         set -euo pipefail
         file="$RUNNER_TEMP/keylo.openapi.json"

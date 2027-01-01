@@ -331,10 +331,7 @@ test('audit insights follow scope and period and show localized recorded activit
   await expect(page.getByRole('heading', { name: '热门模块 Top 5' })).toBeVisible()
   await expect(page.getByRole('heading', { name: '关键动态' })).toBeVisible()
   await expect(page.getByText('创建字典 · 字典', { exact: true })).toBeVisible()
-  await expect(page.getByRole('link', { name: '查看审计记录' })).toHaveAttribute(
-    'href',
-    '/organization/audit',
-  )
+  await expect(page.getByRole('link', { name: '查看审计记录' })).toHaveAttribute('href', '/audit')
   await page.getByRole('button', { name: '7 天', exact: true }).click()
   await expect
     .poll(() => orgApi.reads.includes('/organizations/org-first/dashboard/insights?range=7d'))
@@ -342,7 +339,7 @@ test('audit insights follow scope and period and show localized recorded activit
   await page.getByRole('group', { name: '看板范围' }).getByRole('button', { name: '平台' }).click()
   await expect(page.getByRole('link', { name: '查看审计记录' })).toHaveAttribute(
     'href',
-    '/platform/audit',
+    '/audit/platform',
   )
   await expect.poll(() => orgApi.reads.includes('/platform/dashboard/insights?range=7d')).toBe(true)
   await page.getByRole('button', { name: '切换语言' }).click()
@@ -377,15 +374,12 @@ test('module links require access to the matching scoped page', async ({ page, o
   await page.getByRole('group', { name: '看板范围' }).getByRole('button', { name: '平台' }).click()
   await expect(ranking.getByRole('link', { name: '字典' })).toHaveAttribute(
     'href',
-    '/platform/dictionaries',
+    '/dictionaries/platform',
   )
   await expect(ranking.getByRole('link', { name: '公告' })).toHaveCount(0)
   orgApi.permissions = ['organization.audit.read', 'organization.dictionaries.read']
   await page.reload()
-  await expect(ranking.getByRole('link', { name: '字典' })).toHaveAttribute(
-    'href',
-    '/organization/dictionaries',
-  )
+  await expect(ranking.getByRole('link', { name: '字典' })).toHaveAttribute('href', '/dictionaries')
 })
 
 test('empty audit insights can open the scoped audit list', async ({ page, orgApi }) => {
@@ -395,7 +389,7 @@ test('empty audit insights can open the scoped audit list', async ({ page, orgAp
   await expect(page.getByText('本期暂无已记录的操作。')).toBeVisible()
   await expect(page.getByText('本期暂无已记录的关键动态。')).toBeVisible()
   await page.getByRole('link', { name: '查看审计记录' }).click()
-  await expect(page).toHaveURL(/\/organization\/audit$/)
+  await expect(page).toHaveURL(/\/audit$/)
 })
 
 for (const status of [429, 503]) {
@@ -450,13 +444,13 @@ test('late organization insights cannot replace platform activity', async ({ pag
   await page.getByRole('group', { name: '看板范围' }).getByRole('button', { name: '平台' }).click()
   await expect(page.getByRole('link', { name: '查看审计记录' })).toHaveAttribute(
     'href',
-    '/platform/audit',
+    '/audit/platform',
   )
   release()
   await expect(page.getByRole('heading', { name: '平台审计看板' })).toBeVisible()
   await expect(page.getByRole('link', { name: '查看审计记录' })).toHaveAttribute(
     'href',
-    '/platform/audit',
+    '/audit/platform',
   )
 })
 
@@ -611,6 +605,6 @@ test('switching organization ignores a pending insights denial', async ({ page, 
   await expect(page.getByRole('heading', { name: '组织审计看板' })).toHaveCount(0)
   await expect(page.getByRole('link', { name: '查看审计记录' })).toHaveAttribute(
     'href',
-    '/platform/audit',
+    '/audit/platform',
   )
 })

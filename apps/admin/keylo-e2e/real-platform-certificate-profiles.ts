@@ -14,6 +14,10 @@ test('real platform certificate profile status and permissions', async ({ browse
     await businessStep(page, '核对撤销平台证书签发策略和组织隔离', async () => {
       await page
         .getByRole('navigation', { name: '管理导航' })
+        .getByRole('link', { name: '证书与身份', exact: true })
+        .click()
+      await page
+        .getByRole('navigation', { name: '工作区页面' })
         .getByRole('link', { name: '平台证书签发策略', exact: true })
         .click()
       const cell = page.getByRole('cell', { name, exact: true })
@@ -46,7 +50,7 @@ test('real platform certificate profile status and permissions', async ({ browse
   await withBusinessPage(browser, baseURL, async (page) => {
     await businessLogin(page, 'admin')
     await businessStep(page, '核对仅组织权限无法读取平台证书签发策略', async () => {
-      await page.goto(path)
+      await page.goto('/platform/certificates/profiles')
       await expect(page.getByText('当前账号无权访问此页面。请联系组织管理员。')).toBeVisible()
       requireStatus(await page.request.get(`/api/v1${path}`), 403)
     })

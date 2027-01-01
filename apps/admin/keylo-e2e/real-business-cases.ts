@@ -113,7 +113,7 @@ async function announcementLifecycle(page: Page) {
   )
   await page.goto('/setup/admin')
   await page.getByRole('heading', { name: title, exact: true }).waitFor()
-  await page.goto('/announcements')
+  await page.goto('/inbox/announcements')
   const card = page.getByRole('article').filter({ hasText: title })
   await card.getByRole('button', { name: '查看详情', exact: true }).click()
   await dialog.getByText(body, { exact: true }).waitFor()
@@ -139,7 +139,7 @@ async function announcementLifecycle(page: Page) {
         /^\/api\/v1\/organizations\/[^/]+\/published-announcements$/.test(path)
       )
     }),
-    page.goto('/announcements'),
+    page.goto('/inbox/announcements'),
   ])
   requireStatus(published, 200)
   const visible = await readJson<{ items: { title: string }[] }>(published)
@@ -261,9 +261,9 @@ test('real business member', async ({ browser, baseURL }) => {
     await businessLogin(page, 'member')
     await selectBusinessOrganization(page, adminOrganization)
     await page.setViewportSize({ width: 375, height: 740 })
-    await page.goto('/announcements')
+    await page.goto('/inbox/announcements')
     await page.getByRole('heading', { name: '公告', exact: true }).waitFor()
-    await page.goto('/organization/dictionaries')
+    await page.goto('/dictionaries')
     await page.getByText('当前账号无权访问此页面。请联系组织管理员。', { exact: true }).waitFor()
     if (await page.getByRole('button', { name: '创建', exact: true }).count()) {
       throw new Error('普通成员可创建字典')

@@ -198,7 +198,7 @@ async function exportJob(page: Page, path: string, code: string) {
 }
 
 async function deniedMember(page: Page, path: string, code: string, etag: string) {
-  await page.goto('/organization/dictionaries')
+  await page.goto('/dictionaries')
   await expect(
     page.getByText('当前账号无权访问此页面。请联系组织管理员。', { exact: true }),
   ).toBeVisible()

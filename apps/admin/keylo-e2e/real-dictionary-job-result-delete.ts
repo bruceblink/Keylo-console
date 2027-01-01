@@ -61,7 +61,7 @@ async function exportDictionary(page: Page) {
 }
 
 async function openJob(page: Page, jobPath: string, code: string) {
-  await page.goto('/organization/dictionary-jobs')
+  await page.goto('/dictionaries/jobs')
   const search = page
     .getByRole('form')
     .filter({ has: page.getByLabel('搜索任务', { exact: true }) })

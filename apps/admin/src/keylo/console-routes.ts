@@ -66,7 +66,7 @@ export const consoleRoutes = {
     icon: Shield,
     resources: false,
   },
-  '/organization/audit': {
+  '/audit': {
     group: 'security',
     scope: 'organization',
     permission: 'organization.audit.read',
@@ -74,7 +74,7 @@ export const consoleRoutes = {
     icon: ClipboardList,
     resources: false,
   },
-  '/organization/dictionaries': {
+  '/dictionaries': {
     group: 'system',
     scope: 'organization',
     permission: 'organization.dictionaries.read',
@@ -90,7 +90,7 @@ export const consoleRoutes = {
     icon: FileText,
     resources: true,
   },
-  '/organization/dictionary-jobs': {
+  '/dictionaries/jobs': {
     group: 'system',
     scope: 'organization',
     permission: 'organization.dictionaries.export',
@@ -106,7 +106,7 @@ export const consoleRoutes = {
     icon: ClipboardCheck,
     resources: true,
   },
-  '/organization/approval-workflow': {
+  '/organization/approvals/workflow': {
     group: 'approvals',
     scope: 'organization',
     permission: 'organization.approvals.manage',
@@ -114,7 +114,7 @@ export const consoleRoutes = {
     icon: Workflow,
     resources: true,
   },
-  '/organization/parameters': {
+  '/parameters': {
     group: 'system',
     scope: 'organization',
     permission: 'organization.parameters.read',
@@ -122,7 +122,7 @@ export const consoleRoutes = {
     icon: Settings2,
     resources: true,
   },
-  '/organization/announcements': {
+  '/announcement-management': {
     group: 'system',
     scope: 'organization',
     permission: 'organization.announcements.read',
@@ -146,7 +146,7 @@ export const consoleRoutes = {
     icon: BadgeCheck,
     resources: true,
   },
-  '/platform/trust-domains': {
+  '/platform/certificates/trust-domains': {
     group: 'platform',
     scope: 'platform',
     permission: 'platform.private_ca.trust_domains.read',
@@ -154,7 +154,7 @@ export const consoleRoutes = {
     icon: ShieldCheck,
     resources: true,
   },
-  '/platform/certificate-profiles': {
+  '/platform/certificates/profiles': {
     group: 'platform',
     scope: 'platform',
     permission: 'platform.private_ca.profiles.read',
@@ -170,7 +170,7 @@ export const consoleRoutes = {
     icon: IdCard,
     resources: true,
   },
-  '/platform/workload-identities': {
+  '/platform/certificates/workload-identities': {
     group: 'platform',
     scope: 'platform',
     permission: 'platform.workload_identities.read',
@@ -178,7 +178,7 @@ export const consoleRoutes = {
     icon: Fingerprint,
     resources: true,
   },
-  '/platform/dictionaries': {
+  '/dictionaries/platform': {
     group: 'platform',
     scope: 'platform',
     permission: 'platform.dictionaries.read',
@@ -186,7 +186,7 @@ export const consoleRoutes = {
     icon: BookOpen,
     resources: true,
   },
-  '/platform/parameters': {
+  '/parameters/platform': {
     group: 'platform',
     scope: 'platform',
     permission: 'platform.parameters.read',
@@ -194,7 +194,7 @@ export const consoleRoutes = {
     icon: Settings2,
     resources: true,
   },
-  '/platform/announcements': {
+  '/announcement-management/platform': {
     group: 'platform',
     scope: 'platform',
     permission: 'platform.announcements.read',
@@ -202,7 +202,7 @@ export const consoleRoutes = {
     icon: Megaphone,
     resources: true,
   },
-  '/platform/audit': {
+  '/audit/platform': {
     group: 'platform',
     scope: 'platform',
     permission: 'platform.audit.read',
@@ -224,7 +224,7 @@ export function getConsoleAccess(
   path: ConsolePath,
 ) {
   const route = consoleRoutes[path]
-  if (path === '/organization/dictionary-jobs') {
+  if (path === '/dictionaries/jobs') {
     const exported = getBusinessAccess(bootstrap, session, route)
     return exported === 'forbidden'
       ? getBusinessAccess(bootstrap, session, {

@@ -36,7 +36,7 @@ test('sign out from a forbidden organization page uses sidebar navigation', asyn
 test('organization response matching excludes HTML pages and nested resources', () => {
   expect(isOrganizationPath('/organization/members', 'members')).toBe(false)
   expect(isOrganizationPath('/organization/roles', 'roles')).toBe(false)
-  expect(isOrganizationPath('/organization/audit', 'audit-events')).toBe(false)
+  expect(isOrganizationPath('/audit', 'audit-events')).toBe(false)
   expect(isOrganizationPath('/api/v1/organizations/org-first/members', 'members')).toBe(true)
   expect(isOrganizationPath('/api/v1/organizations/org-first/roles', 'roles')).toBe(true)
   expect(isOrganizationPath('/api/v1/organizations/org-first/audit-events', 'audit-events')).toBe(
@@ -109,7 +109,7 @@ test('role and member lists and audit use server pagination and filters', async 
   await expect(page.getByText('组织管理员', { exact: true }).first()).toBeVisible()
   await page.getByRole('button', { name: '下一页' }).click()
   const restricted = page.getByRole('cell', {
-    name: '查看角色详情 Extra role 18 共享角色 此角色不可变更。',
+    name: '查看角色详情 Extra role 18 共享角色 此角色不可变更。 权限管理 Extra role 18',
     exact: true,
   })
   await expect(restricted).toBeVisible()
@@ -119,6 +119,9 @@ test('role and member lists and audit use server pagination and filters', async 
   await expect(
     restricted.getByRole('button', { name: '查看角色详情 Extra role 18', exact: true }),
   ).toBeVisible()
+  await restricted.getByRole('button', { name: '权限管理 Extra role 18', exact: true }).click()
+  await expect(page.getByRole('menuitem', { name: '查看权限', exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
   await expect
     .poll(() => orgApi.reads.some((path) => path.includes('/roles?') && path.includes('page=2')))
     .toBe(true)
@@ -126,7 +129,7 @@ test('role and member lists and audit use server pagination and filters', async 
   await expect(page.getByText('Example member', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: '下一页' }).click()
   await expect(page.getByText('Extra member 18', { exact: true })).toBeVisible()
-  await page.goto('/organization/audit')
+  await page.goto('/audit')
   await expect(page.getByRole('button', { name: '下一页' })).toBeEnabled()
   await page.getByRole('button', { name: '下一页' }).click()
   await expect
@@ -167,7 +170,7 @@ test('audit action and result filters reset pagination and persist on retry', as
 }) => {
   orgApi.largeLists = true
   await orgLogin(page)
-  await page.goto('/organization/audit')
+  await page.goto('/audit')
   await page.getByRole('button', { name: '下一页' }).click()
   await expect.poll(() => orgApi.reads.at(-1)).toContain('page=2')
 

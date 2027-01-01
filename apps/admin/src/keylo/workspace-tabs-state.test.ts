@@ -44,9 +44,9 @@ describe('个人工作区页签', () => {
   })
 
   it('达到可用容量时只移除最早未固定的可见页签', () => {
-    expect(visitWorkspaceTab([account, inbox], '/announcements', 2)).toEqual([
+    expect(visitWorkspaceTab([account, inbox], '/inbox/announcements', 2)).toEqual([
       account,
-      { path: '/announcements', pinned: false },
+      { path: '/inbox/announcements', pinned: false },
     ])
     expect(visitWorkspaceTab([account], '/inbox', 1)).toEqual([account])
     expect(visitWorkspaceTab([], '/inbox', 0)).toEqual([])

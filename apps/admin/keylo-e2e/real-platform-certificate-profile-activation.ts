@@ -9,7 +9,7 @@ const path = '/platform/certificate-profiles'
 
 async function openProfile(page: Page) {
   const id = required('KEYLO_E2E_CERTIFICATE_PROFILE_TARGET')
-  await page.goto(path)
+  await page.goto('/platform/certificates/profiles')
   const response = await responseFor(page, 'GET', `${path}/${encodeURIComponent(id)}`, () =>
     page.getByRole('button', { name: `查看证书签发策略详情 ${id}`, exact: true }).press('Enter'),
   )

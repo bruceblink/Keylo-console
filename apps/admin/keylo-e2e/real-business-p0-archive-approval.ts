@@ -26,7 +26,7 @@ type Approval = {
 
 async function openArchiveWorkflow(page: Page, org: string) {
   const path = `/organizations/${org}/approval-workflows/announcement-archival`
-  await page.goto('/organization/approval-workflow')
+  await page.goto('/organization/approvals/workflow')
   const kind = page.getByRole('combobox', { name: '审批类型' })
   await expect(kind).toHaveValue('announcement-publication')
   const response = await responseFor(page, 'GET', path, () =>
@@ -213,7 +213,7 @@ test('real P0 announcement archive approval and permission recovery', async ({
           expect(events.items).toHaveLength(1)
           expect(events.items[0]).toMatchObject({ action: 'approval.execute', result: 'success' })
           await verifyAnnouncement(admin, org, request.announcementId, 'archived')
-          await requester.goto('/organization/announcements')
+          await requester.goto('/announcement-management')
           await expect(requester.getByRole('row').filter({ hasText: request.title })).toContainText(
             '已归档',
           )

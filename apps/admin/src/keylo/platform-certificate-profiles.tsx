@@ -21,7 +21,7 @@ import { CertificateProfileTable } from './platform-certificate-profile-table'
 import { useKeylo } from './store'
 import { usePageTitle } from './title'
 
-const path = '/platform/certificate-profiles'
+const path = '/platform/certificates/profiles'
 
 function CertificateProfileFilters({
   status,

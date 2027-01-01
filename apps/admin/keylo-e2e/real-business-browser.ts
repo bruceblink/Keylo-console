@@ -91,6 +91,18 @@ export async function openBusiness(
   resource: string,
   heading: string,
 ) {
+  const sharedPaths: Record<string, string> = {
+    'audit-events': '/audit',
+    announcements: '/announcement-management',
+    dictionaries: '/dictionaries',
+    parameters: '/parameters',
+  }
+  const shared = sharedPaths[resource]
+  const pagePath = shared
+    ? scope === 'platform'
+      ? `${shared}/platform`
+      : shared
+    : `/${scope}/${resource}`
   const [response] = await Promise.all([
     page.waitForResponse((reply) => {
       const path = new URL(reply.url()).pathname
@@ -101,7 +113,7 @@ export async function openBusiness(
           : new RegExp(`^/api/v1/organizations/[^/]+/${resource}$`).test(path))
       )
     }),
-    page.goto(`/${scope}/${resource === 'audit-events' ? 'audit' : resource}`),
+    page.goto(pagePath),
   ])
   requireStatus(response, 200)
   await page.getByRole('heading', { name: heading, exact: true }).waitFor()

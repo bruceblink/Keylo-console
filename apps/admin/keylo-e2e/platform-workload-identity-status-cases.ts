@@ -83,7 +83,7 @@ async function open(page: Page, id: string, login = true) {
   if (login) {
     await orgLogin(page)
   }
-  await page.goto(path)
+  await page.goto('/platform/certificates/workload-identities')
   await page.getByRole('button', { name: `查看工作负载身份详情 ${id}`, exact: true }).press('Enter')
   const drawer = page.getByRole('dialog', { name: '工作负载身份详情' })
   await expect(drawer.getByText(id, { exact: true })).toBeVisible()
@@ -139,7 +139,7 @@ test('platform workload identity status requires read and write permissions', as
   install(orgApi)
   orgApi.platformPermissions = ['platform.workload_identities.read']
   await orgLogin(page)
-  await page.goto(path)
+  await page.goto('/platform/certificates/workload-identities')
   await expect(page.getByText(ids[0], { exact: true }).filter({ visible: true })).toBeVisible()
   await expect(page.getByRole('button', { name: /查看工作负载身份详情/ })).toHaveCount(0)
   expect(orgApi.writes).toHaveLength(0)

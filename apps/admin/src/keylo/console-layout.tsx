@@ -20,11 +20,9 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import { m } from '@/paraglide/messages.js'
 import {
-  Bell,
   ChevronDown,
   ChevronRight,
   LayoutDashboard,
-  Megaphone,
   PanelLeft,
   UserRound,
   X,
@@ -32,23 +30,21 @@ import {
 } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 
-import { resourcesEnabled } from './business-access'
-import {
-  consoleRoutes,
-  getConsoleAccess,
-  isConsolePath,
-  type ConsoleGroup,
-  type ConsolePath,
-} from './console-routes'
+import { consoleRoutes, getConsoleAccess, isConsolePath, type ConsoleGroup } from './console-routes'
 import { consolePageTitle, ConsoleTabs } from './console-tabs'
+import {
+  accessibleWorkspacePaths,
+  navigationWorkspaces,
+  workspaceForPath,
+} from './console-workspaces'
 import { PageLink, useLocation } from './navigation'
 import { ConsoleSourceLinks } from './source-links'
 import { useKeylo } from './store'
+import { WorkspaceNavigation } from './workspace-navigation'
 
 const groups = [
   { id: 'organization', title: m.keylo_nav_organization },
   { id: 'system', title: m.nav_group_system },
-  { id: 'approvals', title: m.nav_group_approvals },
   { id: 'security', title: m.nav_group_security },
   { id: 'platform', title: m.keylo_nav_platform },
 ] as const satisfies readonly { id: ConsoleGroup; title: () => string }[]
@@ -72,7 +68,7 @@ function NavigationLink({
       <SidebarMenuButton
         isActive={active}
         tooltip={label}
-        className="data-active:border-keylo-navigation-accent/25 data-active:bg-keylo-navigation-selected data-active:text-keylo-navigation-accent data-active:[&>svg:first-child]:text-keylo-navigation-accent data-active:hover:bg-keylo-navigation-selected data-active:hover:text-keylo-navigation-accent border border-transparent"
+        className="data-active:border-keylo-navigation-accent/25 data-active:bg-keylo-navigation-selected data-active:text-keylo-navigation-accent data-active:[&>svg:first-child]:text-keylo-navigation-accent data-active:hover:bg-keylo-navigation-selected data-active:hover:text-keylo-navigation-accent border border-transparent md:h-8"
         render={
           <PageLink
             href={path}
@@ -103,14 +99,14 @@ function NavigationGroup({
   const iconOnly = !isMobile && state === 'collapsed'
   const visible = iconOnly || expanded
   return (
-    <SidebarGroup>
+    <SidebarGroup className="py-0.5">
       {!iconOnly && (
         <button
           type="button"
           aria-label={m.nav_group_toggle_named({ title })}
           aria-expanded={expanded}
           aria-controls={`keylo-nav-${id}`}
-          className="text-sidebar-foreground/70 hover:text-sidebar-foreground focus-visible:ring-sidebar-ring flex min-h-8 items-center justify-between gap-2 rounded-md px-2.5 text-start text-xs font-medium focus-visible:ring-2"
+          className="text-sidebar-foreground/70 hover:text-sidebar-foreground focus-visible:ring-sidebar-ring flex min-h-7 items-center justify-between gap-2 rounded-md px-2.5 text-start text-xs font-medium focus-visible:ring-2"
           onClick={() => setExpanded((value) => !value)}
         >
           <span className="min-w-0 wrap-anywhere">{title}</span>
@@ -181,9 +177,97 @@ function NavigationAccount({
   )
 }
 
-function ConsoleNavigation({ siteName, current }: { siteName: string; current: string }) {
+function NavigationEntries({ current }: { current: string }) {
   const { bootstrap, session, transitioning, logoutUncertain, organizationUncertain, deniedPaths } =
     useKeylo()
+  const safe = !transitioning && !logoutUncertain && !organizationUncertain
+  function renderEntries(section: ConsoleGroup | 'workspace') {
+    if (!safe) {
+      return null
+    }
+    return navigationWorkspaces(section).map((entry) => {
+      const workspace = workspaceForPath(entry.paths[0])
+      const paths = workspace
+        ? accessibleWorkspacePaths(workspace, bootstrap, session, deniedPaths)
+        : entry.paths.filter(
+            (path) =>
+              !deniedPaths.includes(path) &&
+              isConsolePath(path) &&
+              getConsoleAccess(bootstrap, session, path) === 'allowed',
+          )
+      if (!paths.length) {
+        return null
+      }
+      const path = paths.find((item) => item === current) ?? paths[0]
+      return (
+        <NavigationLink
+          key={entry.paths[0]}
+          path={path}
+          current={current}
+          icon={entry.icon}
+          label={entry.title()}
+        />
+      )
+    })
+  }
+
+  return (
+    <SidebarContent className="group-data-[collapsible=icon]:overflow-y-auto">
+      <NavigationGroup id="workspace" title={m.keylo_nav_workspace()}>
+        <NavigationLink
+          path="/setup/admin"
+          current={current}
+          icon={LayoutDashboard}
+          label={m.keylo_admin()}
+        />
+        {renderEntries('workspace')}
+      </NavigationGroup>
+      {groups.map(({ id, title }) => {
+        const entries = renderEntries(id)
+        if (!entries?.some(Boolean)) {
+          return null
+        }
+        return (
+          <NavigationGroup key={id} id={id} title={title()}>
+            {entries}
+          </NavigationGroup>
+        )
+      })}
+    </SidebarContent>
+  )
+}
+
+function NavigationIdentity({ current }: { current: string }) {
+  const { session, transitioning, logoutUncertain, organizationUncertain } = useKeylo()
+  const { isMobile, state, setOpenMobile } = useSidebar()
+  const iconOnly = !isMobile && state === 'collapsed'
+  const safe = !transitioning && !logoutUncertain && !organizationUncertain
+  if (!session) {
+    return null
+  }
+  return (
+    <NavigationAccount
+      name={
+        safe
+          ? (session.user.display_name ?? session.user.name)
+          : transitioning
+            ? m.keylo_session_transition()
+            : m.keylo_session_unknown()
+      }
+      organization={
+        safe
+          ? (session.organizations.find((org) => org.id === session.active_organization_id)?.name ??
+            m.keylo_choose_org())
+          : ''
+      }
+      active={current === '/setup/account'}
+      iconOnly={iconOnly}
+      closeNavigation={() => setOpenMobile(false)}
+    />
+  )
+}
+
+function ConsoleNavigation({ siteName, current }: { siteName: string; current: string }) {
   const { isMobile, state, setOpenMobile } = useSidebar()
   // 浏览器前进、后退和页面链接都会发送 popstate。移动端导航随路由关闭。
   useEffect(() => {
@@ -195,14 +279,6 @@ function ConsoleNavigation({ siteName, current }: { siteName: string; current: s
     return () => window.removeEventListener('popstate', closeNavigation)
   }, [isMobile, setOpenMobile])
   const iconOnly = !isMobile && state === 'collapsed'
-  const safe = !transitioning && !logoutUncertain && !organizationUncertain
-  const links = (Object.keys(consoleRoutes) as ConsolePath[]).filter(
-    (path) =>
-      safe &&
-      !deniedPaths.includes(path) &&
-      getConsoleAccess(bootstrap, session, path) === 'allowed',
-  )
-
   return (
     <Sidebar variant="inset" collapsible="icon">
       <SidebarHeader className="border-sidebar-border min-h-16 justify-center border-b px-3">
@@ -241,71 +317,8 @@ function ConsoleNavigation({ siteName, current }: { siteName: string; current: s
         aria-label={m.keylo_navigation()}
         className="flex min-h-0 flex-1 flex-col"
       >
-        <SidebarContent className="group-data-[collapsible=icon]:overflow-y-auto">
-          <NavigationGroup id="workspace" title={m.keylo_nav_workspace()}>
-            <NavigationLink
-              path="/setup/admin"
-              current={current}
-              icon={LayoutDashboard}
-              label={m.keylo_admin()}
-            />
-            {resourcesEnabled(bootstrap) && safe && !deniedPaths.includes('/inbox') && (
-              <NavigationLink
-                path="/inbox"
-                current={current}
-                icon={Bell}
-                label={m.keylo_inbox_title()}
-              />
-            )}
-            {resourcesEnabled(bootstrap) && safe && !deniedPaths.includes('/announcements') && (
-              <NavigationLink
-                path="/announcements"
-                current={current}
-                icon={Megaphone}
-                label={m.keylo_published_page()}
-              />
-            )}
-          </NavigationGroup>
-          {groups.map(({ id, title }) => {
-            const paths = links.filter((path) => consoleRoutes[path].group === id)
-            if (!paths.length) {
-              return null
-            }
-            return (
-              <NavigationGroup key={id} id={id} title={title()}>
-                {paths.map((path) => (
-                  <NavigationLink
-                    key={path}
-                    path={path}
-                    current={current}
-                    icon={consoleRoutes[path].icon}
-                    label={consoleRoutes[path].title()}
-                  />
-                ))}
-              </NavigationGroup>
-            )
-          })}
-        </SidebarContent>
-        {session && (
-          <NavigationAccount
-            name={
-              safe
-                ? (session.user.display_name ?? session.user.name)
-                : transitioning
-                  ? m.keylo_session_transition()
-                  : m.keylo_session_unknown()
-            }
-            organization={
-              safe
-                ? (session.organizations.find((org) => org.id === session.active_organization_id)
-                    ?.name ?? m.keylo_choose_org())
-                : ''
-            }
-            active={current === '/setup/account'}
-            iconOnly={iconOnly}
-            closeNavigation={() => setOpenMobile(false)}
-          />
-        )}
+        <NavigationEntries current={current} />
+        <NavigationIdentity current={current} />
       </nav>
       <SidebarRail />
     </Sidebar>
@@ -314,7 +327,8 @@ function ConsoleNavigation({ siteName, current }: { siteName: string; current: s
 
 function HeaderBreadcrumb({ current }: { current: string }) {
   const route = isConsolePath(current) ? consoleRoutes[current] : undefined
-  const group = groups.find(({ id }) => id === route?.group)?.title()
+  const section = workspaceForPath(current)?.section ?? route?.group
+  const group = groups.find(({ id }) => id === section)?.title()
   const title = consolePageTitle(current)
   return (
     <nav aria-label={m.ui_breadcrumb()} className="min-w-0">
@@ -388,6 +402,7 @@ export function ConsoleLayout({ children }: { children: ReactNode }) {
                   {logoutUncertain ? m.keylo_logout_unknown() : m.keylo_session_unknown()}
                 </p>
               )}
+              <WorkspaceNavigation current={current} />
               {children}
             </div>
           </main>

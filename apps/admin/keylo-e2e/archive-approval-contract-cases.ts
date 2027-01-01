@@ -214,7 +214,7 @@ test('announcement archival approval configures a separate workflow and executes
 }) => {
   test.setTimeout(90_000)
   await orgLogin(page)
-  await page.goto('/organization/approval-workflow')
+  await page.goto('/organization/approvals/workflow')
   const kind = page.getByRole('combobox', { name: '审批类型' })
   await expect(kind).toHaveValue('announcement-publication')
   await kind.selectOption('announcement-archival')
@@ -228,7 +228,7 @@ test('announcement archival approval configures a separate workflow and executes
   await kind.selectOption('announcement-publication')
   await expect(page.getByRole('status').filter({ hasText: '未启用' })).toBeVisible()
 
-  await page.goto('/organization/announcements')
+  await page.goto('/announcement-management')
   await page
     .getByRole('row')
     .filter({ hasText: api.item.title })
@@ -270,7 +270,7 @@ test('announcement archival approval configures a separate workflow and executes
   await dialog.getByRole('button', { name: '确认操作', exact: true }).click()
   await expect.poll(() => api.phase).toBe('executed')
   expect(api.checkedWrites).toBe(6)
-  await page.goto('/organization/announcements')
+  await page.goto('/announcement-management')
   await expect(page.getByRole('row').filter({ hasText: api.item.title })).toContainText('已归档')
 })
 
@@ -280,10 +280,10 @@ test('announcement archival approval hides workflow and mutation controls from a
 }) => {
   api.permissions = [read]
   await orgLogin(page)
-  await page.goto('/organization/approval-workflow')
+  await page.goto('/organization/approvals/workflow')
   await expect(page.getByText('当前账号无权访问此页面。', { exact: false })).toBeVisible()
   expect(api.calls.some((call) => call.includes('/approval-workflows/'))).toBe(false)
-  await page.goto('/organization/announcements')
+  await page.goto('/announcement-management')
   await page
     .getByRole('row')
     .filter({ hasText: api.item.title })

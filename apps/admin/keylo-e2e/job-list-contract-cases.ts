@@ -17,7 +17,7 @@ test('job catalog shows retention and reads current permissions when reopened', 
   jobsApi,
 }) => {
   await orgLogin(page)
-  await page.goto('/organization/dictionary-jobs')
+  await page.goto('/dictionaries/jobs')
   const trigger = page.getByRole('button', { name: '任务目录' })
   const catalog = page.getByRole('dialog', { name: '任务目录' })
   await expect(trigger).toBeVisible()
@@ -42,7 +42,7 @@ test('job catalog shows retention and reads current permissions when reopened', 
 test('job catalog can retry after a failed response', async ({ page, jobsApi }) => {
   jobsApi.failNextCatalog = true
   await orgLogin(page)
-  await page.goto('/organization/dictionary-jobs')
+  await page.goto('/dictionaries/jobs')
   await page.getByRole('button', { name: '任务目录' }).click()
   const catalog = page.getByRole('dialog', { name: '任务目录' })
   await expect(catalog.getByRole('alert')).toBeVisible()
@@ -55,7 +55,7 @@ test('job catalog can retry after a failed response', async ({ page, jobsApi }) 
 
 test('delete export content while retaining the job record', async ({ page, jobsApi }) => {
   await orgLogin(page)
-  await page.goto('/organization/dictionary-jobs')
+  await page.goto('/dictionaries/jobs')
   const row = page.getByRole('row').filter({ hasText: 'ticket_type' }).filter({ hasText: '已成功' })
   await row.getByRole('button', { name: '查看详情' }).click()
   await page.getByRole('button', { name: '删除导出结果' }).click()
@@ -72,7 +72,7 @@ test('dictionary job filters combine with pagination and reset to the first page
   jobsApi,
 }) => {
   await orgLogin(page)
-  await page.goto('/organization/dictionary-jobs')
+  await page.goto('/dictionaries/jobs')
   await expect(page.getByRole('heading', { name: '字典导入导出任务' })).toBeVisible()
   await expect
     .poll(() => Object.fromEntries(jobsApi.queries.at(-1) ?? []))
@@ -117,7 +117,7 @@ test('job type filter only offers kinds permitted by the current session', async
 }) => {
   jobsApi.permissions = ['organization.dictionaries.import']
   await orgLogin(page)
-  await page.goto('/organization/dictionary-jobs')
+  await page.goto('/dictionaries/jobs')
   const kind = page.getByRole('combobox', { name: '任务类型' })
   await expect(kind.getByRole('option', { name: '导入 CSV' })).toHaveCount(1)
   await expect(kind.getByRole('option', { name: '导出 CSV' })).toHaveCount(0)
@@ -140,7 +140,7 @@ test('dictionary job filters recover from a failed request without losing the se
   jobsApi,
 }) => {
   await orgLogin(page)
-  await page.goto('/organization/dictionary-jobs')
+  await page.goto('/dictionaries/jobs')
   await expect(page.getByRole('row').filter({ hasText: 'ticket_type' }).first()).toBeVisible()
   jobsApi.failNextList = true
   await page.getByRole('combobox', { name: '任务状态' }).selectOption('failed')

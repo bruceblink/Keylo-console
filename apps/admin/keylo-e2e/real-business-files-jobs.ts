@@ -129,7 +129,7 @@ export function registerRealBusinessFilesJobs() {
         )
       })
       await transferStep(page, '核对导入结果和字典内容', async () => {
-        await page.goto('/organization/dictionary-jobs')
+        await page.goto('/dictionaries/jobs')
         await page.getByRole('heading', { name: '字典导入导出任务', exact: true }).waitFor()
         await waitForJob(page, code, '导入 CSV')
         await page.keyboard.press('Escape')
@@ -146,7 +146,7 @@ export function registerRealBusinessFilesJobs() {
           button(page, '确认变更').click(),
         )
         await page.getByText('变更已完成。', { exact: true }).waitFor()
-        await page.goto('/organization/dictionary-jobs')
+        await page.goto('/dictionaries/jobs')
         await page.getByRole('heading', { name: '字典导入导出任务', exact: true }).waitFor()
         await waitForJob(page, code, '导出 CSV')
         const [download] = await Promise.all([

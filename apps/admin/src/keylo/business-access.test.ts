@@ -83,9 +83,9 @@ it('当前范围只使用会话中有效的组织', () => {
 })
 
 it('新旧管理路由共用权限规则并限制登录返回地址', () => {
-  expect(getConsoleAccess(bootstrap, session, '/organization/dictionaries')).toBe('allowed')
-  expect(getConsoleAccess(bootstrap, session, '/platform/dictionaries')).toBe('forbidden')
-  expect(getConsoleAccess(bootstrap, session, '/platform/parameters')).toBe('allowed')
+  expect(getConsoleAccess(bootstrap, session, '/dictionaries')).toBe('allowed')
+  expect(getConsoleAccess(bootstrap, session, '/dictionaries/platform')).toBe('forbidden')
+  expect(getConsoleAccess(bootstrap, session, '/parameters/platform')).toBe('allowed')
   expect(
     getConsoleAccess(
       { ...bootstrap, modules: ['organization-management'] },

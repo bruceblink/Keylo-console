@@ -73,7 +73,7 @@ function install(api: OrgContractServer) {
 
 async function open(page: Page) {
   await orgLogin(page)
-  await page.goto(path)
+  await page.goto('/platform/certificates/trust-domains')
   await page.getByRole('button', { name: `查看信任域详情 ${target}` }).press('Enter')
   const drawer = page.getByRole('dialog', { name: '信任域详情' })
   await expect(drawer.getByText(target, { exact: true })).toBeVisible()
@@ -87,7 +87,7 @@ test('platform trust domain disable requires read and write permissions', async 
   install(orgApi)
   orgApi.platformPermissions = ['platform.private_ca.trust_domains.read']
   await orgLogin(page)
-  await page.goto(path)
+  await page.goto('/platform/certificates/trust-domains')
   await expect(page.getByRole('cell', { name: 'example.test' })).toBeVisible()
   await expect(page.getByRole('button', { name: /查看信任域详情/ })).toHaveCount(0)
   expect(orgApi.writes).toHaveLength(0)

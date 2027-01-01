@@ -68,7 +68,7 @@ async function platformDashboard(page: Page, org: string, action: () => Promise<
   await expect(page.getByRole('heading', { name: '平台审计看板', exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: '查看审计记录' })).toHaveAttribute(
     'href',
-    '/platform/audit',
+    '/audit/platform',
   )
   await openPlatformHealth(page)
 }
@@ -118,10 +118,7 @@ async function deniedPlatform(page: Page, org: string) {
   await expect(page.getByText('数据库连接', { exact: true })).toHaveCount(0)
   await expect(page.getByText('缓存连接', { exact: true })).toHaveCount(0)
   await expect(page.getByRole('heading', { name: '组织审计看板', exact: true })).toBeVisible()
-  await expect(page.getByRole('link', { name: '查看审计记录' })).toHaveAttribute(
-    'href',
-    '/organization/audit',
-  )
+  await expect(page.getByRole('link', { name: '查看审计记录' })).toHaveAttribute('href', '/audit')
 }
 
 async function verifyDeniedEndpoints(page: Page) {

@@ -93,7 +93,7 @@ function WorkbenchContent({ data }: { data: Workbench }) {
     data.scope === 'organization'
       ? session?.permissions.includes('organization.audit.read')
       : session?.platform_permissions.includes('platform.audit.read')
-  const auditPath = data.scope === 'organization' ? '/organization/audit' : '/platform/audit'
+  const auditPath = data.scope === 'organization' ? '/audit' : '/audit/platform'
   const counts = [
     [
       'members',
@@ -134,7 +134,7 @@ function WorkbenchContent({ data }: { data: Workbench }) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-semibold">{m.keylo_workbench_announcements()}</h3>
           <PageLink
-            href="/announcements"
+            href="/inbox/announcements"
             className="text-primary text-sm underline underline-offset-4"
           >
             {m.keylo_published_page()}

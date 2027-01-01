@@ -47,11 +47,13 @@ test('platform certificate profiles filter and paginate with separately revocabl
   })
   await orgLogin(page)
   const navigation = page.getByRole('navigation', { name: '管理导航' })
-  const link = navigation.getByRole('link', { name: '平台证书签发策略', exact: true })
-  const certificates = navigation.getByRole('link', { name: '平台证书', exact: true })
+  const link = page
+    .getByRole('navigation', { name: '工作区页面' })
+    .getByRole('link', { name: '平台证书签发策略', exact: true })
+  const certificates = navigation.getByRole('link', { name: '证书与身份', exact: true })
   await expect(link).toHaveCount(0)
   await expect(certificates).toBeVisible()
-  await page.goto(path)
+  await page.goto('/platform/certificates/profiles')
   await expect(page.getByText('当前账号无权访问此页面。请联系组织管理员。')).toBeVisible()
   expect(orgApi.calls.some((call) => call.includes(`/api/v1${path}`))).toBe(false)
 

@@ -123,7 +123,7 @@ async function jobFilters(page: Page) {
         response.request().method() === 'GET' &&
         /^\/api\/v1\/organizations\/[^/]+\/jobs$/.test(new URL(response.url()).pathname),
     ),
-    page.goto('/organization/dictionary-jobs'),
+    page.goto('/dictionaries/jobs'),
   ])
   requireStatus(initial, 200)
   await page.getByRole('heading', { name: '字典导入导出任务', exact: true }).waitFor()

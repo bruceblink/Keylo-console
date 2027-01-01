@@ -150,7 +150,15 @@ async function checkNarrowNavigation(page: Page) {
   if (username.length < 40) {
     throw new Error('窄屏测试需要长合成用户名')
   }
-  await checkUsernameLocations(page, username)
+  const organization = await page
+    .getByLabel('当前组织', { exact: true })
+    .locator('option:checked')
+    .textContent()
+  if (!organization) {
+    throw new Error('缺少当前组织')
+  }
+  await page.locator('main').getByText(username, { exact: true }).waitFor({ state: 'visible' })
+  await checkUsernameLocations(page, username, organization)
   const fits = () =>
     page.evaluate(
       () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
@@ -161,15 +169,23 @@ async function checkNarrowNavigation(page: Page) {
   await page.getByRole('button', { name: '展开导航', exact: true }).click()
   await page.getByRole('link', { name: '管理概览', exact: true }).click()
   await visible(page, 'heading', '管理概览')
-  await checkUsernameLocations(page, username)
+  await checkUsernameLocations(page, username, organization)
   if (!(await fits())) {
     throw new Error('管理概览页面存在横向溢出')
   }
 }
 
-async function checkUsernameLocations(page: Page, username: string) {
-  await page.locator('main').getByText(username, { exact: true }).waitFor({ state: 'visible' })
-  await page.locator('header').getByText(username, { exact: true }).waitFor({ state: 'visible' })
+async function checkUsernameLocations(page: Page, username: string, organization: string) {
+  if (await page.locator('header').getByText(username, { exact: true }).count()) {
+    throw new Error('页头不应重复显示账号')
+  }
+  await page.getByRole('button', { name: '展开导航', exact: true }).click()
+  const navigation = page.getByRole('navigation', { name: '管理导航' })
+  const account = navigation.getByRole('link', { name: '个人账户', exact: true })
+  await account.getByText(username, { exact: true }).waitFor({ state: 'visible' })
+  await account.getByText(organization, { exact: true }).waitFor({ state: 'visible' })
+  await page.keyboard.press('Escape')
+  await navigation.waitFor({ state: 'hidden' })
 }
 
 // 独立上下文不保存登录状态。只允许访问测试站点和统一接口。

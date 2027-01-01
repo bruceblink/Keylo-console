@@ -58,7 +58,7 @@ it('只允许返回已实现的站内页面', () => {
     '/setup/admin',
     '/organization/members',
     '/organization/roles',
-    '/organization/audit',
+    '/audit',
   ] as const) {
     expect(safeReturn(path)).toBe(path)
     expect(signInPath(path)).toBe(`/sign-in?return=${encodeURIComponent(path)}`)

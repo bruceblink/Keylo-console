@@ -59,7 +59,7 @@ test('real P0 dictionary job catalog reports actual administrator capabilities',
         requests++
       }
     })
-    await page.goto('/organization/dictionary-jobs')
+    await page.goto('/dictionaries/jobs')
     await expect(page.getByRole('heading', { name: '字典导入导出任务' })).toBeVisible()
     expect(requests).toBe(0)
     const response = await responseFor(page, 'GET', path.replace('/api/v1', ''), () =>
@@ -95,7 +95,7 @@ test('real P0 dictionary job catalog respects current permissions', async ({
     })
     await businessStep(page, '授权后目录只返回可见导出类型', async () => {
       await access(true)
-      await page.goto('/organization/dictionary-jobs')
+      await page.goto('/dictionaries/jobs')
       await catalog(page, path)
     })
     await businessStep(page, '撤权后重新打开目录不得展示旧数据', async () => {
@@ -110,7 +110,7 @@ test('real P0 dictionary job catalog respects current permissions', async ({
     })
     await businessStep(page, '同会话恢复授权后目录可重新查询', async () => {
       await access(true)
-      await page.goto('/organization/dictionary-jobs')
+      await page.goto('/dictionaries/jobs')
       await catalog(page, path)
     })
   })
@@ -168,7 +168,7 @@ test('real P0 audit action and result filters respect current permissions', asyn
       )
       await businessStep(page, '授权后按真实动作和成功结果查询', async () => {
         await access(true)
-        await page.goto('/organization/audit')
+        await page.goto('/audit')
         await filterAudit(page, path, 'success')
         await filterAudit(page, path, 'failed')
       })
@@ -183,7 +183,7 @@ test('real P0 audit action and result filters respect current permissions', asyn
       })
       await businessStep(page, '同会话恢复后重新查询', async () => {
         await access(true)
-        await page.goto('/organization/audit')
+        await page.goto('/audit')
         await filterAudit(page, path, 'success')
       })
     },
@@ -198,7 +198,7 @@ test('real P0 audit filters cannot reveal role events without role read permissi
     const path = `/api/v1/organizations/${org}/audit-events`
     await businessStep(page, '审计专用角色不具有角色读取权限', async () => {
       await access(true)
-      await page.goto('/organization/audit')
+      await page.goto('/audit')
       await page.getByLabel('动作代码', { exact: true }).fill('role.create')
       await page.getByLabel('结果', { exact: true }).selectOption('success')
       const response = await responseFor(page, 'GET', path.replace('/api/v1', ''), () =>

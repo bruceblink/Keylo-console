@@ -35,7 +35,7 @@ test('organization permissions control navigation and member actions', async ({ 
   expect(orgApi.writes).toHaveLength(0)
 })
 
-for (const path of ['/organization/members', '/organization/roles', '/organization/audit']) {
+for (const path of ['/organization/members', '/organization/roles', '/audit']) {
   test(`disabled organization module blocks ${path}`, async ({ page, orgApi }) => {
     orgApi.modules = []
     await orgLogin(page)

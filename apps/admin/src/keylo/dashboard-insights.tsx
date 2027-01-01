@@ -98,24 +98,24 @@ const modulePaths: Record<
   Partial<Record<DashboardModule, ConsolePath>>
 > = {
   organization: {
-    approval_workflows: '/organization/approval-workflow',
+    approval_workflows: '/organization/approvals/workflow',
     approvals: '/organization/approvals',
-    announcements: '/organization/announcements',
-    dictionaries: '/organization/dictionaries',
+    announcements: '/announcement-management',
+    dictionaries: '/dictionaries',
     files: '/organization/files',
     members: '/organization/members',
-    parameters: '/organization/parameters',
+    parameters: '/parameters',
   },
   platform: {
     accounts: '/platform/accounts',
     certificates: '/platform/certificates',
-    trust_domains: '/platform/trust-domains',
-    certificate_profiles: '/platform/certificate-profiles',
-    workload_identities: '/platform/workload-identities',
+    trust_domains: '/platform/certificates/trust-domains',
+    certificate_profiles: '/platform/certificates/profiles',
+    workload_identities: '/platform/certificates/workload-identities',
     identity_sources: '/platform/identity-sources',
-    announcements: '/platform/announcements',
-    dictionaries: '/platform/dictionaries',
-    parameters: '/platform/parameters',
+    announcements: '/announcement-management/platform',
+    dictionaries: '/dictionaries/platform',
+    parameters: '/parameters/platform',
   },
 }
 
@@ -202,7 +202,7 @@ function RecentEvents({ data }: { data: Insights }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h4 className="font-semibold">{m.keylo_insights_recent()}</h4>
         <PageLink
-          href={data.scope === 'organization' ? '/organization/audit' : '/platform/audit'}
+          href={data.scope === 'organization' ? '/audit' : '/audit/platform'}
           className="text-primary text-sm underline"
         >
           {m.keylo_insights_audit_link()}

@@ -7,7 +7,7 @@ import { closeDialog, openConsolePage } from './real-org-navigation'
 
 async function pageResponse(
   page: Page,
-  path: '/organization/roles' | '/organization/audit',
+  path: '/organization/roles' | '/audit',
   endpoint: OrganizationResource,
 ) {
   const [response] = await Promise.all([
@@ -52,7 +52,7 @@ async function checkRoles(page: Page) {
 }
 
 async function checkAudit(page: Page) {
-  const audit = await pageResponse(page, '/organization/audit', 'audit-events')
+  const audit = await pageResponse(page, '/audit', 'audit-events')
   const events = await readJson<{ items: unknown[] }>(audit)
   await page.getByRole('heading', { name: '组织审计' }).waitFor()
   if (events.items.length) {

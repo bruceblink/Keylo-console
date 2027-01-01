@@ -86,7 +86,7 @@ function install(api: OrgContractServer, available = true) {
 
 async function open(page: Page) {
   await orgLogin(page)
-  await page.goto(path)
+  await page.goto('/platform/certificates/profiles')
   await page.getByRole('button', { name: `查看证书签发策略详情 ${target}` }).press('Enter')
   const drawer = page.getByRole('dialog', { name: '证书签发策略详情' })
   await expect(drawer.getByText('9007199254740993', { exact: true })).toBeVisible()
@@ -100,7 +100,7 @@ test('platform certificate profile activation requires read and write permission
   install(orgApi)
   orgApi.platformPermissions = ['platform.private_ca.profiles.read']
   await orgLogin(page)
-  await page.goto(path)
+  await page.goto('/platform/certificates/profiles')
   await expect(page.getByRole('cell', { name: 'Example', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: /查看证书签发策略详情/ })).toHaveCount(0)
   expect(orgApi.writes).toHaveLength(0)
@@ -210,7 +210,7 @@ test('platform certificate profile activation supports English, dark mode and ke
 }) => {
   install(orgApi)
   await orgLogin(page)
-  await page.goto(path)
+  await page.goto('/platform/certificates/profiles')
   await page.setViewportSize({ width: 320, height: 800 })
   await page.getByRole('button', { name: '切换到深色模式' }).click()
   await expect(page.locator('html')).toHaveClass(/dark/)

@@ -30,7 +30,7 @@ function mount(
 ) {
   const previous = useKeylo.getState()
   const url = window.location.href
-  window.history.replaceState(null, '', '/organization/audit')
+  window.history.replaceState(null, '', '/audit')
   keyloQueries.clear()
   useKeylo.setState({
     bootstrap: {

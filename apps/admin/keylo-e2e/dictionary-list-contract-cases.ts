@@ -17,7 +17,7 @@ test('dictionary filters combine, reset pagination, and return matching totals',
   dictionariesApi,
 }) => {
   await orgLogin(page)
-  await page.goto('/organization/dictionaries')
+  await page.goto('/dictionaries')
   await expect(page.getByRole('heading', { name: '字典管理' })).toBeVisible()
   await expect
     .poll(() => Object.fromEntries(dictionariesApi.queries.at(-1) ?? []))
@@ -52,7 +52,7 @@ test('dictionary search rejects invalid text without requesting the API', async 
   dictionariesApi,
 }) => {
   await orgLogin(page)
-  await page.goto('/organization/dictionaries')
+  await page.goto('/dictionaries')
   await expect(page.getByRole('button', { name: '下一页' })).toBeEnabled()
   const calls = dictionariesApi.queries.length
   await page.getByRole('textbox', { name: '搜索字典' }).fill('名'.repeat(81))
@@ -66,7 +66,7 @@ test('dictionary filters recover from a failed request without losing the select
   dictionariesApi,
 }) => {
   await orgLogin(page)
-  await page.goto('/organization/dictionaries')
+  await page.goto('/dictionaries')
   await expect(page.getByRole('row').filter({ hasText: 'ticket_type' })).toHaveCount(1)
   dictionariesApi.failNextList = true
   await page.getByRole('combobox', { name: '启用状态' }).selectOption('true')

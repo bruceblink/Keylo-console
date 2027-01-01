@@ -266,7 +266,7 @@ export function DictionaryTransferDialog({
         <Button
           nativeButton={false}
           variant="outline"
-          render={<PageLink href="/organization/dictionary-jobs" />}
+          render={<PageLink href="/dictionaries/jobs" />}
         >
           {m.keylo_transfer_jobs()}
         </Button>

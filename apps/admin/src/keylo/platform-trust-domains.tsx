@@ -32,7 +32,7 @@ import { trustDomainStatusLabels } from './platform-trust-domain-labels'
 import { useKeylo } from './store'
 import { usePageTitle } from './title'
 
-const path = '/platform/trust-domains'
+const path = '/platform/certificates/trust-domains'
 function TrustDomainTable({
   items,
   onDetail,

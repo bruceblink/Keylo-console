@@ -579,7 +579,7 @@ export function BusinessWriteNotice({ writer }: { writer: ReturnType<typeof useB
                   variant="outline"
                   render={
                     <PageLink
-                      href={`${writer.scope.type === 'platform' ? '/platform/audit' : '/organization/audit'}?operation_id=${encodeURIComponent(notice.id)}`}
+                      href={`${writer.scope.type === 'platform' ? '/audit/platform' : '/audit'}?operation_id=${encodeURIComponent(notice.id)}`}
                     />
                   }
                 >

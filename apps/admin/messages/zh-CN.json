@@ -1,4 +1,9 @@
 {
+  "keylo_navigation_audit": "审计日志",
+  "keylo_navigation_certificates": "证书与身份",
+  "keylo_navigation_published": "已发布公告",
+  "keylo_navigation_scoped_page": "{scope} · {title}",
+  "keylo_navigation_subpages": "工作区页面",
   "keylo_perm_oidc_read": "查看应用 OIDC 客户端",
   "keylo_perm_oidc_write": "管理应用 OIDC 客户端",
   "keylo_oidc_wizard": "OIDC 接入向导",

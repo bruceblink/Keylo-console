@@ -14,6 +14,10 @@ test('real platform trust domain status and permissions', async ({ browser, base
     await businessStep(page, '核对停用平台信任域和组织隔离', async () => {
       await page
         .getByRole('navigation', { name: '管理导航' })
+        .getByRole('link', { name: '证书与身份', exact: true })
+        .click()
+      await page
+        .getByRole('navigation', { name: '工作区页面' })
         .getByRole('link', { name: '平台信任域', exact: true })
         .click()
       const cell = page.getByRole('cell', { name, exact: true })
@@ -37,7 +41,7 @@ test('real platform trust domain status and permissions', async ({ browser, base
   await withBusinessPage(browser, baseURL, async (page) => {
     await businessLogin(page, 'admin')
     await businessStep(page, '核对仅组织权限无法读取平台信任域', async () => {
-      await page.goto(path)
+      await page.goto('/platform/certificates/trust-domains')
       await expect(page.getByText('当前账号无权访问此页面。请联系组织管理员。')).toBeVisible()
       requireStatus(await page.request.get(`/api/v1${path}`), 403)
     })

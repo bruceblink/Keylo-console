@@ -9,7 +9,7 @@ const path = '/platform/trust-domains'
 
 async function openDomain(page: Page) {
   const id = required('KEYLO_E2E_TRUST_DOMAIN_TARGET')
-  await page.goto(path)
+  await page.goto('/platform/certificates/trust-domains')
   const response = await responseFor(page, 'GET', `${path}/${encodeURIComponent(id)}`, () =>
     page.getByRole('button', { name: `查看信任域详情 ${id}`, exact: true }).press('Enter'),
   )

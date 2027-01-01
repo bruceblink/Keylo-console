@@ -9,7 +9,7 @@ export const workspaceTabPaths: ReadonlySet<string> = new Set([
   ...Object.keys(consoleRoutes),
   '/setup/account',
   '/inbox',
-  '/announcements',
+  '/inbox/announcements',
 ])
 const tabSchema = z.strictObject({
   path: z.string().refine((path) => workspaceTabPaths.has(path)),

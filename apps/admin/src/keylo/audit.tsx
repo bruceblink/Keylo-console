@@ -459,7 +459,7 @@ export function AuditPage({ organizationId }: { organizationId?: string }) {
               )
             : keyloClient.listPlatformAuditEvents({ ...params, page, page_size: 20 }, signal),
         scopeVersion,
-        organizationId ? '/organization/audit' : '/platform/audit',
+        organizationId ? '/audit' : '/audit/platform',
       ),
     enabled: !organizationId || can('organization.audit.read'),
     refetchOnWindowFocus: false,
@@ -479,7 +479,7 @@ export function AuditPage({ organizationId }: { organizationId?: string }) {
     }
     setInvalid(undefined)
     if (window.location.search) {
-      navigate(organizationId ? '/organization/audit' : '/platform/audit', true)
+      navigate(organizationId ? '/audit' : '/audit/platform', true)
     }
     if (page === 1 && JSON.stringify(params) === JSON.stringify(result.params)) {
       void query.refetch()
@@ -497,7 +497,7 @@ export function AuditPage({ organizationId }: { organizationId?: string }) {
     setParams({})
     setPage(1)
     if (window.location.search) {
-      navigate(organizationId ? '/organization/audit' : '/platform/audit', true)
+      navigate(organizationId ? '/audit' : '/audit/platform', true)
     }
   }
   return (

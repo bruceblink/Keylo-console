@@ -230,7 +230,7 @@ async function checkAuditLink(page: Page, org: string, scope: Scope, event: Audi
   const response = await responseFor(page, 'GET', path, () => link.click())
   requireStatus(response, 200)
   await page.waitForURL(
-    (url) => url.pathname === (scope === 'platform' ? '/platform/audit' : '/organization/audit'),
+    (url) => url.pathname === (scope === 'platform' ? '/audit/platform' : '/audit'),
   )
   await page.getByLabel('操作 ID', { exact: true }).fill(event.operation_id)
   const [filtered] = await Promise.all([

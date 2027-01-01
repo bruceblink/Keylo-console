@@ -1,4 +1,9 @@
 {
+  "keylo_navigation_audit": "Audit log",
+  "keylo_navigation_certificates": "Certificates and identities",
+  "keylo_navigation_published": "Published announcements",
+  "keylo_navigation_scoped_page": "{scope} · {title}",
+  "keylo_navigation_subpages": "Workspace pages",
   "keylo_perm_oidc_read": "View application OIDC clients",
   "keylo_perm_oidc_write": "Manage application OIDC clients",
   "keylo_oidc_wizard": "OIDC integration wizard",

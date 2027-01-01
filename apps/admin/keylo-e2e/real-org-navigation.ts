@@ -5,7 +5,7 @@ const links = {
   '/setup/admin': '管理概览',
   '/organization/members': '组织成员',
   '/organization/roles': '角色与权限',
-  '/organization/audit': '组织审计',
+  '/audit': '审计日志',
 } as const
 
 export async function closeDialog(page: Page, trigger?: Locator) {
@@ -43,8 +43,8 @@ export async function openAudit(page: Page) {
   const notice = page.getByRole('button', { name: '查看审计', exact: true })
   if (!(await page.getByRole('dialog').isVisible()) && (await notice.isVisible())) {
     await notice.click()
-    await page.waitForURL((url) => url.pathname === '/organization/audit')
+    await page.waitForURL((url) => url.pathname === '/audit')
   } else {
-    await openConsolePage(page, '/organization/audit')
+    await openConsolePage(page, '/audit')
   }
 }

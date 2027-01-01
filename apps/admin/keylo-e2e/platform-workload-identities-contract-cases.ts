@@ -47,9 +47,9 @@ test('platform workload identities require permission and clear stale bindings',
   })
   await orgLogin(page)
   const navigation = page.getByRole('navigation', { name: '管理导航' })
-  const link = navigation.getByRole('link', { name: '平台工作负载身份', exact: true })
+  const link = navigation.getByRole('link', { name: '证书与身份', exact: true })
   await expect(link).toHaveCount(0)
-  await page.goto(path)
+  await page.goto('/platform/certificates/workload-identities')
   await expect(page.getByText('当前账号无权访问此页面。请联系组织管理员。')).toBeVisible()
   expect(orgApi.calls.some((call) => call.includes(`/api/v1${path}`))).toBe(false)
 
@@ -117,6 +117,7 @@ test('platform workload identities require permission and clear stale bindings',
   await page.getByRole('button', { name: '刷新会话' }).press('Enter')
   await expect(page.getByRole('cell', { name: 'principal-1', exact: true })).toBeVisible()
   await expect(link).toBeVisible()
+  await expect(link).toHaveAttribute('href', '/platform/certificates/workload-identities')
   await page.getByRole('button', { name: '切换到深色模式' }).click()
   await expect(page.locator('html')).toHaveClass(/dark/)
   await page.getByRole('button', { name: '切换语言' }).click()
@@ -142,7 +143,7 @@ test('platform workload identities show empty and retry states', async ({ page, 
         },
   )
   await orgLogin(page)
-  await page.goto(path)
+  await page.goto('/platform/certificates/workload-identities')
   const retry = page.getByRole('button', { name: '重试', exact: true })
   await expect(retry).toBeVisible()
   unavailable = false

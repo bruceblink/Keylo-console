@@ -36,7 +36,7 @@ import { PlatformWorkloadIdentityDrawer } from './platform-workload-identity-sta
 import { useKeylo } from './store'
 import { usePageTitle } from './title'
 
-const path = '/platform/workload-identities'
+const path = '/platform/certificates/workload-identities'
 type DetailHandler = (id: string, trigger: HTMLButtonElement) => void
 
 function BindingLink({ id, onDetail }: { id: string; onDetail?: DetailHandler }) {
