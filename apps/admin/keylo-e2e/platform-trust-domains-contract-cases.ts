@@ -1,4 +1,4 @@
-import { expect } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 
 import { failure } from './contract-server'
 import { test } from './org-contract-cases'
@@ -12,6 +12,37 @@ const domains = Array.from({ length: 22 }, (_, index) => ({
   name: `domain-${index + 1}.example.test`,
   status: index === 20 ? 'disabled' : index === 21 ? 'retired' : 'active',
 }))
+
+async function checkSearchLayout(page: Page) {
+  const search = page.getByRole('searchbox', { name: '搜索信任域名' })
+  const query = page.getByRole('button', { name: '查询', exact: true })
+  const clear = page.getByRole('button', { name: '清除筛选', exact: true })
+  await expect(search).toBeVisible()
+  await expect(query).toBeVisible()
+  await expect(clear).toBeVisible()
+  await expect
+    .poll(async () => {
+      const buttons = await Promise.all([query.boundingBox(), clear.boundingBox()])
+      return Math.min(...buttons.map((button) => button?.height ?? 0))
+    })
+    .toBeGreaterThanOrEqual(44)
+  const [inputBox, queryBox, clearBox] = await Promise.all([
+    search.boundingBox(),
+    query.boundingBox(),
+    clear.boundingBox(),
+  ])
+  expect(inputBox!.width).toBeGreaterThanOrEqual(96)
+  expect(queryBox!.x).toBeGreaterThanOrEqual(inputBox!.x + inputBox!.width)
+  expect(clearBox!.x).toBeGreaterThanOrEqual(queryBox!.x + queryBox!.width)
+  for (const button of [queryBox!, clearBox!]) {
+    expect(button.width).toBeGreaterThanOrEqual(44)
+    expect(button.height).toBeGreaterThanOrEqual(44)
+    expect(
+      Math.abs(button.y + button.height / 2 - inputBox!.y - inputBox!.height / 2),
+    ).toBeLessThanOrEqual(2)
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+}
 
 test('platform trust domains filter and paginate with separately revocable access', async ({
   page,
@@ -62,14 +93,9 @@ test('platform trust domains filter and paginate with separately revocable acces
   const retired = page.getByRole('cell', { name: 'domain-22.example.test', exact: true })
   await expect(first).toBeVisible()
   await page.setViewportSize({ width: 390, height: 800 })
-  const search = page.getByRole('searchbox', { name: '搜索信任域名' })
-  await expect(search).toBeVisible()
-  const searchBox = await search.boundingBox()
-  const queryBox = await page.getByRole('button', { name: '查询', exact: true }).boundingBox()
-  expect(searchBox?.width).toBeGreaterThan(180)
-  expect(queryBox?.y).toBeGreaterThanOrEqual((searchBox?.y ?? 0) + (searchBox?.height ?? 0))
+  await checkSearchLayout(page)
   await page.setViewportSize({ width: 320, height: 800 })
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await checkSearchLayout(page)
   await page.getByRole('button', { name: '下一页' }).click()
   await expect(disabled).toBeVisible()
   await expect(retired).toBeVisible()

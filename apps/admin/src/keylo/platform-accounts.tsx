@@ -14,6 +14,7 @@ import {
   ListCell,
   ListEmptyState,
   ListFilterBar,
+  ListFilterSearch,
   ListFilterSelect,
   ListHead,
   ListHeader,
@@ -120,45 +121,35 @@ function AccountFilters({
       }}
     >
       <ListFilterBar
-        wideActions
-        actions={
-          <>
-            <Button type="submit" className="h-9 pointer-coarse:h-11">
-              {m.keylo_applications_query()}
-            </Button>
-            {Boolean(search || filters.q || filters.status || filters.user_class) && (
-              <Button
-                type="button"
-                variant="ghost"
-                className="h-9 pointer-coarse:h-11"
-                onClick={() => {
-                  setSearch('')
-                  setInvalidSearch(false)
-                  onChange({})
-                }}
-              >
-                {m.keylo_platform_accounts_reset()}
-              </Button>
-            )}
-          </>
+        search={
+          <ListFilterSearch
+            empty={!search}
+            clearDisabled={!search && !filters.q && !filters.status && !filters.user_class}
+            clearLabel={m.keylo_platform_accounts_reset()}
+            onClear={() => {
+              setSearch('')
+              setInvalidSearch(false)
+              onChange({})
+            }}
+          >
+            <label htmlFor="platform-account-search" className="sr-only">
+              {m.keylo_platform_accounts_search()}
+            </label>
+            <Input
+              id="platform-account-search"
+              type="search"
+              value={search}
+              placeholder={m.keylo_platform_accounts_search_placeholder()}
+              aria-invalid={invalidSearch}
+              aria-describedby={invalidSearch ? 'platform-account-search-error' : undefined}
+              onChange={(event) => {
+                setSearch(event.target.value)
+                setInvalidSearch(false)
+              }}
+            />
+          </ListFilterSearch>
         }
       >
-        <label htmlFor="platform-account-search" className="sr-only">
-          {m.keylo_platform_accounts_search()}
-        </label>
-        <Input
-          id="platform-account-search"
-          type="search"
-          className="h-9 min-w-0 flex-1 basis-full pointer-coarse:h-11"
-          value={search}
-          placeholder={m.keylo_platform_accounts_search_placeholder()}
-          aria-invalid={invalidSearch}
-          aria-describedby={invalidSearch ? 'platform-account-search-error' : undefined}
-          onChange={(event) => {
-            setSearch(event.target.value)
-            setInvalidSearch(false)
-          }}
-        />
         <AccountFilterOptions filters={filters} apply={apply} />
         {invalidSearch && (
           <p

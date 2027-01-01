@@ -56,7 +56,7 @@ async function search(page: Page, title: string) {
   await page.getByRole('heading', { name: '消息中心', exact: true }).waitFor()
   const form = page.getByRole('form', { name: '搜索消息' })
   await form.getByLabel('搜索消息', { exact: true }).fill(title)
-  await form.getByRole('button', { name: '搜索消息', exact: true }).click()
+  await form.getByRole('button', { name: '查询', exact: true }).click()
 }
 
 async function screenshot(page: Page, info: TestInfo, width: number) {

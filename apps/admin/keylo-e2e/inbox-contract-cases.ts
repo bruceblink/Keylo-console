@@ -31,7 +31,7 @@ test('inbox filters, pagination and responsive details', async ({ page, inboxApi
   await page.getByRole('combobox', { name: '星标状态' }).selectOption('false')
   const form = page.getByRole('form', { name: '搜索消息' })
   await form.getByLabel('搜索消息').fill('测试公告')
-  await form.getByRole('button', { name: '搜索消息' }).click()
+  await form.getByRole('button', { name: '查询' }).click()
   await expect
     .poll(() => Object.fromEntries(inboxApi.queries.at(-1) ?? []))
     .toMatchObject({

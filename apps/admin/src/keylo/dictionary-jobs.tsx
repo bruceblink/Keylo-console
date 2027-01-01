@@ -19,7 +19,7 @@ import { keyloClient } from './client'
 import { DictionaryJobCatalog } from './dictionary-job-catalog'
 import { JobResultDeleteAction, useJobResultDeletion } from './dictionary-job-deletion'
 import { ErrorNotice } from './feedback'
-import { ListFilterBar, ListFilterSelect, ListStatus } from './list-panel'
+import { ListFilterBar, ListFilterSearch, ListFilterSelect, ListStatus } from './list-panel'
 import { PageLink } from './navigation'
 import {
   organizationJobKindSchema,
@@ -240,45 +240,37 @@ function DictionaryJobFilters({
       }}
     >
       <ListFilterBar
-        actions={
-          <>
-            <Button type="submit" className="h-9 pointer-coarse:h-11">
-              {m.keylo_applications_query()}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              className="h-9 pointer-coarse:h-11"
-              disabled={
-                !search &&
-                !invalid &&
-                filters.q === undefined &&
-                filters.status === undefined &&
-                filters.kind === undefined
-              }
-              onClick={clear}
-            >
-              {m.keylo_transfer_filter_reset()}
-            </Button>
-          </>
+        search={
+          <ListFilterSearch
+            empty={!search}
+            clearDisabled={
+              !search &&
+              !invalid &&
+              filters.q === undefined &&
+              filters.status === undefined &&
+              filters.kind === undefined
+            }
+            clearLabel={m.keylo_transfer_filter_reset()}
+            onClear={clear}
+          >
+            <label htmlFor="dictionary-job-search" className="sr-only">
+              {m.keylo_transfer_search()}
+            </label>
+            <Input
+              id="dictionary-job-search"
+              type="search"
+              placeholder={m.keylo_transfer_search()}
+              value={search}
+              aria-invalid={invalid}
+              aria-describedby={invalid ? 'dictionary-job-search-error' : undefined}
+              onChange={(event) => {
+                setSearch(event.target.value)
+                setInvalid(false)
+              }}
+            />
+          </ListFilterSearch>
         }
       >
-        <label htmlFor="dictionary-job-search" className="sr-only">
-          {m.keylo_transfer_search()}
-        </label>
-        <Input
-          id="dictionary-job-search"
-          type="search"
-          placeholder={m.keylo_transfer_search()}
-          className="h-9 min-w-0 basis-full sm:flex-1 sm:basis-48 pointer-coarse:h-11"
-          value={search}
-          aria-invalid={invalid}
-          aria-describedby={invalid ? 'dictionary-job-search-error' : undefined}
-          onChange={(event) => {
-            setSearch(event.target.value)
-            setInvalid(false)
-          }}
-        />
         <JobFilterSelects {...{ filters, importAllowed, exportAllowed, onChange }} />
         {invalid && (
           <p

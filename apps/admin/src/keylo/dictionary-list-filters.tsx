@@ -1,10 +1,9 @@
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { m } from '@/paraglide/messages.js'
 import { useState } from 'react'
 
 import { dictionaryQuerySchema, type DictionaryQuery } from './business-contracts'
-import { ListFilterBar, ListFilterSelect } from './list-panel'
+import { ListFilterBar, ListFilterSearch, ListFilterSelect } from './list-panel'
 
 export type DictionaryFilters = Pick<DictionaryQuery, 'q' | 'enabled' | 'is_public'>
 
@@ -40,45 +39,37 @@ export function DictionaryListFilters({
       }}
     >
       <ListFilterBar
-        actions={
-          <>
-            <Button type="submit" className="h-9 pointer-coarse:h-11">
-              {m.keylo_applications_query()}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              className="h-9 pointer-coarse:h-11"
-              disabled={
-                !search &&
-                !invalid &&
-                filters.q === undefined &&
-                filters.enabled === undefined &&
-                filters.is_public === undefined
-              }
-              onClick={clear}
-            >
-              {m.business_filter_reset()}
-            </Button>
-          </>
+        search={
+          <ListFilterSearch
+            empty={!search}
+            clearDisabled={
+              !search &&
+              !invalid &&
+              filters.q === undefined &&
+              filters.enabled === undefined &&
+              filters.is_public === undefined
+            }
+            clearLabel={m.business_filter_reset()}
+            onClear={clear}
+          >
+            <label htmlFor="dictionary-list-search" className="sr-only">
+              {m.business_dictionary_search()}
+            </label>
+            <Input
+              id="dictionary-list-search"
+              type="search"
+              placeholder={m.business_dictionary_search()}
+              value={search}
+              aria-invalid={invalid}
+              aria-describedby={invalid ? 'dictionary-list-search-error' : undefined}
+              onChange={(event) => {
+                setSearch(event.target.value)
+                setInvalid(false)
+              }}
+            />
+          </ListFilterSearch>
         }
       >
-        <label htmlFor="dictionary-list-search" className="sr-only">
-          {m.business_dictionary_search()}
-        </label>
-        <Input
-          id="dictionary-list-search"
-          type="search"
-          placeholder={m.business_dictionary_search()}
-          className="h-9 min-w-0 basis-full sm:flex-1 sm:basis-48 pointer-coarse:h-11"
-          value={search}
-          aria-invalid={invalid}
-          aria-describedby={invalid ? 'dictionary-list-search-error' : undefined}
-          onChange={(event) => {
-            setSearch(event.target.value)
-            setInvalid(false)
-          }}
-        />
         <div className="flex min-w-0 flex-1 gap-2">
           <label className="grid min-w-0 flex-1 gap-1 text-sm font-medium">
             {m.business_dictionary_enabled_filter()}

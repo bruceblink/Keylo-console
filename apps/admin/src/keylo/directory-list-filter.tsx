@@ -1,10 +1,9 @@
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { m } from '@/paraglide/messages.js'
 import { useId, useState } from 'react'
 
 import { directoryTextSchema } from './directory-query'
-import { ListFilterBar, ListFilterSelect } from './list-panel'
+import { ListFilterBar, ListFilterSearch, ListFilterSelect } from './list-panel'
 
 type Filters<S extends string> = { q?: string; status?: S }
 type StatusOption<S extends string> = { value: S; label: string }
@@ -69,39 +68,31 @@ export function DirectoryListFilter<S extends string>({
       }}
     >
       <ListFilterBar
-        actions={
-          <>
-            <Button type="submit" className="h-9 pointer-coarse:h-11">
-              {m.keylo_applications_query()}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              className="h-9 pointer-coarse:h-11"
-              disabled={!text && !status && !value.q && !value.status}
-              onClick={clear}
-            >
-              {m.keylo_applications_clear()}
-            </Button>
-          </>
+        search={
+          <ListFilterSearch
+            empty={!text}
+            onClear={clear}
+            clearLabel={m.keylo_applications_clear()}
+            clearDisabled={!text && !status && !value.q && !value.status}
+          >
+            <label htmlFor={`${id}-search`} className="sr-only">
+              {label}
+            </label>
+            <Input
+              id={`${id}-search`}
+              type="search"
+              placeholder={label}
+              value={text}
+              aria-invalid={invalid}
+              aria-describedby={invalid ? `${id}-error` : undefined}
+              onChange={(event) => {
+                setText(event.target.value)
+                setInvalid(false)
+              }}
+            />
+          </ListFilterSearch>
         }
       >
-        <label htmlFor={`${id}-search`} className="sr-only">
-          {label}
-        </label>
-        <Input
-          id={`${id}-search`}
-          type="search"
-          className="h-9 min-w-0 flex-1 basis-full pointer-coarse:h-11"
-          placeholder={label}
-          value={text}
-          aria-invalid={invalid}
-          aria-describedby={invalid ? `${id}-error` : undefined}
-          onChange={(event) => {
-            setText(event.target.value)
-            setInvalid(false)
-          }}
-        />
         {options && (
           <>
             <label htmlFor={`${id}-status`} className="sr-only">

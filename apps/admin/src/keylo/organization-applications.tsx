@@ -13,6 +13,7 @@ import {
   ListCell,
   ListEmptyState,
   ListFilterBar,
+  ListFilterSearch,
   ListFilterSelect,
   ListHead,
   ListHeader,
@@ -78,44 +79,36 @@ function ApplicationFilters({
       }}
     >
       <ListFilterBar
-        actions={
-          <>
-            <Button type="submit" className="h-9 pointer-coarse:h-11">
-              {m.keylo_applications_query()}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              className="h-9 pointer-coarse:h-11"
-              disabled={!search && !status && !hasFilters}
-              onClick={() => {
-                setSearch('')
-                setStatus(undefined)
+        search={
+          <ListFilterSearch
+            empty={!search}
+            clearDisabled={!search && !status && !hasFilters}
+            clearLabel={m.keylo_applications_clear()}
+            onClear={() => {
+              setSearch('')
+              setStatus(undefined)
+              setInvalid(false)
+              onChange(undefined, undefined)
+            }}
+          >
+            <label htmlFor="application-search" className="sr-only">
+              {m.keylo_applications_search()}
+            </label>
+            <Input
+              id="application-search"
+              type="search"
+              placeholder={m.keylo_applications_search()}
+              value={search}
+              aria-invalid={invalid}
+              aria-describedby={invalid ? 'application-search-error' : undefined}
+              onChange={(event) => {
+                setSearch(event.target.value)
                 setInvalid(false)
-                onChange(undefined, undefined)
               }}
-            >
-              {m.keylo_applications_clear()}
-            </Button>
-          </>
+            />
+          </ListFilterSearch>
         }
       >
-        <label htmlFor="application-search" className="sr-only">
-          {m.keylo_applications_search()}
-        </label>
-        <Input
-          id="application-search"
-          type="search"
-          className="h-9 min-w-0 flex-1 basis-48 pointer-coarse:h-11"
-          placeholder={m.keylo_applications_search()}
-          value={search}
-          aria-invalid={invalid}
-          aria-describedby={invalid ? 'application-search-error' : undefined}
-          onChange={(event) => {
-            setSearch(event.target.value)
-            setInvalid(false)
-          }}
-        />
         <label htmlFor="application-status" className="sr-only">
           {m.keylo_applications_status()}
         </label>

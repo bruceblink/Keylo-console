@@ -54,26 +54,29 @@ export function InboxFilters({
       }}
       className="border-border flex min-w-0 flex-wrap items-end gap-3 border-b px-4 py-3"
     >
-      <div className="grid min-w-0 flex-1 basis-48 gap-1.5">
+      <div className="grid min-w-0 flex-1 basis-64 gap-1.5">
         <label htmlFor="inbox-search" className="text-sm font-medium">
           {m.keylo_inbox_search()}
         </label>
-        <Input
-          id="inbox-search"
-          value={search}
-          aria-invalid={invalid}
-          aria-describedby={invalid ? 'inbox-search-error' : undefined}
-          onChange={(event) => setSearch(event.target.value)}
-        />
+        <div className="flex min-w-0 items-center gap-2">
+          <Input
+            id="inbox-search"
+            className="min-w-24 flex-1"
+            value={search}
+            aria-invalid={invalid}
+            aria-describedby={invalid ? 'inbox-search-error' : undefined}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+          <Button type="submit" variant="outline">
+            {m.keylo_applications_query()}
+          </Button>
+        </div>
         {invalid && (
           <p id="inbox-search-error" role="alert" className="text-destructive text-xs">
             {m.keylo_inbox_search_hint()}
           </p>
         )}
       </div>
-      <Button type="submit" variant="outline">
-        {m.keylo_inbox_search()}
-      </Button>
       <label className="grid min-w-0 gap-1.5 text-sm font-medium">
         {m.keylo_inbox_status()}
         <ListFilterSelect

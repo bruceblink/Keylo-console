@@ -136,28 +136,30 @@ function WorkloadCandidateSearch({
   return (
     <>
       <div className="flex min-w-0 flex-wrap gap-2">
-        <Input
-          id="keylo-workload_create_candidate"
-          type="search"
-          className="min-w-0 basis-full sm:flex-1 sm:basis-36"
-          aria-label={m.keylo_workload_identities_candidate_search()}
-          placeholder={m.keylo_workload_identities_candidate_search()}
-          value={text}
-          aria-invalid={badSearch || invalid}
-          onChange={(event) => {
-            setText(event.target.value)
-            setBadSearch(false)
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              event.preventDefault()
-              search()
-            }
-          }}
-        />
-        <Button type="button" variant="outline" onClick={search}>
-          {m.keylo_applications_query()}
-        </Button>
+        <div className="flex min-w-0 flex-1 basis-40 gap-2">
+          <Input
+            id="keylo-workload_create_candidate"
+            type="search"
+            className="flex-1"
+            aria-label={m.keylo_workload_identities_candidate_search()}
+            placeholder={m.keylo_workload_identities_candidate_search()}
+            value={text}
+            aria-invalid={badSearch || invalid}
+            onChange={(event) => {
+              setText(event.target.value)
+              setBadSearch(false)
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault()
+                search()
+              }
+            }}
+          />
+          <Button type="button" variant="outline" onClick={search}>
+            {m.keylo_applications_query()}
+          </Button>
+        </div>
         <Button
           type="button"
           variant="ghost"

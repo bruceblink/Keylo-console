@@ -183,20 +183,6 @@ function AuditFilters({
           </div>
         ))}
         <div className="grid min-w-0 gap-1">
-          <label htmlFor="audit-action" className="text-sm font-medium">
-            {m.keylo_audit_action_code()}
-          </label>
-          <Input
-            id="audit-action"
-            className="min-w-0"
-            placeholder="approval.execute"
-            value={draft.action}
-            aria-invalid={invalid === 'action'}
-            aria-describedby={invalid === 'action' ? 'audit-invalid' : undefined}
-            onChange={(event) => setDraft({ ...draft, action: event.target.value })}
-          />
-        </div>
-        <div className="grid min-w-0 gap-1">
           <label htmlFor="audit-result" className="text-sm font-medium">
             {m.keylo_audit_result()}
           </label>
@@ -222,13 +208,29 @@ function AuditFilters({
           {m.keylo_audit_invalid()}
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={disabled}>
-          {m.keylo_audit_query()}
-        </Button>
-        <Button type="button" variant="outline" disabled={disabled} onClick={onClear}>
-          {m.keylo_audit_clear()}
-        </Button>
+      <div className="grid min-w-0 gap-1">
+        <label htmlFor="audit-action" className="text-sm font-medium">
+          {m.keylo_audit_action_code()}
+        </label>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <div className="flex min-w-0 flex-1 basis-48 items-center gap-2">
+            <Input
+              id="audit-action"
+              className="flex-1"
+              placeholder="approval.execute"
+              value={draft.action}
+              aria-invalid={invalid === 'action'}
+              aria-describedby={invalid === 'action' ? 'audit-invalid' : undefined}
+              onChange={(event) => setDraft({ ...draft, action: event.target.value })}
+            />
+            <Button type="submit" disabled={disabled}>
+              {m.keylo_audit_query()}
+            </Button>
+          </div>
+          <Button type="button" variant="outline" disabled={disabled} onClick={onClear}>
+            {m.keylo_audit_clear()}
+          </Button>
+        </div>
       </div>
     </form>
   )

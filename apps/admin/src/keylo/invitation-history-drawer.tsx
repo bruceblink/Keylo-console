@@ -56,17 +56,22 @@ function HistoryFilters({
         <label htmlFor="invitation-history-search" className="text-sm font-medium">
           {m.keylo_invitation_history_search()}
         </label>
-        <Input
-          id="invitation-history-search"
-          className="h-9 pointer-coarse:h-11"
-          value={search}
-          aria-invalid={invalid}
-          aria-describedby={invalid ? 'invitation-history-search-error' : undefined}
-          onChange={(event) => {
-            setSearch(event.target.value)
-            setInvalid(false)
-          }}
-        />
+        <div className="flex min-w-0 items-center gap-2">
+          <Input
+            id="invitation-history-search"
+            className="h-9 flex-1 pointer-coarse:h-11"
+            value={search}
+            aria-invalid={invalid}
+            aria-describedby={invalid ? 'invitation-history-search-error' : undefined}
+            onChange={(event) => {
+              setSearch(event.target.value)
+              setInvalid(false)
+            }}
+          />
+          <Button type="submit" variant="outline" className="h-9 pointer-coarse:h-11">
+            {m.keylo_invitation_history_query()}
+          </Button>
+        </div>
         {invalid && (
           <p id="invitation-history-search-error" role="alert" className="text-destructive text-sm">
             {m.keylo_invitation_history_invalid()}
@@ -96,9 +101,6 @@ function HistoryFilters({
         </select>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" variant="outline" className="h-9 pointer-coarse:h-11">
-          {m.keylo_invitation_history_query()}
-        </Button>
         <Button
           type="button"
           variant="outline"

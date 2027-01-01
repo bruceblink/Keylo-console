@@ -3,6 +3,7 @@ import '@/styles/index.css'
 import { setLocale } from '@/paraglide/runtime.js'
 import { createRoot } from 'react-dom/client'
 import { expect, onTestFinished, test, vi } from 'vitest'
+import { page, userEvent } from 'vitest/browser'
 
 import { organizationPermissionSchema, type Role } from './contracts'
 import { DirectoryListFilter, memberStatusOptions } from './directory-list-filter'
@@ -147,7 +148,7 @@ for (const locale of ['zh-CN', 'en'] as const) {
 }
 
 for (const width of [320, 360, 390, 430]) {
-  test(`目录筛选在 ${width}px 下保持搜索独占一行`, async () => {
+  test(`目录筛选在 ${width}px 下保持搜索与查询同一行`, async () => {
     const host = mount(
       width,
       <DirectoryListFilter
@@ -168,9 +169,74 @@ for (const width of [320, 360, 390, 430]) {
     expect(search.bottom).toBeLessThanOrEqual(status.top)
     for (const button of buttons) {
       expect(
-        Math.abs(button.top + button.height / 2 - status.top - status.height / 2),
+        Math.abs(button.top + button.height / 2 - search.top - search.height / 2),
       ).toBeLessThanOrEqual(2)
     }
     expect(host.scrollWidth).toBeLessThanOrEqual(host.clientWidth)
   })
 }
+
+for (const locale of ['zh-CN', 'en'] as const) {
+  for (const width of [320, 360, 390, 430]) {
+    test(`${locale} ${width}px 无附加筛选时搜索、查询和清除同排`, async () => {
+      await setLocale(locale, { reload: false })
+      onTestFinished(async () => {
+        await setLocale('zh-CN', { reload: false })
+      })
+      const apply = vi.fn<(value: { q?: string }) => void>()
+      const host = mount(
+        width - 8,
+        <DirectoryListFilter
+          label={locale === 'en' ? 'Search parameter keys' : '搜索参数键'}
+          value={{}}
+          onApply={apply}
+        />,
+      )
+      await expect.poll(() => host.querySelectorAll('button').length).toBe(2)
+      const search = host.querySelector('input')!.getBoundingClientRect()
+      const buttons = [...host.querySelectorAll('button')].map((button) =>
+        button.getBoundingClientRect(),
+      )
+      for (const button of buttons) {
+        expect(
+          Math.abs(button.top + button.height / 2 - search.top - search.height / 2),
+        ).toBeLessThanOrEqual(2)
+        expect(button.height).toBeGreaterThanOrEqual(40)
+      }
+      expect(search.width).toBeGreaterThanOrEqual(100)
+      expect(host.scrollWidth).toBeLessThanOrEqual(host.clientWidth)
+    })
+  }
+}
+
+test('目录搜索支持回车、校验、状态和清除', async () => {
+  await setLocale('en', { reload: false })
+  onTestFinished(async () => {
+    await setLocale('zh-CN', { reload: false })
+  })
+  const apply = vi.fn<(value: { q?: string; status?: 'active' | 'disabled' }) => void>()
+  mount(
+    320,
+    <DirectoryListFilter
+      label="Search"
+      value={{}}
+      options={memberStatusOptions()}
+      onApply={apply}
+    />,
+  )
+  const search = page.getByRole('searchbox', { name: 'Search' })
+  await expect.element(search).toBeVisible()
+  await search.fill('member')
+  await page.getByRole('combobox', { name: 'Status' }).selectOptions('active')
+  await search.click()
+  await userEvent.keyboard('{Enter}')
+  expect(apply).toHaveBeenLastCalledWith({ q: 'member', status: 'active' })
+  await search.fill('x'.repeat(101))
+  await userEvent.keyboard('{Enter}')
+  await expect.element(page.getByRole('alert')).toBeVisible()
+  expect(apply).toHaveBeenCalledTimes(1)
+  await page.getByRole('button', { name: 'Clear filters' }).click()
+  expect(apply).toHaveBeenLastCalledWith({})
+  await expect.element(search).toHaveValue('')
+  await expect.element(page.getByRole('alert')).not.toBeInTheDocument()
+})

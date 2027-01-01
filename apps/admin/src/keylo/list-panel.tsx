@@ -1,9 +1,10 @@
 import './organization-directory-table.css'
 
+import { Button } from '@/components/ui/button'
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 import { m } from '@/paraglide/messages.js'
-import { ChevronLeft, ChevronRight, Inbox } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Inbox, Search, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 
 /** 管理列表共用卡片。工具栏、表格和分页在同一边框内。 */
@@ -55,12 +56,24 @@ export function ListPanelToolbar({ children }: { children: ReactNode }) {
 export function ListFilterBar({
   children,
   actions,
+  search,
   wideActions = false,
 }: {
   children: ReactNode
   actions?: ReactNode
+  search?: ReactNode
   wideActions?: boolean
 }) {
+  if (search) {
+    return (
+      <div className="border-border flex min-w-0 flex-wrap items-end gap-2 border-b px-4 py-3 sm:px-5">
+        {search}
+        <div className="flex min-w-0 flex-1 flex-wrap items-end gap-2 empty:hidden @max-[36rem]/list-panel:basis-full">
+          {children}
+        </div>
+      </div>
+    )
+  }
   return (
     <div className="border-border flex min-w-0 flex-wrap items-end gap-3 border-b px-4 py-3 sm:px-5 @max-[36rem]/list-panel:grid @max-[36rem]/list-panel:grid-cols-[minmax(0,1fr)_auto]">
       <div className="flex min-w-0 grow basis-full flex-wrap items-end gap-2 @max-[36rem]/list-panel:contents @min-[44rem]/list-panel:basis-0 [&>input[type=search]]:basis-full @max-[36rem]/list-panel:[&>input[type=search]]:col-span-2 @min-[44rem]/list-panel:[&>input[type=search]]:basis-48 @max-[36rem]/list-panel:[&>select]:w-full">
@@ -78,6 +91,55 @@ export function ListFilterBar({
           {actions}
         </div>
       )}
+    </div>
+  )
+}
+
+/** 搜索框与提交、清除按钮保持同排。附加筛选可在窄容器内另起一行。 */
+export function ListFilterSearch({
+  children,
+  empty,
+  onClear,
+  clearLabel,
+  clearDisabled = false,
+}: {
+  children: ReactNode
+  empty: boolean
+  onClear: () => void
+  clearLabel: string
+  clearDisabled?: boolean
+}) {
+  return (
+    <div className="@container/search-controls flex min-w-0 flex-1 items-center gap-1.5 @max-[36rem]/list-panel:basis-full @min-[36rem]/list-panel:max-w-lg">
+      <div className="group/search-field @max-[17rem]/search-controls:[&>input]:focus:placeholder:text-muted-foreground relative min-w-0 flex-1 [&>input]:h-11 [&>input]:w-full [&>input]:px-2 [&>input]:text-sm @max-[17rem]/search-controls:[&>input]:ps-8 @max-[17rem]/search-controls:[&>input]:placeholder:text-transparent @max-[17rem]/search-controls:[&>input]:focus:ps-2 @min-[36rem]/list-panel:[&>input]:h-9 @min-[36rem]/list-panel:pointer-coarse:[&>input]:h-11">
+        {children}
+        {empty && (
+          <span
+            aria-hidden="true"
+            className="text-muted-foreground pointer-events-none absolute inset-y-0 start-2 hidden items-center group-focus-within/search-field:hidden @max-[17rem]/search-controls:flex"
+          >
+            <Search className="size-4" />
+          </span>
+        )}
+      </div>
+      <Button
+        type="submit"
+        className="h-11 shrink-0 px-2.5 @min-[36rem]/list-panel:h-9 @min-[36rem]/list-panel:pointer-coarse:h-11"
+      >
+        {m.keylo_applications_query()}
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        className="size-11 shrink-0 p-0 @min-[36rem]/list-panel:h-9 @min-[36rem]/list-panel:w-auto @min-[36rem]/list-panel:px-3 @min-[36rem]/list-panel:pointer-coarse:h-11 @min-[36rem]/list-panel:pointer-coarse:min-w-11"
+        aria-label={clearLabel}
+        title={clearLabel}
+        disabled={clearDisabled}
+        onClick={onClear}
+      >
+        <X aria-hidden="true" className="@min-[36rem]/list-panel:hidden" />
+        <span className="hidden @min-[36rem]/list-panel:inline">{clearLabel}</span>
+      </Button>
     </div>
   )
 }

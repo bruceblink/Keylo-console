@@ -29,33 +29,35 @@ function TrustDomainSearch({ q, onSearch }: { q?: string; onSearch: (q?: string)
   return (
     <>
       <div className="flex min-w-0 flex-wrap gap-2">
-        <Input
-          id="keylo-profile_create_domain"
-          type="search"
-          className="h-9 min-w-0 basis-full sm:flex-1 sm:basis-36 pointer-coarse:h-11"
-          aria-label={m.keylo_trust_domains_search()}
-          placeholder={m.keylo_trust_domains_search()}
-          value={text}
-          aria-invalid={badSearch}
-          onChange={(event) => {
-            setText(event.target.value)
-            setBadSearch(false)
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              event.preventDefault()
-              search()
-            }
-          }}
-        />
-        <Button
-          type="button"
-          variant="outline"
-          className="h-9 pointer-coarse:h-11"
-          onClick={search}
-        >
-          {m.keylo_applications_query()}
-        </Button>
+        <div className="flex min-w-0 flex-1 basis-40 gap-2">
+          <Input
+            id="keylo-profile_create_domain"
+            type="search"
+            className="h-9 flex-1 pointer-coarse:h-11"
+            aria-label={m.keylo_trust_domains_search()}
+            placeholder={m.keylo_trust_domains_search()}
+            value={text}
+            aria-invalid={badSearch}
+            onChange={(event) => {
+              setText(event.target.value)
+              setBadSearch(false)
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault()
+                search()
+              }
+            }}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            className="h-9 pointer-coarse:h-11"
+            onClick={search}
+          >
+            {m.keylo_applications_query()}
+          </Button>
+        </div>
         <Button
           type="button"
           variant="ghost"

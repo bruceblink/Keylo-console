@@ -136,7 +136,7 @@ test('关键词搜索保留筛选条件并重置分页，拒绝无效输入', as
   await page.getByRole('combobox', { name: '星标状态' }).selectOptions('false')
 
   await page.getByRole('textbox', { name: '搜索消息' }).fill('  维护通知  ')
-  await page.getByRole('button', { name: '搜索消息' }).click()
+  await page.getByRole('button', { name: '查询' }).click()
   await expect
     .poll(() => list.mock.calls.at(-1)?.[0])
     .toMatchObject({
@@ -149,7 +149,7 @@ test('关键词搜索保留筛选条件并重置分页，拒绝无效输入', as
 
   const callCount = list.mock.calls.length
   await page.getByRole('textbox', { name: '搜索消息' }).fill('x'.repeat(101))
-  await page.getByRole('button', { name: '搜索消息' }).click()
+  await page.getByRole('button', { name: '查询' }).click()
   await expect.element(page.getByRole('alert')).toBeVisible()
   expect(list).toHaveBeenCalledTimes(callCount)
 })
