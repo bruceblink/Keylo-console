@@ -72,6 +72,7 @@ function NavigationLink({
       <SidebarMenuButton
         isActive={active}
         tooltip={label}
+        className="data-active:border-keylo-navigation-accent/25 data-active:bg-keylo-navigation-selected data-active:text-keylo-navigation-accent data-active:[&>svg:first-child]:text-keylo-navigation-accent data-active:hover:bg-keylo-navigation-selected data-active:hover:text-keylo-navigation-accent border border-transparent"
         render={
           <PageLink
             href={path}
@@ -128,35 +129,51 @@ function NavigationGroup({
 
 function NavigationAccount({
   name,
+  organization,
   active,
   iconOnly,
   closeNavigation,
 }: {
   name: string
+  organization: string
   active: boolean
   iconOnly: boolean
   closeNavigation: () => void
 }) {
   return (
-    <SidebarFooter className="border-sidebar-border shrink-0 border-t p-2">
+    <SidebarFooter
+      className={cn('border-sidebar-border shrink-0 border-t', iconOnly ? 'p-1' : 'p-2')}
+    >
       <PageLink
         href="/setup/account"
         aria-label={m.keylo_account()}
+        aria-description={[name, organization].filter(Boolean).join(' · ')}
         aria-current={active ? 'page' : undefined}
-        title={name}
+        title={[name, organization].filter(Boolean).join(' · ')}
         onClick={closeNavigation}
         className={cn(
-          'hover:bg-sidebar-accent focus-visible:ring-sidebar-ring flex min-w-0 items-center gap-2.5 rounded-lg p-1.5 focus-visible:ring-2 focus-visible:outline-none',
-          active && 'bg-sidebar-accent',
+          'hover:bg-sidebar-accent focus-visible:ring-sidebar-ring flex min-w-0 items-center gap-2.5 rounded-lg border border-transparent p-2 focus-visible:ring-2 focus-visible:outline-none',
+          iconOnly && 'justify-center gap-0 p-0.5',
+          active &&
+            'bg-keylo-navigation-selected border-keylo-navigation-accent/25 text-keylo-navigation-accent',
         )}
       >
-        <span className="bg-sidebar-primary/10 text-sidebar-primary flex size-9 shrink-0 items-center justify-center rounded-lg">
+        <span
+          className={cn(
+            'bg-sidebar-primary/10 text-sidebar-primary flex shrink-0 items-center justify-center rounded-lg',
+            iconOnly ? 'size-8' : 'size-9',
+          )}
+        >
           <UserRound aria-hidden="true" className="size-5" />
         </span>
         {!iconOnly && (
           <span className="grid min-w-0 flex-1 leading-tight">
             <span className="truncate text-sm font-medium">{name}</span>
-            <span className="text-muted-foreground truncate text-xs">{m.keylo_account()}</span>
+            {organization && (
+              <span className="text-muted-foreground truncate text-xs" title={organization}>
+                {organization}
+              </span>
+            )}
           </span>
         )}
       </PageLink>
@@ -271,7 +288,19 @@ function ConsoleNavigation({ siteName, current }: { siteName: string; current: s
         </SidebarContent>
         {session && (
           <NavigationAccount
-            name={session.user.display_name ?? session.user.name}
+            name={
+              safe
+                ? (session.user.display_name ?? session.user.name)
+                : transitioning
+                  ? m.keylo_session_transition()
+                  : m.keylo_session_unknown()
+            }
+            organization={
+              safe
+                ? (session.organizations.find((org) => org.id === session.active_organization_id)
+                    ?.name ?? m.keylo_choose_org())
+                : ''
+            }
             active={current === '/setup/account'}
             iconOnly={iconOnly}
             closeNavigation={() => setOpenMobile(false)}
@@ -306,12 +335,10 @@ function HeaderBreadcrumb({ current }: { current: string }) {
 }
 
 function ConsoleHeader({ current }: { current: string }) {
-  const { session, transitioning, logoutUncertain, organizationUncertain } = useKeylo()
   const { isMobile, openMobile, open, toggleSidebar } = useSidebar()
   const expanded = isMobile ? openMobile : open
-  const active = session?.organizations.find((org) => org.id === session.active_organization_id)
   return (
-    <header className="border-header-border bg-header text-header-foreground sticky top-0 z-30 flex min-h-14 items-center justify-between gap-2 border-b px-3 py-1.5 sm:px-4">
+    <header className="border-header-border bg-header text-header-foreground sticky top-0 z-30 flex min-h-16 items-center justify-between gap-2 border-b px-3 py-1.5 sm:px-4">
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <Button
           type="button"
@@ -328,28 +355,6 @@ function ConsoleHeader({ current }: { current: string }) {
         <HeaderBreadcrumb current={current} />
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
-        <div className="flex w-24 min-w-0 items-center gap-1.5 sm:w-44 sm:gap-2">
-          <span className="bg-muted text-muted-foreground flex size-7 shrink-0 items-center justify-center rounded-full">
-            <UserRound aria-hidden="true" className="size-4" />
-          </span>
-          <div className="grid min-w-0 leading-tight">
-            {session && (
-              <span
-                className="truncate text-xs font-medium"
-                title={session.user.display_name ?? session.user.name}
-              >
-                {session.user.display_name ?? session.user.name}
-              </span>
-            )}
-            <span className="text-muted-foreground truncate text-xs" title={active?.name}>
-              {transitioning
-                ? m.keylo_session_transition()
-                : logoutUncertain || organizationUncertain
-                  ? m.keylo_session_unknown()
-                  : (active?.name ?? m.keylo_choose_org())}
-            </span>
-          </div>
-        </div>
         <div className="flex items-center gap-0.5 [&_button]:size-8">
           <ThemeSwitch />
           <LocaleSwitch />

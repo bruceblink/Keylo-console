@@ -23,6 +23,9 @@
   --border: oklch(0.915 0.008 255);
   --input: oklch(0.915 0.008 255);
   --ring: oklch(0.32 0 0);
+  --keylo-navigation-accent: oklch(0.48 0.17 35);
+  --keylo-navigation-selected: oklch(0.97 0.018 35);
+  --keylo-navigation-border: oklch(0.64 0.012 255);
   --chart-1: var(--primary);
   --chart-2: oklch(0.42 0 0);
   --chart-3: oklch(0.55 0 0);
@@ -88,6 +91,9 @@
 }
 
 .dark {
+  --keylo-navigation-accent: oklch(0.75 0.13 35);
+  --keylo-navigation-selected: oklch(0.28 0.045 35);
+  --keylo-navigation-border: oklch(0.56 0.012 255);
   --background: oklch(0.1822 0 0);
   --foreground: oklch(0.91973 0.00403 286.32);
   --card: oklch(0.21342 0 0);
@@ -283,6 +289,8 @@
 
 /* 浅色模式下的半深色侧边栏（仅作用于侧栏子树，不污染主内容区） */
 :root:not(.dark) [data-sidebar-theme='dark'] {
+  --keylo-navigation-accent: oklch(0.75 0.13 35);
+  --keylo-navigation-selected: oklch(0.28 0.045 35);
   --sidebar: oklch(0.165 0.014 260);
   --sidebar-foreground: oklch(0.925 0.008 255);
   --sidebar-primary: var(--surface-dark-primary);
@@ -403,6 +411,9 @@
   --color-sidebar-active-foreground: var(--sidebar-active-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-keylo-navigation-accent: var(--keylo-navigation-accent);
+  --color-keylo-navigation-selected: var(--keylo-navigation-selected);
+  --color-keylo-navigation-border: var(--keylo-navigation-border);
   --color-header: var(--header);
   --color-header-foreground: var(--header-foreground);
   --color-header-border: var(--header-border);

@@ -5,6 +5,7 @@ import {
   checkMobileHistory,
   checkSidebarKeyboard,
 } from './console-navigation-behavior'
+import { failure } from './contract-server'
 import { test } from './org-contract-cases'
 import { orgLogin } from './org-contract-ui'
 
@@ -145,6 +146,73 @@ test('organization dashboard displays recorded zero counts and changes range', a
   await expect(page.getByRole('table').locator('tbody td')).toHaveText(Array(28).fill('0'))
   await expect(page.getByText('本期记录 0 次管理操作。', { exact: true })).toBeVisible()
   expect(orgApi.reads).toContain('/organizations/org-first/dashboard/metrics?range=7d')
+})
+
+test('account identity appears only in the sidebar with the current organization', async ({
+  page,
+  orgApi,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await orgLogin(page)
+  const navigation = page.getByRole('navigation', { name: '管理导航' })
+  const account = navigation.getByRole('link', { name: '个人账户' })
+  await expect(account).toContainText('First organization')
+  await expect(page.locator('header').getByText('First organization', { exact: true })).toHaveCount(
+    0,
+  )
+  await expect(page.locator('header').getByText('Test administrator', { exact: true })).toHaveCount(
+    0,
+  )
+  await account.click()
+  await page.getByLabel('当前组织', { exact: true }).selectOption('org-second')
+  await page.getByRole('button', { name: '切换组织' }).click()
+  await expect(account).toContainText('Second organization')
+  await expect(account).not.toContainText('First organization')
+  expect(orgApi.selected).toBe('org-second')
+})
+
+test('sidebar hides the previous organization while the session is uncertain', async ({
+  page,
+  orgApi,
+}) => {
+  await orgLogin(page)
+  const account = page.getByRole('navigation', { name: '管理导航' }).getByRole('link', {
+    name: '个人账户',
+  })
+  await account.click()
+  await page.getByLabel('当前组织', { exact: true }).selectOption('org-second')
+  orgApi.override('PUT', '/session/organization', () => failure(503, 'unavailable'))
+  orgApi.override('GET', '/session', () => failure(503, 'unavailable'))
+  await page.getByRole('button', { name: '切换组织' }).click()
+  await expect(account).toContainText('无法确认当前组织')
+  await expect(account).not.toContainText('First organization')
+  await expect(account).not.toContainText('Second organization')
+})
+
+test('collapsed sidebar centers the account icon and keeps its link focusable', async ({
+  page,
+  orgApi,
+}) => {
+  await orgLogin(page)
+  await page.getByRole('button', { name: '收起导航', exact: true }).click()
+  const account = page.getByRole('navigation', { name: '管理导航' }).getByRole('link', {
+    name: '个人账户',
+  })
+  await account.focus()
+  await expect(account).toBeFocused()
+  await expect
+    .poll(() =>
+      account.evaluate((link) => {
+        const footer = link.parentElement!.getBoundingClientRect()
+        const icon = link.firstElementChild!.getBoundingClientRect()
+        return {
+          centered: Math.abs(footer.left + footer.width / 2 - (icon.left + icon.width / 2)) <= 1,
+          contained: icon.left >= footer.left && icon.right <= footer.right,
+        }
+      }),
+    )
+    .toEqual({ centered: true, contained: true })
+  expect(orgApi.unexpected).toEqual([])
 })
 
 test('product shell retains desktop navigation state across authorized page navigation', async ({

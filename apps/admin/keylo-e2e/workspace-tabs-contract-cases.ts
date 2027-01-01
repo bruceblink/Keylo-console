@@ -4,6 +4,59 @@ import { failure } from './contract-server'
 import { test } from './org-contract-cases'
 import { orgLogin } from './org-contract-ui'
 
+test('workspace page links have visible borders and a distinct current page', async ({
+  page,
+  orgApi,
+}) => {
+  await orgLogin(page)
+  await page.goto('/setup/account')
+  const tabs = page.getByRole('navigation', { name: '已打开的页面' })
+  const home = tabs.getByRole('link', { name: '切换到页面 管理概览' })
+  const account = tabs.getByRole('link', { name: '切换到页面 个人账户' })
+  await expect(account).toHaveAttribute('aria-current', 'page')
+  await expect(home).toBeVisible()
+  const borders = await account.evaluate((link) => {
+    const current = link.parentElement!
+    const previous = current.previousElementSibling!
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 1
+    const context = canvas.getContext('2d')!
+    function color(value: string) {
+      context.clearRect(0, 0, 1, 1)
+      context.fillStyle = value
+      context.fillRect(0, 0, 1, 1)
+      return [...context.getImageData(0, 0, 1, 1).data]
+    }
+    const active = getComputedStyle(current)
+    const inactive = getComputedStyle(previous)
+    const indicator = getComputedStyle(current, '::after')
+    return {
+      current: [
+        active.borderTopStyle,
+        parseFloat(active.borderTopWidth),
+        color(active.borderTopColor),
+      ],
+      previous: [
+        inactive.borderTopStyle,
+        parseFloat(inactive.borderTopWidth),
+        color(inactive.borderTopColor),
+      ],
+      indicator: [
+        indicator.borderBottomStyle,
+        parseFloat(indicator.borderBottomWidth),
+        color(indicator.borderBottomColor),
+      ],
+    }
+  })
+  for (const border of [borders.current, borders.previous, borders.indicator]) {
+    expect(border[0]).toBe('solid')
+    expect(border[1]).toBeGreaterThan(0)
+    expect((border[2] as number[])[3]).toBeGreaterThan(0)
+  }
+  expect(borders.current[2]).not.toEqual(borders.previous[2])
+  expect(orgApi.unexpected).toEqual([])
+})
+
 test('workspace tabs pin, restore and close across reloads', async ({ page, orgApi }) => {
   await orgLogin(page)
   await page.goto('/setup/account')

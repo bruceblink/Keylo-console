@@ -143,7 +143,7 @@ function PageTabs({
   const { feedback, writer, tabs, setTabs, activeTab, stale, writing, reload, refresh, close } =
     useWorkspaceTabs(current, userId, initial)
   return (
-    <div className="border-border border-b px-2 sm:px-4">
+    <div className="border-border bg-muted/25 border-b px-2 sm:px-4">
       <WorkspaceTabBar
         tabs={tabs}
         current={current}
@@ -194,7 +194,7 @@ function WorkspaceTabBar({
   const pages = [{ path: homeTab, pinned: true }, ...tabs]
   return (
     <nav aria-label={m.keylo_open_pages()} className="flex min-h-10 items-center gap-2">
-      <ul className="flex min-w-0 flex-1 [scrollbar-width:none] items-end gap-1 overflow-x-auto pt-1.5">
+      <ul className="flex min-w-0 flex-1 [scrollbar-width:none] items-center gap-1.5 overflow-x-auto px-0.5 py-2">
         {pages.map(({ path, pinned }) => {
           const Icon = pageIcon(path)
           return (
@@ -202,9 +202,9 @@ function WorkspaceTabBar({
               key={path}
               ref={current === path ? activeTab : undefined}
               className={cn(
-                'text-muted-foreground flex h-8 shrink-0 items-center rounded-t-lg border border-transparent',
+                'text-muted-foreground bg-background/70 border-keylo-navigation-border hover:bg-muted relative flex h-9 shrink-0 items-center rounded-lg border',
                 current === path &&
-                  'border-border bg-background text-foreground -mb-px border-b-background',
+                  'border-keylo-navigation-accent/55 bg-keylo-navigation-selected text-foreground after:border-keylo-navigation-accent after:absolute after:inset-x-3 after:bottom-0 after:border-b-2',
               )}
             >
               <PageLink
@@ -213,7 +213,13 @@ function WorkspaceTabBar({
                 aria-current={current === path ? 'page' : undefined}
                 className="hover:text-foreground focus-visible:ring-ring flex items-center gap-1.5 rounded-md px-2.5 py-1 text-sm focus-visible:ring-2 focus-visible:outline-none"
               >
-                <Icon aria-hidden="true" className="size-3.5 shrink-0" />
+                <Icon
+                  aria-hidden="true"
+                  className={cn(
+                    'size-3.5 shrink-0',
+                    current === path && 'text-keylo-navigation-accent',
+                  )}
+                />
                 {consolePageTitle(path)}
               </PageLink>
               {path === homeTab ? (
