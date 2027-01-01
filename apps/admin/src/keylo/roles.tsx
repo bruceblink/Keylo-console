@@ -13,6 +13,8 @@ import { useOrgAccess } from './org-access'
 import { Pagination } from './org-ui'
 import { RoleCreateDialog } from './role-create-dialog'
 import { RoleDetailDrawer } from './role-detail'
+import { canEditOrganizationRole } from './role-display'
+import { RoleEditDialog } from './role-edit-dialog'
 import { RolePageHeader } from './role-page-header'
 import { RolesList } from './roles-list'
 import { useKeylo } from './store'
@@ -24,6 +26,7 @@ export function RolesPage({ organizationId }: { organizationId: string }) {
   const [roleId, setRoleId] = useState<string>()
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState(false)
+  const [listEditId, setListEditId] = useState<string>()
   const [statusIntent, setStatusIntent] = useState<RoleStatus>()
   const trigger = useRef<HTMLButtonElement>(null)
   const createTrigger = useRef<HTMLButtonElement>(null)
@@ -32,13 +35,28 @@ export function RolesPage({ organizationId }: { organizationId: string }) {
     session?.organizations.find((org) => org.id === organizationId)?.name ?? organizationId
   const { can, handleError, refreshSession } = useOrgAccess()
   const mayCreate = can('organization.roles.read') && can('organization.roles.create')
+  const mayEdit = canEditOrganizationRole(can)
   function created(id: string) {
     setCreating(false)
     setRoleId(id)
     trigger.current = createTrigger.current
   }
   const writer = useBusinessWrite({ type: 'organization', organizationId }, 'roles', created)
+  function closeListEdit() {
+    setListEditId(undefined)
+    const button = trigger.current
+    requestAnimationFrame(() => {
+      if (button?.isConnected) {
+        button.focus()
+      }
+    })
+  }
   function edited(id?: string) {
+    if (listEditId) {
+      closeListEdit()
+      void refreshSession()
+      return
+    }
     setEditing(false)
     setStatusIntent(undefined)
     if (id) {
@@ -79,10 +97,18 @@ export function RolesPage({ organizationId }: { organizationId: string }) {
           query={query}
           seconds={seconds}
           allowed={can('organization.roles.read')}
+          organizationId={organizationId}
+          mayEdit={mayEdit}
+          editBlocked={editWriter.blocked}
           onPageChange={setPage}
           onOpen={(role, button) => {
             trigger.current = button
             setRoleId(role.id)
+          }}
+          onEdit={(role, button) => {
+            trigger.current = button
+            editWriter.clear()
+            setListEditId(role.id)
           }}
         />
       </ListPanel>
@@ -96,6 +122,15 @@ export function RolesPage({ organizationId }: { organizationId: string }) {
             setCreating(false)
             requestAnimationFrame(() => createTrigger.current?.focus())
           }}
+        />
+      )}
+      {listEditId && mayEdit && (
+        <RoleEditDialog
+          organizationId={organizationId}
+          roleId={listEditId}
+          writer={editWriter}
+          onEdited={edited}
+          onClose={closeListEdit}
         />
       )}
       <RoleDetailDrawer
@@ -133,14 +168,22 @@ function RolesResults({
   query,
   seconds,
   allowed,
+  organizationId,
+  mayEdit,
+  editBlocked,
   onPageChange,
   onOpen,
+  onEdit,
 }: {
   query: UseQueryResult<Awaited<ReturnType<typeof keyloClient.listOrganizationRoles>>>
   seconds: number
   allowed: boolean
+  organizationId: string
+  mayEdit: boolean
+  editBlocked: boolean
   onPageChange: (page: number) => void
   onOpen: (role: Role, button: HTMLButtonElement) => void
+  onEdit: (role: Role, button: HTMLButtonElement) => void
 }) {
   return (
     <>
@@ -159,7 +202,14 @@ function RolesResults({
       )}
       {query.data && allowed && (
         <>
-          <RolesList roles={query.data.items} onOpen={onOpen} />
+          <RolesList
+            roles={query.data.items}
+            organizationId={organizationId}
+            mayEdit={mayEdit}
+            editBlocked={editBlocked}
+            onOpen={onOpen}
+            onEdit={onEdit}
+          />
           {query.data.items.length > 0 && (
             <ListPanelFooter>
               <Pagination

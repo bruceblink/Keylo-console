@@ -13,6 +13,8 @@ import { organizationKey, readOrganization } from './member-queries'
 import { PageLink } from './navigation'
 import { Can, useOrgAccess } from './org-access'
 import {
+  canEditOrganizationRole,
+  canManageRole,
   RoleOrigin,
   roleName,
   RolePermissions,
@@ -95,11 +97,7 @@ function RoleDetailActions({
   onEdit: () => void
   onStatus: (status: RoleStatus) => void
 }) {
-  const manageable =
-    mayEdit &&
-    role.owner_organization_id === organizationId &&
-    ((role.status === 'active' && role.grantable && role.removable) ||
-      (role.status === 'disabled' && role.restriction_reason === 'role_disabled'))
+  const manageable = canManageRole(role, organizationId, mayEdit)
   return (
     <>
       {manageable && role.status === 'active' && (
@@ -185,8 +183,7 @@ function useRoleDetail(organizationId: string, roleId?: string) {
   const version = useKeylo((state) => state.scopeVersion)
   const allowed = can('organization.roles.read')
   const membersAllowed = can('organization.members.read') && can('organization.members.roles.read')
-  const mayEdit =
-    can('organization.roles.write') && membersAllowed && can('organization.members.roles.write')
+  const mayEdit = canEditOrganizationRole(can)
   const query = useQuery({
     queryKey: [...organizationKey(organizationId), 'role-detail', roleId, version],
     queryFn: roleId

@@ -84,6 +84,91 @@ function record(request: Request) {
   }
 }
 
+test('role permission menu opens editing directly and returns keyboard focus', async ({
+  page,
+  orgApi,
+}) => {
+  const state = installRole(orgApi)
+  const writes: ReturnType<typeof record>[] = []
+  orgApi.override('PUT', rolePath, (request) => {
+    writes.push(record(request))
+    state.role = { ...state.role, name: '字典查看员', permissions: [catalog[0]] }
+    state.version = nextEtag
+    return { status: 200, json: state.role, headers: { ETag: state.version } }
+  })
+  await orgLogin(page)
+  await page.goto('/organization/roles')
+  const menu = page.getByRole('button', { name: '权限管理 参数查看员', exact: true })
+  await menu.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('menuitem', { name: '查看权限' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('menuitem', { name: '查看权限' })).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(page.getByRole('menuitem', { name: '编辑权限' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  const dialog = page.getByRole('dialog', { name: '编辑角色' })
+  await expect(dialog.getByLabel('角色名称', { exact: true })).toHaveValue(initial.name)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(menu).toBeFocused()
+  await menu.click()
+  await page.getByRole('menuitem', { name: '编辑权限' }).click()
+  await review(page)
+  await dialog.getByRole('button', { name: '确认保存', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '权限管理 字典查看员' })).toBeVisible()
+  expect(writes).toHaveLength(1)
+  expect(writes[0].body).toEqual({ name: '字典查看员', permissions: [catalog[0]] })
+})
+
+test('role permission menu prevents editing shared, disabled and unauthorized roles', async ({
+  page,
+  orgApi,
+}) => {
+  installRole(orgApi)
+  const shared = {
+    ...initial,
+    id: 'shared-role',
+    name: '共享角色',
+    owner_organization_id: undefined,
+  }
+  const disabled = {
+    ...initial,
+    id: 'disabled-role',
+    name: '停用角色',
+    status: 'disabled',
+    grantable: false,
+    removable: false,
+    restriction_reason: 'role_disabled',
+  }
+  orgApi.override('GET', roles, () => ({
+    status: 200,
+    json: {
+      items: [initial, shared, disabled],
+      pagination: { page: 1, page_size: 20, total: 3, total_pages: 1 },
+    },
+  }))
+  await orgLogin(page)
+  await page.goto('/organization/roles')
+  async function checkReadOnlyMenu(name: string) {
+    await page.getByRole('button', { name: `权限管理 ${name}`, exact: true }).click()
+    await expect(page.getByRole('menuitem', { name: '查看权限' })).toBeVisible()
+    await expect(page.getByRole('menuitem', { name: '编辑权限' })).toHaveCount(0)
+    await page.keyboard.press('Escape')
+  }
+  await checkReadOnlyMenu('共享角色')
+  await checkReadOnlyMenu('停用角色')
+  orgApi.permissions = permissions.filter((p) => p !== 'organization.members.roles.write')
+  await page.reload()
+  await page.getByRole('button', { name: '权限管理 参数查看员', exact: true }).click()
+  await expect(page.getByRole('menuitem', { name: '编辑权限' })).toHaveCount(0)
+  await page.getByRole('menuitem', { name: '查看权限' }).click()
+  await expect(page.getByRole('dialog', { name: '角色详情' })).toBeVisible()
+})
+
 test('organization role editing reviews changes, cancels and opens the updated detail', async ({
   page,
   orgApi,

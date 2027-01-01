@@ -1,11 +1,31 @@
 import { m } from '@/paraglide/messages.js'
 
-import type { Role } from './contracts'
+import type { OrganizationPermission, Role } from './contracts'
 import { ListStatus } from './list-panel'
 import { permissionLabel, roleLabel } from './org-ui'
 
 export function roleName(role: Role) {
   return role.owner_organization_id === undefined ? roleLabel(role.name) : role.name
+}
+
+/** 角色详情和列表使用相同的当前组织管理条件。 */
+export function canManageRole(role: Role, organizationId: string, mayEdit: boolean) {
+  return (
+    mayEdit &&
+    role.owner_organization_id === organizationId &&
+    ((role.status === 'active' && role.grantable && role.removable) ||
+      (role.status === 'disabled' && role.restriction_reason === 'role_disabled'))
+  )
+}
+
+export function canEditOrganizationRole(can: (permission: OrganizationPermission) => boolean) {
+  return (
+    can('organization.roles.read') &&
+    can('organization.roles.write') &&
+    can('organization.members.read') &&
+    can('organization.members.roles.read') &&
+    can('organization.members.roles.write')
+  )
 }
 
 export function RoleOrigin({ role }: { role: Role }) {
