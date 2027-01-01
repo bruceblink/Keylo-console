@@ -422,7 +422,7 @@ export function ParametersPage({ scope }: { scope: BusinessScope }) {
                 ) : (
                   <BusinessCompactLabel
                     full={m.business_inherited()}
-                    short={m.business_default()}
+                    short={m.users_diagnose_inherit()}
                   />
                 )}
               </ListStatus>

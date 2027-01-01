@@ -263,7 +263,7 @@ export function BusinessCompactLabel({ full, short }: { full: string; short: str
   return (
     <>
       <span className="@max-[36rem]/list-panel:hidden">{full}</span>
-      <span className="hidden @max-[36rem]/list-panel:inline">
+      <span className="hidden @max-[36rem]/list-panel:inline" title={full}>
         <span aria-hidden="true">{short}</span>
         <span className="sr-only">{full}</span>
       </span>

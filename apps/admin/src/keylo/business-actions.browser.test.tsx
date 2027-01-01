@@ -114,14 +114,21 @@ async function mount(
   return host
 }
 
-function checkParameterLayout(host: HTMLElement, record: Parameter) {
+function checkParameterLayout(host: HTMLElement, record: Parameter, width: number) {
   const table = host.querySelector('table')!
   const cells = [...table.querySelectorAll<HTMLElement>('tbody td')]
   const region = table.parentElement!
   expect(cells).toHaveLength(4)
   expect(table.querySelectorAll('thead th')).toHaveLength(4)
   expect(region.scrollWidth).toBeLessThanOrEqual(region.clientWidth + 1)
-  expect(cells[0]!.clientWidth / table.clientWidth).toBeGreaterThanOrEqual(0.35)
+  expect(cells[0]!.clientWidth / table.clientWidth).toBeGreaterThanOrEqual(0.43)
+  expect(cells[2]!.clientWidth / table.clientWidth).toBeLessThanOrEqual(0.21)
+  const name = cells[0]!.querySelector('.business-table-value > .grid > span')!
+  const range = document.createRange()
+  range.selectNodeContents(name)
+  const lines = Array.from(range.getClientRects(), (rect) => rect.width)
+  expect(lines.length).toBeLessThanOrEqual(width === 360 ? 1 : 2)
+  expect(Math.max(...lines) - Math.min(...lines)).toBeLessThanOrEqual(16)
   const key = cells[0]!.querySelector<HTMLElement>('.business-table-key')!
   expect(key.textContent).toBe(record.key)
   expect(key.getBoundingClientRect().height).toBeLessThanOrEqual(40)
@@ -139,27 +146,92 @@ test.each([320, 360])('组织参数表在 %ipx 下保留四列和可操作入口
   const host = await mount(
     <ParametersPage scope={scope} />,
     ['organization.parameters.read', 'organization.parameters.write'],
-    width,
+    width - 8,
     'zh-CN',
   )
   await expect.element(page.getByRole('button', { name: '编辑' })).toBeVisible()
-  checkParameterLayout(host, record)
+  checkParameterLayout(host, record, width)
 })
 
 test.each([320, 360])('平台参数表在 %ipx 下保留四列和完整键详情', async (width) => {
   const record: Parameter = { ...parameter, key: 'workbench.announcement_limit' }
   vi.spyOn(keyloClient, 'listPlatformParameters').mockResolvedValue(pageData([record]))
   vi.spyOn(keyloClient, 'getPlatformParameter').mockResolvedValue({ data: record, etag })
-  const host = await mount(<ParametersPage scope={{ type: 'platform' }} />, [], width, 'zh-CN', [
-    'platform.parameters.read',
-    'platform.parameters.write',
-  ])
+  const host = await mount(
+    <ParametersPage scope={{ type: 'platform' }} />,
+    [],
+    width - 8,
+    'zh-CN',
+    ['platform.parameters.read', 'platform.parameters.write'],
+  )
   await expect.element(page.getByRole('button', { name: '编辑' })).toBeVisible()
-  checkParameterLayout(host, record)
+  checkParameterLayout(host, record, width)
   await page.getByRole('button', { name: '查看详情' }).click()
   await expect
     .element(page.getByRole('dialog').getByText(record.key, { exact: true }))
     .toBeVisible()
+})
+
+test.each([320, 360])(
+  'English parameter names and status remain readable at %ipx',
+  async (width) => {
+    vi.spyOn(keyloClient, 'listOrganizationParameters').mockResolvedValue(pageData([parameter]))
+    const host = await mount(
+      <ParametersPage scope={scope} />,
+      ['organization.parameters.read', 'organization.parameters.write'],
+      width - 8,
+    )
+    await expect.element(page.getByRole('button', { name: 'Edit' })).toBeVisible()
+    const table = host.querySelector('table')!
+    const cells = [...table.querySelectorAll<HTMLElement>('tbody td')]
+    const name = cells[0]!.querySelector('.business-table-value > .grid > span')!
+    const range = document.createRange()
+    range.selectNodeContents(name)
+    expect(range.getClientRects().length).toBeLessThanOrEqual(2)
+    const text = name.firstChild!
+    for (const word of name.textContent!.matchAll(/\S+/g)) {
+      range.setStart(text, word.index)
+      range.setEnd(text, word.index + word[0].length)
+      expect(range.getClientRects().length).toBe(1)
+    }
+    expect(cells[0]!.clientWidth / table.clientWidth).toBeGreaterThanOrEqual(0.43)
+    const status = cells[2]!.querySelector<HTMLElement>('[title="Inherit platform default"]')!
+    expect(getComputedStyle(status).display).not.toBe('none')
+    expect(status.querySelector('.sr-only')?.textContent).toBe('Inherit platform default')
+    const shortStatus = status.firstElementChild!
+    range.selectNodeContents(shortStatus)
+    expect(range.getClientRects().length).toBe(1)
+    expect(range.getBoundingClientRect().width).toBeLessThanOrEqual(cells[2]!.clientWidth + 1)
+    for (const word of shortStatus.textContent!.matchAll(/\S+/g)) {
+      range.setStart(shortStatus.firstChild!, word.index)
+      range.setEnd(shortStatus.firstChild!, word.index + word[0].length)
+      expect(range.getClientRects().length).toBe(1)
+    }
+    for (const header of table.querySelectorAll('th')) {
+      range.selectNodeContents(header)
+      expect(range.getBoundingClientRect().width).toBeLessThanOrEqual(header.clientWidth + 1)
+    }
+    expect(table.parentElement!.scrollWidth).toBeLessThanOrEqual(
+      table.parentElement!.clientWidth + 1,
+    )
+  },
+)
+
+test('desktop parameter table retains the full status and automatic column layout', async () => {
+  vi.spyOn(keyloClient, 'listOrganizationParameters').mockResolvedValue(pageData([parameter]))
+  const host = await mount(
+    <ParametersPage scope={scope} />,
+    ['organization.parameters.read', 'organization.parameters.write'],
+    900,
+  )
+  await expect.element(page.getByRole('button', { name: 'Edit' })).toBeVisible()
+  const table = host.querySelector('table')!
+  expect(getComputedStyle(table).tableLayout).toBe('auto')
+  const status = table.querySelector<HTMLElement>('[title="Inherit platform default"]')!
+  expect(getComputedStyle(status).display).toBe('none')
+  expect(table.querySelector('tbody td:nth-child(3)')?.textContent).toContain(
+    'Inherit platform default',
+  )
 })
 
 test.each([320, 390])(
@@ -179,6 +251,7 @@ test.each([320, 390])(
     const headers = [...host.querySelectorAll<HTMLElement>('thead th')]
     expect(headers).toHaveLength(4)
     const table = row.closest('table')!
+    expect(cells[1]!.clientWidth / table.clientWidth).toBeGreaterThanOrEqual(0.27)
     const bounds = table.getBoundingClientRect()
     for (const [index, cell] of cells.entries()) {
       const rect = cell.getBoundingClientRect()

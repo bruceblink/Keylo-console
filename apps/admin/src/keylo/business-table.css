@@ -19,7 +19,7 @@
     width: 100%;
     table-layout: fixed;
   }
-  .business-table table:has(> thead > tr > th:nth-child(4):last-child) :is(th, td) {
+  .business-table :where(table:has(> thead > tr > th:nth-child(4):last-child)) :is(th, td) {
     min-width: 0;
     padding-inline: 0.25rem;
     white-space: normal;
@@ -38,19 +38,45 @@
     width: 24%;
   }
   [data-business-compact='parameters'] th:nth-child(1) {
-    width: 39%;
+    width: 46%;
   }
   [data-business-compact='parameters'] th:nth-child(2) {
-    width: 15%;
+    width: 13.5%;
   }
   [data-business-compact='parameters'] th:nth-child(3) {
-    width: 22%;
+    width: 20%;
+  }
+  [data-business-compact='parameters'] th:nth-child(4) {
+    width: 20.5%;
+  }
+  [data-business-compact='parameters'] td:first-child {
+    padding-inline: 0;
+  }
+  [data-business-compact='parameters'] th {
+    white-space: nowrap;
+    overflow-wrap: normal;
+    padding-inline: 0;
+  }
+  [data-business-compact='parameters'] td:nth-child(3),
+  [data-business-compact='parameters'] td:last-child {
+    padding-inline: 0;
+  }
+  [data-business-compact='parameters'] [data-slot='list-status'] {
+    display: inline-block;
+    width: auto;
+    padding-inline: 0;
+    overflow-wrap: normal;
+    white-space: nowrap;
+  }
+  [data-business-compact='parameters'] [data-slot='list-status'] > :last-child {
+    white-space: nowrap;
+    overflow-wrap: normal;
   }
   [data-business-compact='dictionaries'] th:nth-child(1) {
-    width: 34%;
+    width: 29%;
   }
   [data-business-compact='dictionaries'] th:nth-child(2) {
-    width: 23%;
+    width: 28%;
   }
   [data-business-compact='dictionaries'] th:nth-child(3) {
     width: 19%;
@@ -61,6 +87,11 @@
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  [data-business-compact='parameters'] .business-table-value > .grid > span:first-child,
+  :where(.business-table) [data-slot='list-status'] {
+    text-wrap: balance;
   }
   .business-table [data-slot='list-status'] {
     max-width: 100%;
