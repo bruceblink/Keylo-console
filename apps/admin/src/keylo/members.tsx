@@ -158,6 +158,9 @@ function MemberList({
               </ListCell>
               {canReadRoles && (
                 <ListCell className="text-end">
+                  <span className="organization-directory-field-label">
+                    {m.keylo_member_actions()}
+                  </span>
                   <Button
                     variant="outline"
                     size="sm"

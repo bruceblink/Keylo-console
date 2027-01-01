@@ -16,10 +16,10 @@
 
   .organization-directory-table [data-slot='table-body'] [data-slot='table-row'] {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) minmax(5rem, 32%);
     align-items: start;
     padding: 0.75rem 1rem;
-    gap: 0.5rem 0.75rem;
+    gap: 0.5rem 0;
   }
 
   .organization-directory-table [data-slot='table-cell'] {
@@ -31,9 +31,37 @@
     border: 0;
     text-align: start;
     white-space: normal;
+    overflow-wrap: anywhere;
   }
 
+  /* 名称和状态并排显示，状态前的线分隔两组内容。 */
+  .organization-directory-table [data-slot='table-cell']:nth-child(2) {
+    border-inline-start: 1px solid var(--border);
+    padding-inline-start: 0.75rem;
+  }
+
+  /* 后续权限和操作占整行，边线标出独立字段的范围。 */
   .organization-directory-table [data-slot='table-cell']:nth-child(n + 3) {
     grid-column: 1 / -1;
+    border-block-start: 1px solid var(--border);
+    border-inline-start: 1px solid var(--border);
+    padding: 0.5rem 0 0 0.75rem;
   }
+
+  .organization-directory-table [data-slot='table-cell']:last-child.text-end {
+    display: grid;
+    justify-items: end;
+    gap: 0.25rem;
+  }
+
+  .organization-directory-table .organization-directory-field-label {
+    display: block;
+    justify-self: start;
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
+  }
+}
+
+.organization-directory-field-label {
+  display: none;
 }

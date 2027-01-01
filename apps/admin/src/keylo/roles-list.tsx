@@ -134,9 +134,15 @@ export function RolesList({
                 <RoleStatusBadge role={role} />
               </ListCell>
               <ListCell className="whitespace-normal">
+                <span className="organization-directory-field-label">
+                  {m.keylo_role_permissions()}
+                </span>
                 <RolePermissions role={role} />
               </ListCell>
               <ListCell className="text-end whitespace-normal">
+                <span className="organization-directory-field-label">
+                  {m.keylo_member_actions()}
+                </span>
                 <div className="flex flex-wrap items-center justify-end gap-2 @max-xl/list-panel:justify-start">
                   {role.status === 'active' && canManageRole(role, organizationId, mayEdit) && (
                     <Can permission="organization.roles.write">
