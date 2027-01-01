@@ -39,8 +39,12 @@ test('本地密码恢复入口可返回登录并关联密码提示', async ({ pa
   await page.getByRole('link', { name: '返回登录' }).click()
   await expect(page.getByRole('button', { name: '登录', exact: true })).toBeEnabled()
   await page.goto('/account/password-reset#token=synthetic-test-token')
-  await expect(page.getByLabel('新密码')).toHaveAccessibleDescription(
+  await expect(page.getByLabel('新密码', { exact: true })).toHaveAccessibleDescription(
     '使用 8–72 个 UTF-8 字节，并包含大写字母、小写字母、数字和特殊字符。',
+  )
+  await expect(page.getByLabel('确认新密码', { exact: true })).toHaveAttribute(
+    'autocomplete',
+    'new-password',
   )
   expect(orgApi.writes).toHaveLength(0)
 })

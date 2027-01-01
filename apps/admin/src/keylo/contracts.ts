@@ -71,6 +71,7 @@ export const bootstrapSchema = z.strictObject({
   public_url: z.string().nullable(),
   mfa_setup_available: z.boolean(),
   mfa_setup_required: z.boolean(),
+  account_email_enabled: z.boolean().optional(),
   modules: z.array(z.string()),
   login_methods: z.array(z.literal('password')),
   api_version: z.literal('1'),

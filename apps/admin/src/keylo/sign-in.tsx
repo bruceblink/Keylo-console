@@ -179,7 +179,11 @@ export function SignInPage({
       state.bootstrap?.installation === 'ready' &&
       state.bootstrap.modules.includes('organization-management'),
   )
-  const passwordRecovery = useKeylo((state) => state.bootstrap?.mode !== 'standalone-pki')
+  const passwordRecovery = useKeylo(
+    (state) =>
+      state.bootstrap?.mode !== 'standalone-pki' &&
+      state.bootstrap?.account_email_enabled !== false,
+  )
   async function finishRebind() {
     try {
       const next = await keyloClient.bootstrap()

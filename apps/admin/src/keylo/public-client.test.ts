@@ -87,6 +87,44 @@ describe('公共协议请求', () => {
     expect(JSON.parse(body).new_password === password).toBe(true)
   })
 
+  it('邮箱确认先取得同源防伪令牌，并禁止缓存和重定向', async () => {
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json({ csrf_token: 'test-csrf' }))
+      .mockResolvedValueOnce(Response.json({ success: true, data: { email_verified: true } }))
+    vi.stubGlobal('fetch', fetcher)
+    await accountRequest('/v1/auth/email-verification/confirm', { token: 'synthetic' })
+    expect(fetcher.mock.calls.map(([path]) => path)).toEqual([
+      '/api/v1/bootstrap',
+      '/v1/auth/email-verification/confirm',
+    ])
+    expect(fetcher.mock.calls[1]?.[1]).toMatchObject({
+      method: 'POST',
+      cache: 'no-store',
+      redirect: 'error',
+      referrerPolicy: 'no-referrer',
+      headers: { 'X-CSRF-Token': 'test-csrf' },
+    })
+  })
+
+  it('接受重置后无需再次修改密码的新响应', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>().mockResolvedValue(
+        Response.json({
+          success: true,
+          data: { password_reset: true, password_change_required: false },
+        }),
+      ),
+    )
+    await expect(
+      accountRequest('/v1/auth/password-reset/confirm', {
+        token: 'synthetic',
+        new_password: 'Synthetic1!',
+      }),
+    ).resolves.toBeUndefined()
+  })
+
   it('拒绝 HTML、错误状态和缺少成功字段的账户响应', async () => {
     const fetcher = vi
       .fn<typeof fetch>()

@@ -16,7 +16,7 @@ export function PublicAccount({
 }) {
   const [token, setToken] = useState(initialToken)
   const [status, setStatus] = useState<
-    'requested' | 'reset' | 'verified' | 'failed' | 'invalid' | 'unknown'
+    'requested' | 'reset' | 'verified' | 'failed' | 'invalid' | 'mismatch' | 'unknown'
   >()
   const [busy, setBusy] = useState(false)
   const submitting = useRef(false)
@@ -30,6 +30,10 @@ export function PublicAccount({
     const data = new FormData(form)
     const identifier = data.get('identifier')
     const password = data.get('password')
+    if (kind === 'reset' && token && password !== data.get('confirm_password')) {
+      setStatus('mismatch')
+      return
+    }
     if (kind === 'reset' && token && (typeof password !== 'string' || !validPassword(password))) {
       setStatus('invalid')
       return
@@ -37,9 +41,11 @@ export function PublicAccount({
     if (kind === 'reset' && !token && (typeof identifier !== 'string' || !identifier.trim())) {
       return
     }
-    const passwordField = form.elements.namedItem('password')
-    if (passwordField instanceof HTMLInputElement) {
-      passwordField.value = ''
+    for (const name of ['password', 'confirm_password']) {
+      const field = form.elements.namedItem(name)
+      if (field instanceof HTMLInputElement) {
+        field.value = ''
+      }
     }
     submitting.current = true
     setBusy(true)
@@ -75,13 +81,17 @@ export function PublicAccount({
         ? m.keylo_public_reset_done()
         : status === 'verified'
           ? m.keylo_public_verified()
-          : status === 'invalid'
-            ? m.keylo_password_hint()
-            : status === 'unknown'
-              ? m.keylo_public_link_failed()
-              : status === 'failed'
-                ? m.keylo_public_unavailable()
-                : undefined
+          : status === 'mismatch'
+            ? m.keylo_email_password_mismatch()
+            : status === 'invalid'
+              ? m.keylo_password_hint()
+              : status === 'unknown'
+                ? kind === 'verify'
+                  ? m.keylo_email_verify_failed()
+                  : m.keylo_public_link_failed()
+                : status === 'failed'
+                  ? m.keylo_public_unavailable()
+                  : undefined
   return (
     <div lang={locale} className="grid min-w-0 gap-4">
       <h1>{kind === 'verify' ? m.keylo_public_verify() : m.keylo_public_reset()}</h1>
@@ -90,7 +100,10 @@ export function PublicAccount({
           <p
             className="auth-message"
             role={
-              status === 'invalid' || status === 'unknown' || status === 'failed'
+              status === 'invalid' ||
+              status === 'mismatch' ||
+              status === 'unknown' ||
+              status === 'failed'
                 ? 'alert'
                 : 'status'
             }
@@ -99,7 +112,13 @@ export function PublicAccount({
           </p>
         )}
         {!finished && (
-          <PublicAccountForm kind={kind} hasToken={Boolean(token)} busy={busy} onSubmit={submit} />
+          <PublicAccountForm
+            kind={kind}
+            hasToken={Boolean(token)}
+            busy={busy}
+            mismatch={status === 'mismatch'}
+            onSubmit={submit}
+          />
         )}
         <a
           className="text-muted-foreground hover:text-foreground w-fit text-sm underline underline-offset-4"

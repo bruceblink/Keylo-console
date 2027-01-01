@@ -45,6 +45,19 @@ pnpm test:e2e
 不需要打开可见浏览器窗口；真实服务测试仍需独立的 Keylo 环境和合成测试数据。
 无头测试不代替需要人工审阅的视觉验收。
 
+本人邮箱真实测试需要独立的空 Keylo 数据库、启用的本机 SMTP 和 Mailpit。使用
+`KEYLO_E2E_REAL=1`、`KEYLO_E2E_ACCOUNT_EMAIL=1`、`KEYLO_E2E_BASE_URL` 和
+`KEYLO_E2E_SMTP_API_URL`，并从安全来源提供安装凭据和合成账号配置。
+测试通过 Mailpit 本机 API 在内存中读取邮件链接，验证绑定、密码重置、旧会话失效、
+双因素登录和离线恢复码换绑。测试环境使用自签名 HTTPS 时，可通过
+`KEYLO_E2E_TLS_SPKI` 指定测试证书公钥的 Base64 SHA-256 摘要。
+测试只允许本机地址，不保存邮件、密码、验证码或恢复码。该测试会完成安装并修改合成账号，
+须为其单独准备环境。运行命令如下。
+
+```bash
+pnpm --filter @likanug-console/admin exec playwright test -c playwright.keylo.config.ts --project=real --grep 'real email binding'
+```
+
 Playwright contract 项目从 `KEYLO_OPENAPI_FILE` 指定的文件读取配对规格。未设置时，测试可使用相邻的 Keylo 工作目录。CI 根据[配对清单](../.github/keylo-openapi-pair.json)中的固定提交下载 OpenAPI，并核对摘要、版本和唯一操作数。
 
 在仓库根目录校验相邻 Keylo 工作目录中的文件。

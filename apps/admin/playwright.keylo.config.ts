@@ -10,6 +10,11 @@ const baseURL = real
     ? 'http://127.0.0.1:4173'
     : 'http://localhost:5173'
 
+const testSpki = real ? process.env.KEYLO_E2E_TLS_SPKI : undefined
+if (testSpki && (!/^[A-Za-z0-9+/]{43}=$/.test(testSpki) || !baseURL.startsWith('https://'))) {
+  throw new Error('测试证书公钥摘要必须为 SHA-256 Base64，且测试地址必须使用 HTTPS')
+}
+
 if (real) {
   const url = new URL(baseURL)
   if (
@@ -42,11 +47,16 @@ export default defineConfig({
       ? { browserName: 'chromium' as const, viewport: realViewport }
       : devices['Desktop Chrome']),
     ...(process.env.PLAYWRIGHT_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHANNEL } : {}),
-    ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE
+    ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || testSpki
       ? {
           launchOptions: {
-            executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,
-            args: ['--no-sandbox'],
+            ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE
+              ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE }
+              : {}),
+            args: [
+              ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ? ['--no-sandbox'] : []),
+              ...(testSpki ? [`--ignore-certificate-errors-spki-list=${testSpki}`] : []),
+            ],
           },
         }
       : {}),

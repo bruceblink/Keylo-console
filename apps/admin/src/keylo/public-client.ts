@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 export type OidcStep =
   | {
       step: 'login'
@@ -104,12 +106,33 @@ type AccountPath =
   | '/v1/auth/password-reset/confirm'
   | '/v1/auth/email-verification/confirm'
 
+/** 确认邮箱时从同源引导接口取得与当前浏览器匹配的防伪令牌。 */
+async function verificationCsrf() {
+  const response = await checked(
+    await fetch('/api/v1/bootstrap', {
+      ...options,
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    }),
+  )
+  const parsed = z.object({ csrf_token: z.string().min(1) }).safeParse(await response.json())
+  if (!parsed.success) {
+    throw new PublicRequestError(0)
+  }
+  return parsed.data.csrf_token
+}
+
 export async function accountRequest(path: AccountPath, body: Record<string, string>) {
+  const csrf = path === '/v1/auth/email-verification/confirm' ? await verificationCsrf() : undefined
   const response = await checked(
     await fetch(path, {
       ...options,
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        ...(csrf ? { 'X-CSRF-Token': csrf } : {}),
+      },
       body: JSON.stringify(body),
     }),
   )
@@ -130,7 +153,7 @@ export async function accountRequest(path: AccountPath, body: Record<string, str
     path === '/v1/auth/password-reset/request'
       ? data.status === 'accepted'
       : path === '/v1/auth/password-reset/confirm'
-        ? data.password_reset === true && data.password_change_required === true
+        ? data.password_reset === true && typeof data.password_change_required === 'boolean'
         : data.email_verified === true
   if (!valid) {
     throw new PublicRequestError(0)

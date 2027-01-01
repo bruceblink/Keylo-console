@@ -1,3 +1,4 @@
+import { AccountEmailClient } from './account-email-client'
 import {
   accountTotpDisableSchema,
   accountTotpEnrollmentSchema,
@@ -8,7 +9,6 @@ import {
   type AccountTotpPassword,
 } from './account-totp-contracts'
 import { inputValue, requireValue, strongEtag, writeHeaders } from './business-client-support'
-import { DepartmentClient } from './department-client'
 import {
   profileResultSchema,
   profileSchema,
@@ -17,7 +17,7 @@ import {
 } from './profile-contracts'
 
 /** 本人资料由会话确定，响应中的账号 ID 必须与当前会话一致。 */
-export abstract class ProfileClient extends DepartmentClient {
+export abstract class ProfileClient extends AccountEmailClient {
   async getAccountTotp(signal?: AbortSignal) {
     return (
       await this.request('/account/totp', accountTotpStatusSchema, 'GET', undefined, 45000, [200], {

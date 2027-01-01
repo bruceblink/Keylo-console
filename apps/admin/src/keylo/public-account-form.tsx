@@ -8,15 +8,17 @@ export function PublicAccountForm({
   kind,
   hasToken,
   busy,
+  mismatch,
   onSubmit,
 }: {
   kind: 'reset' | 'verify'
   hasToken: boolean
   busy: boolean
+  mismatch: boolean
   onSubmit: (event: FormEvent<HTMLFormElement>) => Promise<void>
 }) {
   return (
-    <form className="grid gap-3" onSubmit={(event) => void onSubmit(event)}>
+    <form method="post" className="grid gap-3" onSubmit={(event) => void onSubmit(event)}>
       {kind === 'reset' &&
         (hasToken ? (
           <>
@@ -31,6 +33,14 @@ export function PublicAccountForm({
             <p id="keylo-public-password-hint" className="text-muted-foreground text-xs">
               {m.keylo_password_hint()}
             </p>
+            <Field
+              name="confirm_password"
+              label={m.keylo_email_confirm_password()}
+              type="password"
+              autoComplete="new-password"
+              error={mismatch ? m.keylo_email_password_mismatch() : undefined}
+              required
+            />
           </>
         ) : (
           <Field

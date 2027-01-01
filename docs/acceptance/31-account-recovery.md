@@ -1,4 +1,4 @@
-# K31-01 账号恢复开发与验收
+# 账号恢复开发与验收
 
 ## 当前状态
 
@@ -12,7 +12,8 @@ OpenAPI 为 `1.24.0`、154 个操作，SHA-256 为
 Console 最终配对候选的 `check:static`、生产构建和规格配对检查通过。708 项单元测试、
 325 项 Chromium 组件测试和 331 项 Playwright 契约测试通过。需要真实环境的 1 项 OIDC 场景
 已在隔离配对测试中单独通过。上述证据限于本机隔离环境，不包含远端 CI、发布或生产部署验收。
-邮箱绑定和密码恢复属于 K31-02，须等待 K31-01 验收。
+K31-01 已完成上述隔离验收。K31-02 在其基础上增加本人邮箱绑定和密码恢复。
+邮箱候选的配对提交及最终验收结果以本次配对清单和交付记录为准。
 
 ## 验收范围
 
@@ -31,11 +32,12 @@ Console 最终配对候选的 `check:static`、生产构建和规格配对检查
 设置 `KEYLO_E2E_REAL=1` 和无凭据的本机 `KEYLO_E2E_BASE_URL`。
 每项新安装测试须使用独立的空数据库。
 
-| 测试标题                                                          | 额外开关和输入                                                       |
-| ----------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `real account recovery installation rebind and replacement codes` | `KEYLO_E2E_ACCOUNT_RECOVERY=1`，安装凭据、用户名、密码及所需组织名称 |
-| `real administrator OIDC requires MFA before consent`             | `KEYLO_E2E_OIDC_FRESH_INSTALL=1`，同上，并准备 OIDC 回调测试服务     |
-| `real personal authenticator self-service`                        | `KEYLO_E2E_ACCOUNT_TOTP=1`，独立普通账号的用户名和密码               |
+| 测试标题                                                                          | 额外开关和输入                                                       |
+| --------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `real account recovery installation rebind and replacement codes`                 | `KEYLO_E2E_ACCOUNT_RECOVERY=1`，安装凭据、用户名、密码及所需组织名称 |
+| `real administrator OIDC requires MFA before consent`                             | `KEYLO_E2E_OIDC_FRESH_INSTALL=1`，同上，并准备 OIDC 回调测试服务     |
+| `real personal authenticator self-service`                                        | `KEYLO_E2E_ACCOUNT_TOTP=1`，独立普通账号的用户名和密码               |
+| `real email binding and password reset preserve authenticator and recovery codes` | `KEYLO_E2E_ACCOUNT_EMAIL=1`，安装输入及本机 Mailpit 地址             |
 
 运行时按标题筛选，避免在同一数据库重复安装。
 
@@ -43,8 +45,12 @@ Console 最终配对候选的 `check:static`、生产构建和规格配对检查
 pnpm --filter @likanug-console/admin exec playwright test -c playwright.keylo.config.ts --project=real --grep 'real account recovery installation rebind and replacement codes'
 pnpm --filter @likanug-console/admin exec playwright test -c playwright.keylo.config.ts --project=real --grep 'real administrator OIDC requires MFA before consent'
 pnpm --filter @likanug-console/admin exec playwright test -c playwright.keylo.config.ts --project=real --grep 'real personal authenticator self-service'
+pnpm --filter @likanug-console/admin exec playwright test -c playwright.keylo.config.ts --project=real --grep 'real email binding'
 ```
 
 安装输入变量为 `KEYLO_E2E_INSTALLATION_CREDENTIAL`、`KEYLO_E2E_USERNAME`、
 `KEYLO_E2E_PASSWORD` 和按需使用的 `KEYLO_E2E_ORGANIZATION`。普通账号使用
 `KEYLO_E2E_TOTP_USERNAME` 和 `KEYLO_E2E_TOTP_PASSWORD`。不得把凭据写入命令行或日志。
+邮箱测试还需 `KEYLO_E2E_SMTP_API_URL`，指向独立的本机 Mailpit API。自签名测试 HTTPS 可设置
+`KEYLO_E2E_TLS_SPKI`，值为测试证书公钥的 Base64 SHA-256 摘要。测试在内存中读取邮件链接，
+验证邮箱绑定、密码重置、旧会话和旧密码失效、原验证器登录及离线码换绑。详见[测试指南](../testing.md)。

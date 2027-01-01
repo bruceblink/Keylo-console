@@ -3,6 +3,7 @@ import { m } from '@/paraglide/messages.js'
 import { ChevronDown } from 'lucide-react'
 import { useId, useState } from 'react'
 
+import { AccountEmailPanel } from './account-email'
 import { AccountPermissionGroups } from './account-permission-groups'
 import { AccountTotp } from './account-totp'
 import { type PlatformPermission, type Session } from './contracts'
@@ -278,6 +279,7 @@ function AccountContent({ account }: { account: boolean }) {
         ) : (
           <WorkbenchPanel />
         )}
+        {account && <AccountEmailPanel locked={locked} />}
         {account && <AccountPermissions session={session} locked={locked} />}
         {account && <AccountTotp locked={locked} />}
         <div className="flex flex-wrap gap-2 border-t pt-4">

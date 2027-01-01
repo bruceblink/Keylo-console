@@ -170,7 +170,14 @@ test('public recovery requests and confirmation use only their designated APIs',
   const password = `Aa1!${randomUUID()}`
   const resetToken = randomUUID()
   const emailToken = randomUUID()
-  const sessionCalls = await blockConsoleSession(page)
+  let bootstrapCalls = 0
+  await page.route('**/api/v1/**', async (route) => {
+    if (new URL(route.request().url()).pathname !== '/api/v1/bootstrap') {
+      throw new Error('Unexpected Console request')
+    }
+    bootstrapCalls++
+    await route.fulfill({ json: { csrf_token: 'test-csrf' } })
+  })
   const calls: { path: string; body: unknown }[] = []
   await page.route(
     /\/v1\/auth\/(password-reset\/(request|confirm)|email-verification\/confirm)$/,
@@ -193,7 +200,8 @@ test('public recovery requests and confirmation use only their designated APIs',
   await page.goto(`/account/password-reset#token=${resetToken}`)
   await expect(page).toHaveURL(/\/account\/password-reset$/)
   await switchLanguages(page)
-  await page.getByLabel('新密码').fill(password)
+  await page.getByLabel('新密码', { exact: true }).fill(password)
+  await page.getByLabel('确认新密码').fill(password)
   await page.getByRole('button', { name: '更新密码' }).click()
   await expect(page.getByRole('status')).toHaveText('密码已更新，请使用新密码登录。')
   await page.goto(`/account/email-verification#token=${emailToken}`)
@@ -212,7 +220,7 @@ test('public recovery requests and confirmation use only their designated APIs',
       { path: '/v1/auth/email-verification/confirm', body: { token: emailToken } },
     ]),
   ).toBe(true)
-  expect(sessionCalls()).toBe(0)
+  expect(bootstrapCalls).toBe(1)
 })
 
 test('invalid public links never submit or initialize the console session', async ({ page }) => {
