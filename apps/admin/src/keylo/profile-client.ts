@@ -1,3 +1,14 @@
+import {
+  accountTotpDisableSchema,
+  accountTotpEnrollmentSchema,
+  accountTotpPasswordSchema,
+  accountTotpResultSchema,
+  accountTotpStatusSchema,
+  accountTotpVerifySchema,
+  type AccountTotpDisable,
+  type AccountTotpPassword,
+  type AccountTotpVerify,
+} from './account-totp-contracts'
 import { inputValue, requireValue, strongEtag, writeHeaders } from './business-client-support'
 import { DepartmentClient } from './department-client'
 import {
@@ -9,6 +20,56 @@ import {
 
 /** 本人资料由会话确定，响应中的账号 ID 必须与当前会话一致。 */
 export abstract class ProfileClient extends DepartmentClient {
+  async getAccountTotp(signal?: AbortSignal) {
+    return (
+      await this.request('/account/totp', accountTotpStatusSchema, 'GET', undefined, 45000, [200], {
+        signal,
+      })
+    ).data
+  }
+
+  async enrollAccountTotp(input: AccountTotpPassword, signal?: AbortSignal) {
+    return (
+      await this.request(
+        '/account/totp/enroll',
+        accountTotpEnrollmentSchema,
+        'POST',
+        inputValue(accountTotpPasswordSchema, input),
+        45000,
+        [200],
+        { signal },
+      )
+    ).data
+  }
+
+  async verifyAccountTotp(input: AccountTotpVerify, signal?: AbortSignal) {
+    const { data } = await this.request(
+      '/account/totp/verify',
+      accountTotpResultSchema,
+      'POST',
+      inputValue(accountTotpVerifySchema, input),
+      45000,
+      [200],
+      { signal },
+    )
+    requireValue(data.enabled)
+    return data
+  }
+
+  async disableAccountTotp(input: AccountTotpDisable, signal?: AbortSignal) {
+    const { data } = await this.request(
+      '/account/totp/disable',
+      accountTotpResultSchema,
+      'POST',
+      inputValue(accountTotpDisableSchema, input),
+      45000,
+      [200],
+      { signal },
+    )
+    requireValue(!data.enabled)
+    return data
+  }
+
   async getMyProfile(userId: string, signal?: AbortSignal) {
     const { data, headers } = await this.request(
       '/account/profile',

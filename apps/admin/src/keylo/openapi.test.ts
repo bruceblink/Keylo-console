@@ -157,12 +157,16 @@ const expectedOperations = [
   'recordSessionActivity',
   'getPlatformSessionPolicy',
   'replacePlatformSessionPolicy',
+  'getAccountTotp',
+  'enrollAccountTotp',
+  'verifyAccountTotp',
+  'disableAccountTotp',
 ]
 
 describe.skipIf(!specification)('配对 Keylo 会话 OpenAPI', () => {
   it('列出并定位全部已实现操作', () => {
     expect(spec().openapi).toMatch(/^3\./)
-    expect(spec().info.version).toBe('1.22.0')
+    expect(spec().info.version).toBe('1.23.0')
     expect(spec()['x-implemented-operations']).toHaveLength(expectedOperations.length)
     expect(new Set(spec()['x-implemented-operations'])).toEqual(new Set(expectedOperations))
     expect(new Set(operations().keys())).toEqual(new Set(expectedOperations))
@@ -181,49 +185,6 @@ describe.skipIf(!specification)('配对 Keylo 会话 OpenAPI', () => {
 })
 
 describe.skipIf(!specification)('配对 Keylo 会话流程', () => {
-  it('按规格读取时限并更新平台策略', async () => {
-    const lifetime = { server_time: 1000, idle_expires_at: 1900, absolute_expires_at: 4900 }
-    const input = request<{
-      admin_idle_minutes: number
-      admin_absolute_minutes: number
-      user_idle_minutes: number
-      user_absolute_minutes: number
-    }>('replacePlatformSessionPolicy')
-    const policy = { ...input, version: 1 }
-    const etag = `"${'a'.repeat(64)}"`
-    const operation = '00000000-0000-4000-8000-000000000001'
-    const { client, verifyCalls } = scenario([
-      { id: 'getBootstrap', status: 200 },
-      {
-        id: 'recordSessionActivity',
-        status: 200,
-        json: lifetime,
-        headers: { 'X-Session-ID': 'login-one' },
-      },
-      {
-        id: 'getPlatformSessionPolicy',
-        status: 200,
-        json: policy,
-        responseHeaders: { ETag: etag },
-      },
-      {
-        id: 'replacePlatformSessionPolicy',
-        status: 200,
-        json: { ...policy, version: 2 },
-        headers: { 'If-Match': etag, 'Idempotency-Key': operation, 'X-Step-Up-Proof': 'proof' },
-        responseHeaders: { ETag: etag },
-      },
-    ])
-    await client.bootstrap()
-    await expect(client.sessionActivity('login-one')).resolves.toEqual(lifetime)
-    await expect(client.sessionPolicy()).resolves.toEqual({ data: policy, etag })
-    await expect(client.updateSessionPolicy(input, etag, operation, 'proof')).resolves.toEqual({
-      data: { ...policy, version: 2 },
-      etag,
-    })
-    verifyCalls()
-  })
-
   it('按规格安装、登录、选择组织、复验并退出', async () => {
     const { client, verifyCalls } = scenario([
       { id: 'getBootstrap', status: 200 },

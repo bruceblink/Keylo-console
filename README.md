@@ -8,7 +8,7 @@ Keylo Console 是 [Keylo](https://github.com/bruceblink/Keylo) 的现代化 Web 
 
 已发布的 Console [v1.0.2](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.2) 配对 [Keylo v3.0.3](https://github.com/bruceblink/Keylo/releases/tag/v3.0.3)。版本变更见[更新记录](CHANGELOG.md)。
 
-当前开发版本配对 Keylo 主线的固定提交，使用 OpenAPI `1.22.0`（145 个操作）。已发布版本和开发版本的配对提交及摘要见[版本基线](docs/versions.md)。
+当前开发版本配对 Keylo 主线的固定提交，使用 OpenAPI `1.23.0`（149 个操作）。已发布版本和开发版本的配对提交及摘要见[版本基线](docs/versions.md)。
 
 ## 功能特性
 
@@ -18,10 +18,13 @@ Keylo Console 是 [Keylo](https://github.com/bruceblink/Keylo) 的现代化 Web 
 - 组织公告归档审批、审计筛选和站内收件统计。
 - 按当前组织及用户权限呈现界面和操作。
 - 首次安装向导检查部署模式和公开地址，创建平台管理员，并支持绑定验证器。
+- 个人账户支持按需绑定和停用 TOTP 验证器。
 
 完整权限下，侧栏提供 15 个入口。工作台包含管理概览和消息中心。组织与权限包含组织应用、组织部门、组织成员和角色与权限。系统管理包含字典、文件、参数和公告。安全治理包含审批和审计日志。平台管理包含全局账号、证书与身份、平台身份源。部分入口提供按组织或平台范围划分的工作区页面。实际显示范围由部署模式和当前权限决定。
 
 在角色与权限列表中，使用每行的“权限管理”查看权限，或用“编辑权限”修改可管理的组织角色。平台管理覆盖全局账号、身份源、证书及工作负载身份。证书与身份工作区还包含信任域和证书签发策略。敏感写操作按 Keylo 要求使用本人验证器完成二次验证。
+
+在个人账户打开“管理验证器”，输入当前密码后扫描二维码或手动输入密钥，并在五分钟内验证。启停成功后，所有设备上的 Console 会话将退出。强制使用验证器的账号无法自行停用。
 
 具体开发范围见 [Keylo 开发计划](https://github.com/bruceblink/Keylo/blob/main/docs/plans/01-keylo-development-plan.md)。Console 只包含浏览器前端，通过配对 OpenAPI 和同源代理直接访问 Keylo。
 

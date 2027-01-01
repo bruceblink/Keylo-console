@@ -4,6 +4,7 @@ import { ChevronDown } from 'lucide-react'
 import { useId, useState } from 'react'
 
 import { AccountPermissionGroups } from './account-permission-groups'
+import { AccountTotp } from './account-totp'
 import { type PlatformPermission, type Session } from './contracts'
 import { ErrorNotice, useFeedback, useFieldFocus } from './feedback'
 import { PageHeader, permissionLabel } from './org-ui'
@@ -282,6 +283,7 @@ function AccountContent({ account }: { account: boolean }) {
         <WorkbenchPanel />
       )}
       {account && <AccountPermissions session={session} locked={locked} />}
+      {account && <AccountTotp locked={locked} />}
       <div className="flex flex-wrap gap-2 border-t pt-4">
         <Button
           variant="outline"

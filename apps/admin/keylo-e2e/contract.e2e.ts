@@ -42,6 +42,7 @@ import './login-loading-cases'
 import './refresh-loading-cases'
 import './setup-contract-cases'
 import './session-security-cases'
+import './account-totp-cases'
 
 import { expect, test as base, type Page } from '@playwright/test'
 

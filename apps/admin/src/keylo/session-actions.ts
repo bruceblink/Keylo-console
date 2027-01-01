@@ -18,7 +18,11 @@ function queueSession<T>(action: () => Promise<T>): Promise<T> {
   return result
 }
 
-export async function expireSession(expectedId?: string, notify = false) {
+export async function expireSession(
+  expectedId?: string,
+  notify = false,
+  totp?: 'enabled' | 'disabled',
+) {
   const { session: current, sessionLocked } = useKeylo.getState()
   if (
     (!current && !sessionLocked) ||
@@ -32,7 +36,7 @@ export async function expireSession(expectedId?: string, notify = false) {
   const target = signInPath(window.location.pathname)
   cancelStepUp()
   const reset = useKeylo.getState().resetAnonymous()
-  navigate(target, true)
+  navigate(totp ? `${target}&totp=${totp}` : target, true)
   await reset
 }
 

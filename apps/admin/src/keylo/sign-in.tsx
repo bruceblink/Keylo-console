@@ -211,6 +211,16 @@ export function SignInPage({
           {m.keylo_setup_complete_mfa()}
         </p>
       )}
+      {!pending && new URLSearchParams(window.location.search).get('totp') === 'enabled' && (
+        <p role="status" className="auth-message">
+          {m.keylo_totp_enabled_notice()}
+        </p>
+      )}
+      {!pending && new URLSearchParams(window.location.search).get('totp') === 'disabled' && (
+        <p role="status" className="auth-message">
+          {m.keylo_totp_disabled_notice()}
+        </p>
+      )}
       {Boolean(error) && <EntryError error={error} retry={retry} />}
       {unavailable && (
         <div className="grid gap-3">
