@@ -1,8 +1,126 @@
-import { expect } from '@playwright/test'
+import { expect, test as base, type Locator } from '@playwright/test'
 
 import { failure } from './contract-server'
+import { JobsContractServer } from './jobs-contract-server'
 import { test } from './org-contract-cases'
 import { orgLogin } from './org-contract-ui'
+
+const layoutTest = base.extend<{ jobsApi: JobsContractServer }>({
+  jobsApi: async ({ page, baseURL }, use) => {
+    const api = new JobsContractServer()
+    await api.attach(page, baseURL)
+    await use(api)
+    expect(api.unexpected).toEqual([])
+  },
+})
+
+async function expectInsideScroller(item: Locator) {
+  await expect
+    .poll(() =>
+      item.evaluate((element) => {
+        const scroller = element.closest('ul, nav')!
+        const bounds = scroller.getBoundingClientRect()
+        const rect = element.getBoundingClientRect()
+        return rect.left >= bounds.left - 1 && rect.right <= bounds.right + 1
+      }),
+    )
+    .toBe(true)
+}
+
+for (const width of [320, 390]) {
+  layoutTest(`long English navigation and filters fit at ${width}px`, async ({ page, jobsApi }) => {
+    jobsApi.workspaceTabs = [
+      { path: '/setup/account', pinned: false },
+      { path: '/dictionaries', pinned: false },
+      { path: '/dictionaries/jobs', pinned: false },
+    ]
+    await page.setViewportSize({ width, height: 740 })
+    await orgLogin(page)
+    await page.getByRole('button', { name: '切换语言' }).click()
+    await page.getByRole('menuitem', { name: 'English' }).click()
+    await page.goto('/dictionaries/jobs')
+    await expect(
+      page.getByRole('heading', { name: 'Dictionary import and export jobs' }),
+    ).toBeVisible()
+    if (width === 320) {
+      await page.getByRole('button', { name: 'Switch to dark mode' }).click()
+      await expect(page.locator('html')).toHaveClass(/dark/)
+    }
+
+    const tabs = page.getByRole('navigation', { name: 'Open pages' })
+    const current = tabs.getByRole('link', { name: /Dictionary import and export jobs/ })
+    await expect(current).toHaveAttribute('aria-current', 'page')
+    await expectInsideScroller(current.locator('..'))
+    await expect(current).toHaveAttribute(
+      'title',
+      'Current organization · Dictionary import and export jobs',
+    )
+    const pin = tabs.getByRole('button', { name: /Pin page.*Dictionary import and export jobs/ })
+    const close = tabs.getByRole('button', {
+      name: /Close page.*Dictionary import and export jobs/,
+    })
+    await expectInsideScroller(pin)
+    await expectInsideScroller(close)
+    await tabs.getByRole('link', { name: /Administration overview/ }).focus()
+    await expectInsideScroller(tabs.getByRole('link', { name: /Administration overview/ }))
+    await close.focus()
+    await expect(close).toBeFocused()
+    await expectInsideScroller(close)
+
+    const workspace = page.getByRole('navigation', { name: 'Workspace pages' })
+    const selected = workspace.getByRole('link', { name: /Dictionary import and export jobs/ })
+    await expect(selected).toHaveAttribute('aria-current', 'page')
+    await expectInsideScroller(selected)
+    const first = workspace.getByRole('link').first()
+    await first.focus()
+    await expectInsideScroller(first)
+    await selected.focus()
+    await expectInsideScroller(selected)
+    const search = page.getByRole('searchbox', { name: 'Search jobs' })
+    const geometry = await search.evaluate((input) => {
+      const rect = input.getBoundingClientRect()
+      const parent = input.parentElement!.getBoundingClientRect()
+      return { width: rect.width, available: parent.width }
+    })
+    expect(geometry.width).toBeGreaterThanOrEqual(geometry.available - 1)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await page.setViewportSize({ width: width === 320 ? 390 : 320, height: 740 })
+    await expectInsideScroller(current.locator('..'))
+    await expectInsideScroller(selected)
+  })
+}
+
+layoutTest(
+  'desktop filters align labeled and unlabeled controls with actions',
+  async ({ page, jobsApi }) => {
+    jobsApi.permissions.push('organization.members.read', 'organization.members.roles.read')
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await orgLogin(page)
+    await page.getByRole('button', { name: '切换语言' }).click()
+    await page.getByRole('menuitem', { name: 'English' }).click()
+
+    async function expectAligned() {
+      const controls = [
+        page.getByRole('searchbox'),
+        page.getByRole('combobox').first(),
+        page.getByRole('button', { name: 'Search', exact: true }),
+      ]
+      const bottoms = await Promise.all(
+        controls.map((control) =>
+          control.evaluate((element) => element.getBoundingClientRect().bottom),
+        ),
+      )
+      expect(Math.max(...bottoms) - Math.min(...bottoms)).toBeLessThanOrEqual(2)
+    }
+
+    await page.goto('/dictionaries/jobs')
+    await expect(page.getByRole('combobox', { name: 'Job status' })).toBeVisible()
+    await expectAligned()
+    await page.goto('/organization/members')
+    await expect(page.getByRole('heading', { name: 'Organization members' })).toBeVisible()
+    await expectAligned()
+  },
+)
 
 test('workspace page links have visible borders and a distinct current page', async ({
   page,

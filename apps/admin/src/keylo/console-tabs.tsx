@@ -23,6 +23,7 @@ import { ErrorNotice, useFeedback, useRetrySeconds } from './feedback'
 import { navigate, PageLink } from './navigation'
 import { refreshSession } from './session-actions'
 import { keyloQueries, useKeylo } from './store'
+import { observeNavigationItem, revealNavigationItem } from './workspace-navigation-scroll'
 import {
   homeTab,
   workspaceTabLimit,
@@ -186,7 +187,15 @@ function WorkspaceTabBar({
   const pages = [{ path: homeTab, pinned: true }, ...tabs]
   return (
     <nav aria-label={m.keylo_open_pages()} className="flex min-h-10 items-center gap-2">
-      <ul className="flex min-w-0 flex-1 [scrollbar-width:none] items-center gap-1.5 overflow-x-auto px-0.5 py-2">
+      <ul
+        className="flex min-w-0 flex-1 [scrollbar-width:none] items-center gap-1.5 overflow-x-auto px-0.5 py-2"
+        onFocus={(event) => {
+          const tab = event.target.closest('li')
+          if (tab) {
+            revealNavigationItem(event.currentTarget, tab)
+          }
+        }}
+      >
         {pages.map(({ path, pinned }) => {
           const Icon = pageIcon(path)
           return (
@@ -194,7 +203,7 @@ function WorkspaceTabBar({
               key={path}
               ref={current === path ? activeTab : undefined}
               className={cn(
-                'text-muted-foreground bg-background/70 border-keylo-navigation-border hover:bg-muted relative flex h-9 shrink-0 items-center rounded-lg border',
+                'text-muted-foreground bg-background/70 border-keylo-navigation-border/55 hover:bg-muted relative flex h-9 max-w-[min(18rem,calc(100%_-_0.25rem))] shrink-0 items-center rounded-lg border',
                 current === path &&
                   'border-keylo-navigation-accent/55 bg-keylo-navigation-selected text-foreground after:border-keylo-navigation-accent after:absolute after:inset-x-3 after:bottom-0 after:border-b-2',
               )}
@@ -203,7 +212,8 @@ function WorkspaceTabBar({
                 href={path}
                 aria-label={m.keylo_switch_page({ title: consolePageTitle(path) })}
                 aria-current={current === path ? 'page' : undefined}
-                className="hover:text-foreground focus-visible:ring-ring flex items-center gap-1.5 rounded-md px-2.5 py-1 text-sm focus-visible:ring-2 focus-visible:outline-none"
+                title={consolePageTitle(path)}
+                className="hover:text-foreground focus-visible:ring-ring flex min-w-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-sm focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
               >
                 <Icon
                   aria-hidden="true"
@@ -212,7 +222,7 @@ function WorkspaceTabBar({
                     current === path && 'text-keylo-navigation-accent',
                   )}
                 />
-                {consolePageTitle(path)}
+                <span className="truncate">{consolePageTitle(path)}</span>
               </PageLink>
               {path === homeTab ? (
                 <Pin aria-hidden="true" className="text-muted-foreground me-2 size-3" />
@@ -225,7 +235,7 @@ function WorkspaceTabBar({
                         ? m.keylo_unpin_page({ title: consolePageTitle(path) })
                         : m.keylo_pin_page({ title: consolePageTitle(path) })
                     }
-                    className="hover:bg-accent focus-visible:ring-ring rounded p-1 focus-visible:ring-2 focus-visible:outline-none"
+                    className="hover:bg-accent focus-visible:ring-ring shrink-0 rounded p-1 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
                     onClick={() => onPin(path)}
                   >
                     {pinned ? (
@@ -238,7 +248,7 @@ function WorkspaceTabBar({
                     <button
                       type="button"
                       aria-label={m.keylo_close_page({ title: consolePageTitle(path) })}
-                      className="hover:bg-accent focus-visible:ring-ring me-1 rounded p-1 focus-visible:ring-2 focus-visible:outline-none"
+                      className="hover:bg-accent focus-visible:ring-ring me-1 shrink-0 rounded p-1 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
                       onClick={() => onClose(path)}
                     >
                       <X aria-hidden="true" className="size-3.5" />
@@ -392,7 +402,10 @@ function useWorkspaceTabNavigation(
     }
   }, [current, allowed, limit, setTabs])
   useEffect(() => {
-    activeTab.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    const item = activeTab.current
+    if (item?.parentElement) {
+      return observeNavigationItem(item.parentElement, item)
+    }
   }, [current, tabs])
   return activeTab
 }

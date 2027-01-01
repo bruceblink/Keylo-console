@@ -92,7 +92,7 @@ export function DirectoryListFilter<S extends string>({
         <Input
           id={`${id}-search`}
           type="search"
-          className="h-9 min-w-0 flex-1 basis-48 pointer-coarse:h-11"
+          className="h-9 min-w-0 flex-1 basis-full pointer-coarse:h-11"
           placeholder={label}
           value={text}
           aria-invalid={invalid}

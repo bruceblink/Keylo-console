@@ -9,7 +9,7 @@ export function ListPanel({ children, fill = false }: { children: ReactNode; fil
   return (
     <section
       className={cn(
-        'bg-card text-card-foreground @container/list-panel border-border min-w-0 overflow-hidden rounded-xl border shadow-xs',
+        'bg-card text-card-foreground @container/list-panel border-border min-w-0 overflow-hidden rounded-xl border',
         fill && 'flex flex-1 flex-col',
       )}
     >
@@ -30,10 +30,10 @@ export function ListPanelToolbar({ children }: { children: ReactNode }) {
 export function ListFilterBar({ children, actions }: { children: ReactNode; actions?: ReactNode }) {
   return (
     <div className="border-border flex min-w-0 flex-wrap items-end gap-3 border-b px-4 py-3 sm:px-5">
-      <div className="flex min-w-0 grow basis-full flex-wrap items-center justify-between gap-3 sm:basis-0">
+      <div className="flex min-w-0 grow basis-full flex-wrap items-end gap-2 @min-[44rem]/list-panel:basis-0 [&>input[type=search]]:basis-full @min-[44rem]/list-panel:[&>input[type=search]]:basis-48">
         {children}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div>}
     </div>
   )
 }
@@ -197,7 +197,7 @@ export function ListCell({ className, ...props }: ComponentProps<typeof TableCel
 
 /** 末列为操作时保持可见，并让固定单元格与行悬停状态一致。 */
 export function ListRow({ className, ...props }: ComponentProps<typeof TableRow>) {
-  return <TableRow className={cn('group/list-row', className)} {...props} />
+  return <TableRow className={cn('group/list-row hover:bg-muted/65', className)} {...props} />
 }
 
 export function ListStatus({
