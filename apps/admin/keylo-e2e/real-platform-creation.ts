@@ -18,7 +18,7 @@ function button(page: Page, name: string) {
   return page.getByRole('button', { name, exact: true })
 }
 
-async function createDomain(session: PlatformTestSession, name: string) {
+export async function createDomain(session: PlatformTestSession, name: string) {
   const { page } = session
   await page.goto('/platform/certificates/trust-domains')
   await button(page, '创建信任域').click()

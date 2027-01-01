@@ -416,3 +416,21 @@ KEYLO_E2E_REAL=1 KEYLO_E2E_OIDC_FRESH_INSTALL=1 pnpm --filter @likanug-console/a
 KEYLO_E2E_REAL=1 KEYLO_E2E_PLATFORM_CREATION=1 pnpm --filter @likanug-console/admin exec playwright \
   test -c playwright.keylo.config.ts --project=real --grep 'real platform trust domain and certificate profile creation'
 ```
+
+### 全新安装后的平台工作负载创建和维护
+
+准备独立空 PostgreSQL 测试库和本机 `saas-platform` 实例。启用管理员双因素认证并配置
+`MFA_SECRET_KEY`。启动本机 Keylo 和 Console 同源代理，将 `KEYLO_E2E_BASE_URL` 指向该代理。
+仅向测试进程安全提供 `KEYLO_E2E_INSTALLATION_CREDENTIAL`。每次运行使用新的空库。
+本用例需要本机 OpenSSL 3。可通过 `KEYLO_E2E_OPENSSL3` 指定其可执行文件路径。
+
+测试安装首位管理员并完成验证器登录，通过页面创建信任域。测试使用 OpenSSL 3 生成合成的
+SPIFFE 公开叶证书，私钥直接写入 `/dev/null`。证书只在测试进程内使用。测试通过内存文件
+导入证书并新建设备主体，再通过搜索选择该主体创建第二个绑定。测试查询绑定、查看详情，
+分别停用和撤销两个绑定。每次写入检查 428 验证请求、相同操作 ID 和正文的 TOTP 重试、
+成功响应、目标及审计回执。停用和撤销不可恢复，只能在本次隔离库执行。
+
+```bash
+KEYLO_E2E_REAL=1 KEYLO_E2E_WORKLOAD_CREATION=1 pnpm --filter @likanug-console/admin exec playwright \
+  test -c playwright.keylo.config.ts --project=real --grep 'real platform workload creation and management'
+```
