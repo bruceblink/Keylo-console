@@ -2,7 +2,9 @@
 
 已发布的 Console [v1.0.1](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.1) 配对 [Keylo v3.0.2](https://github.com/bruceblink/Keylo/releases/tag/v3.0.2)。Console 标签指向 `31b2a48f83a7122324507398c3f18f79771c0572`，Keylo 标签指向 `5c36b463335ddfae6e634063758fe8eadbfed688`。
 
-Console 1.0.2 候选配对 Keylo `v3.0.3`，规格固定到 [Keylo 提交](https://github.com/bruceblink/Keylo/commit/2829cda12057eaf1c3a5f6d3f4ce4732afd89ef1)。OpenAPI 为 `1.21.0`，包含 142 个唯一操作。发布前须核对 Keylo 标签指向该提交并完成发布验收。已发布镜像的版本和接口保持不变。
+已发布的 Console [v1.0.2](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.2) 配对 [Keylo v3.0.3](https://github.com/bruceblink/Keylo/releases/tag/v3.0.3)。Console 标签指向 `58533116f31cb75820818dbf3f5208473d8993dd`，Keylo 标签指向 [`2829cda12057eaf1c3a5f6d3f4ce4732afd89ef1`](https://github.com/bruceblink/Keylo/commit/2829cda12057eaf1c3a5f6d3f4ce4732afd89ef1)。该镜像使用 OpenAPI `1.21.0`、142 个唯一操作，SHA-256 为 `4a84df7fc154d5fc393978b2a59bee154c6c9781961ee9ded84ed014a39c10c7`。
+
+当前开发版本配对 Keylo 主线的 [`12da990a7402fc725ec93bddc2a5688d6b521651`](https://github.com/bruceblink/Keylo/commit/12da990a7402fc725ec93bddc2a5688d6b521651)，使用 OpenAPI `1.22.0`、145 个唯一操作。该配对尚无发布标签。
 
 [配对清单](../.github/keylo-openapi-pair.json)统一记录来源、固定提交、文件摘要、版本和操作数。前端环境设置与镜像发布脚本均读取该清单。CI 按固定提交下载文件并校验，不从移动的主线地址下载。
 
@@ -21,8 +23,8 @@ Node.js 使用 24 LTS（最低 24.11.0），pnpm 固定为 12.30.1。CI、开发
 | React / React Compiler          | `19.3.1` / `1.0.0`                         | 管理台界面和编译优化                |
 | TanStack Router / Query / Table | workspace catalog 中的锁定版本             | 路由、服务状态和列表                |
 | Paraglide JS                    | `3.5.1`                                    | 中文和英文界面文案                  |
-| Keylo OpenAPI 配对规格          | `2829cda12057eaf1c3a5f6d3f4ce4732afd89ef1` | 客户端、mock 与接口定义同步校验     |
+| Keylo OpenAPI 配对规格          | `12da990a7402fc725ec93bddc2a5688d6b521651` | 客户端、mock 与接口定义同步校验     |
 
-配对 OpenAPI 文件的 SHA-256 为 `4a84df7fc154d5fc393978b2a59bee154c6c9781961ee9ded84ed014a39c10c7`。
+当前开发配对 OpenAPI 文件的 SHA-256 为 `91827e4c37a438eddefd810694097e1c5c2186333252fc78177b31855c443611`。
 
 版本以 `pnpm-workspace.yaml` 和 `pnpm-lock.yaml` 为准。Keylo 是独立服务，本仓库不带服务端运行时、数据库或 Worker 依赖。

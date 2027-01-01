@@ -17,6 +17,7 @@ import {
 } from './feedback'
 import { navigate, PageLink } from './navigation'
 import { safeReturn } from './recovery'
+import { publishSessionEvent } from './session-events'
 import { ConsoleSourceLinks } from './source-links'
 import { useKeylo } from './store'
 import { usePageTitle } from './title'
@@ -95,6 +96,7 @@ function useSignIn(available: boolean) {
     form.setFieldValue('password', '')
     form.setFieldValue('code', '')
     setSession(session)
+    publishSessionEvent('login', session?.session_id)
     navigate(safeReturn(new URLSearchParams(window.location.search).get('return')), true)
   }
   function setIssue(name: LoginField, message?: string) {

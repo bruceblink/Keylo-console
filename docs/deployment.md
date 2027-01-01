@@ -7,10 +7,10 @@
 已安装 Keylo 3.0.2 时，按 [Keylo 部署手册](https://github.com/bruceblink/Keylo/blob/main/docs/operations/DEPLOYMENT.md)迁移原数据库，保留管理员、TOTP 和密钥。先备份并验证恢复能力，关闭管理员引导，执行迁移后确认安装状态为 `ready`，再用原管理员和新 TOTP 登录。迁移失败时保留原库和迁移账本，修复后重试。回退前核对旧程序与数据库的兼容性。
 版本是否已发布以及离线文件是否可用，以实际 GitHub Release 为准。
 
-已发布的 Console [v1.0.1](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.1) 配对 [Keylo v3.0.2](https://github.com/bruceblink/Keylo/releases/tag/v3.0.2)。部署时从对应 GitHub Release 下载镜像和校验清单。镜像支持 linux/amd64 和 linux/arm64。1.0.2 候选配对来源见[版本基线](versions.md)。
+已发布的 Console [v1.0.2](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.2) 配对 [Keylo v3.0.3](https://github.com/bruceblink/Keylo/releases/tag/v3.0.3)。部署时从对应 GitHub Release 下载镜像和校验清单。镜像支持 linux/amd64 和 linux/arm64。历史版本及当前开发配对见[版本基线](versions.md)。
 
-Console 1.0.2 候选配对 Keylo 3.0.3。发布后可将以下示例中的版本替换为 `v1.0.2`，并使用对应镜像标签 `1.0.2`。先核对 Release 和镜像元数据中的配对提交。
-以下命令只用于已发布版本。使用候选构建时，核对版本基线中的 Keylo 提交与 Console 配对信息。
+可将以下示例中的版本替换为 `v1.0.2`，并使用对应镜像标签 `1.0.2`。先核对 Release 和镜像元数据中的配对提交。
+以下命令只用于已发布版本。使用开发构建时，核对版本基线中的 Keylo 提交与 Console 配对信息。
 
 ```bash
 set -euo pipefail

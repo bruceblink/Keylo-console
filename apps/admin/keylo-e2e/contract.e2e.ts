@@ -41,6 +41,7 @@ import './source-links-cases'
 import './login-loading-cases'
 import './refresh-loading-cases'
 import './setup-contract-cases'
+import './session-security-cases'
 
 import { expect, test as base, type Page } from '@playwright/test'
 

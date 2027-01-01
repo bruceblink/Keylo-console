@@ -7,6 +7,7 @@ import { type PendingVerification } from './contracts'
 import { codeProps, Field, usernameProps } from './feedback'
 import { readOidc, type OidcStep } from './public-client'
 import { PublicConsent } from './public-consent'
+import { publishSessionEvent } from './session-events'
 
 type PublicOidcError = 'load' | 'credentials' | 'code' | 'login'
 
@@ -62,13 +63,15 @@ function usePublicOidc(fields: [string, string][]) {
     setError(undefined)
     try {
       if (pending && typeof code === 'string') {
-        await keyloClient.verifyLogin(pending.verification_id, code)
+        const session = await keyloClient.verifyLogin(pending.verification_id, code)
+        publishSessionEvent('login', session.session_id)
       } else if (typeof username === 'string' && typeof password === 'string') {
         const result = await keyloClient.login({ username, password })
         if (result.kind === 'verification') {
           setPending(result)
           return
         }
+        publishSessionEvent('login', result.session.session_id)
       }
       setPending(undefined)
       const result = await readOidc(fields)

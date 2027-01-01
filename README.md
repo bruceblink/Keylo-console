@@ -6,9 +6,9 @@
 
 Keylo Console 是 [Keylo](https://github.com/bruceblink/Keylo) 的现代化 Web 管理平台。提供统一管理界面、多语言和主题支持，直接连接 Keylo 的业务服务。两个项目独立维护、按版本配对交付。
 
-已发布的 Console [v1.0.1](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.1) 配对 [Keylo v3.0.2](https://github.com/bruceblink/Keylo/releases/tag/v3.0.2)。版本变更见[更新记录](CHANGELOG.md)。
+已发布的 Console [v1.0.2](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.2) 配对 [Keylo v3.0.3](https://github.com/bruceblink/Keylo/releases/tag/v3.0.3)。版本变更见[更新记录](CHANGELOG.md)。
 
-Console 1.0.2 候选配对 Keylo 3.0.3，使用 OpenAPI `1.21.0`（142 个操作）。配对提交和摘要见[版本基线](docs/versions.md)。
+当前开发版本配对 Keylo 主线的固定提交，使用 OpenAPI `1.22.0`（145 个操作）。已发布版本和开发版本的配对提交及摘要见[版本基线](docs/versions.md)。
 
 ## 功能特性
 
@@ -38,7 +38,7 @@ Console 1.0.2 候选配对 Keylo 3.0.3，使用 OpenAPI `1.21.0`（142 个操作
 从 [Console v1.0.1 发布页](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.1) 下载对应架构的 Docker 镜像和校验清单。核对摘要后使用 `docker load -i` 导入。
 有 GHCR 访问权限时也可拉取 `ghcr.io/bruceblink/keylo-console:1.0.1`。生产部署使用镜像摘要。该镜像配对 Keylo v3.0.2。网络、同源代理和回退步骤见[部署指南](docs/deployment.md)。
 
-1.0.2 候选镜像配对 Keylo 3.0.3。发布后从对应 Release 下载镜像和校验清单，或使用 `ghcr.io/bruceblink/keylo-console:1.0.2`。发布状态以 GitHub Release 为准。
+Console [v1.0.2](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.2) 镜像配对 Keylo 3.0.3。可从对应 Release 下载镜像和校验清单，或使用 `ghcr.io/bruceblink/keylo-console:1.0.2`。
 
 当前开发版本的安装向导使用 Keylo 入口提供的实际部署模式。多组织平台需要填写初始组织，其他模式无需组织。公开地址已由服务配置时，页面只读展示该地址。安装完成后使用平台管理员账号登录。
 

@@ -15,6 +15,7 @@ import { navigate, PageLink, signInPath, useLocation } from './navigation'
 import { OrganizationRoute } from './org-route'
 import { PageLoading } from './page-loading'
 import { isProtectedPath, safeReturn } from './recovery'
+import { SessionCheckPage, SessionSecurityDialog, useSessionSecurity } from './session-security'
 import { SetupPage } from './setup'
 import { SignInPage } from './sign-in'
 import { useKeylo } from './store'
@@ -307,13 +308,16 @@ function AuthenticatedArea({ path, session }: { path: string; session: Session }
 }
 
 export function KeyloApp() {
+  const security = useSessionSecurity()
   const location = useLocation()
   const path = location.split('?')[0]
   const loginEntry = path === '/sign-in'
   const { phase, bootstrap, session, error, initialize, reload } = useKeylo()
   const siteName =
     !bootstrap || bootstrap.site_name === 'Keylo' ? 'Keylo Console' : bootstrap.site_name
-  const destination = getDestination(path, location, { phase, bootstrap, session })
+  const destination = security.sessionLocked
+    ? undefined
+    : getDestination(path, location, { phase, bootstrap, session })
   useEffect(() => {
     void initialize()
   }, [initialize])
@@ -335,6 +339,10 @@ export function KeyloApp() {
       heading.focus({ preventScroll: true })
     }
   }, [location, phase, siteName, destination, loginEntry])
+
+  if (security.sessionLocked) {
+    return <SessionCheckPage security={security} />
+  }
 
   if (loginEntry && !destination) {
     return (
@@ -388,7 +396,12 @@ export function KeyloApp() {
     )
   }
   if (session) {
-    return <AuthenticatedArea path={path} session={session} />
+    return (
+      <>
+        <AuthenticatedArea path={path} session={session} />
+        <SessionSecurityDialog security={security} />
+      </>
+    )
   }
   return (
     <main className="bg-background flex min-h-svh flex-col items-center justify-center gap-3 p-6">

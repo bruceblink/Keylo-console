@@ -3472,5 +3472,22 @@
   "keylo_renewal_alert_empty": "没有符合条件的续期告警。",
   "keylo_renewal_alert_no_task": "无任务",
   "list_scroll_hint": "横向滚动查看其他列，聚焦表格后可用左右方向键滚动。",
-  "keylo_dismiss_operation_notice": "关闭操作提示"
+  "keylo_dismiss_operation_notice": "关闭操作提示",
+  "keylo_session_expiry_title": "会话即将到期",
+  "keylo_session_expiry_hint": "继续操作可延长空闲期限。你也可以退出登录。",
+  "keylo_session_absolute_hint": "会话已到达最长时限附近，无法继续延长。请保存工作并重新登录。",
+  "keylo_session_seconds": "剩余 {seconds} 秒",
+  "keylo_session_continue": "继续会话",
+  "keylo_session_checking": "正在核对当前会话。核对完成前，页面内容已隐藏。",
+  "keylo_session_policy": "会话安全策略",
+  "keylo_session_policy_hint": "策略仅对新登录生效。空闲时限不得超过最长时限，单位为分钟。",
+  "keylo_session_policy_admin_idle": "管理员空闲时限",
+  "keylo_session_policy_admin_absolute": "管理员最长时限",
+  "keylo_session_policy_user_idle": "普通用户空闲时限",
+  "keylo_session_policy_user_absolute": "普通用户最长时限",
+  "keylo_session_policy_range": "空闲时限为 5 至 120 分钟，最长时限为 15 至 1440 分钟。",
+  "keylo_session_policy_invalid": "请输入有效的分钟数。空闲时限为 5 至 120 分钟，最长时限为 15 至 1440 分钟，且空闲时限不能超过最长时限。",
+  "keylo_session_policy_saved": "会话安全策略已保存。新登录将使用新策略。",
+  "keylo_session_policy_latest": "策略已变更或保存结果尚未确认。请核对服务端最新值后继续。",
+  "keylo_session_policy_accept": "确认已核对最新版本"
 }

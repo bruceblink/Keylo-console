@@ -6,9 +6,9 @@
 
 Keylo Console is a modern web administration platform for [Keylo](https://github.com/bruceblink/Keylo). It provides a unified interface, localization, and themes, connecting directly to Keylo business services. The projects are maintained independently and delivered as a versioned pair.
 
-Released Console [v1.0.1](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.1) is paired with [Keylo v3.0.2](https://github.com/bruceblink/Keylo/releases/tag/v3.0.2). See the [changelog](CHANGELOG.md) for release changes.
+Released Console [v1.0.2](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.2) is paired with [Keylo v3.0.3](https://github.com/bruceblink/Keylo/releases/tag/v3.0.3). See the [changelog](CHANGELOG.md) for release changes.
 
-The Console 1.0.2 candidate pairs with Keylo 3.0.3 and OpenAPI `1.21.0` (142 operations). See the [version baseline](docs/versions.md) for the paired commit and digest.
+The current development version pairs with a pinned Keylo main commit and OpenAPI `1.22.0` (145 operations). See the [version baseline](docs/versions.md) for the released and development commits and digests.
 
 ## Features
 
@@ -38,7 +38,7 @@ Moving from Keylo 2.x or other older versions to 3.0 requires a fresh installati
 Download the Docker image for your architecture and the checksum manifest from the [Console v1.0.1 release](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.1). Verify the checksum and import the image with `docker load -i`.
 With GHCR access, you can also pull `ghcr.io/bruceblink/keylo-console:1.0.1`. Use the image digest in production. See the [deployment guide](docs/deployment.md) for networking, same-origin proxying, and rollback. This image pairs with Keylo v3.0.2.
 
-The 1.0.2 candidate image pairs with Keylo 3.0.3. After release, download the image and checksum manifest from the corresponding Release or use `ghcr.io/bruceblink/keylo-console:1.0.2`. Check GitHub Releases for publication status.
+The [Console v1.0.2](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.2) image pairs with Keylo 3.0.3. Download the image and checksum manifest from the release or use `ghcr.io/bruceblink/keylo-console:1.0.2`.
 
 The development version of the wizard uses the deployment mode reported by Keylo. Only the multi-organization platform requires an initial organization. A configured public URL is shown read-only. Sign in with the platform administrator account after setup.
 

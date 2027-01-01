@@ -13,8 +13,36 @@ const session: Session = {
 }
 
 afterEach(() => {
+  useKeylo.getState().lockSession(false)
   useKeylo.getState().setSession(undefined)
   keyloQueries.clear()
+})
+
+it('锁定时清除会话和缓存，旧活动响应不能恢复或修改新登录', () => {
+  const lifetime = { server_time: 1000, idle_expires_at: 1120, absolute_expires_at: 1600 }
+  const state = useKeylo.getState()
+  state.setSession({ ...session, session_id: 'old-login', lifetime })
+  keyloQueries.setQueryData(['private'], 'cached')
+  state.lockSession(true)
+  expect(useKeylo.getState().session).toBeUndefined()
+  expect(keyloQueries.getQueryData(['private'])).toBeUndefined()
+  state.updateLifetime('old-login', { ...lifetime, idle_expires_at: 1300 })
+  expect(useKeylo.getState().session).toBeUndefined()
+  state.setSession({ ...session, session_id: 'new-login', lifetime })
+  state.updateLifetime('old-login', { ...lifetime, idle_expires_at: 1300 })
+  expect(useKeylo.getState().session?.lifetime).toEqual(lifetime)
+})
+
+it('较早的会话读取和活动响应不能覆盖较新的空闲期限', () => {
+  const lifetime = { server_time: 1100, idle_expires_at: 1400, absolute_expires_at: 1600 }
+  const state = useKeylo.getState()
+  state.setSession({ ...session, session_id: 'login-one', lifetime })
+  const observedAt = useKeylo.getState().sessionObservedAt
+  const earlier = { ...lifetime, server_time: 1099, idle_expires_at: 1300 }
+  state.setSession({ ...session, session_id: 'login-one', lifetime: earlier })
+  state.updateLifetime('login-one', earlier)
+  expect(useKeylo.getState().session?.lifetime).toEqual(lifetime)
+  expect(useKeylo.getState().sessionObservedAt).toBe(observedAt)
 })
 
 it('权限顺序变化不清除当前组织缓存，权限撤销会清除', () => {

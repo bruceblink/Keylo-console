@@ -26,6 +26,7 @@ import { ErrorNotice } from './feedback'
 import { ListStatus } from './list-panel'
 import { parameterLabel } from './parameter-labels'
 import { parameterInput, platformParameterInput } from './parameters-logic'
+import { SessionPolicySection } from './session-policy'
 
 type VersionedParameter = { data: Parameter; etag: string }
 type ParameterMode = 'detail' | 'edit' | 'reset'
@@ -374,6 +375,7 @@ export function ParametersPage({ scope }: { scope: BusinessScope }) {
         />
       }
     >
+      {platform && <SessionPolicySection />}
       {!mode && <BusinessWriteNotice writer={writer} />}
       <ErrorNotice error={page.editAction.feedback.error} />
       <DirectoryListFilter

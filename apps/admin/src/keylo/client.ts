@@ -45,12 +45,12 @@ import {
   type Role,
 } from './contracts'
 import { directoryQuery, type DirectoryMember } from './directory-query'
-import { OrganizationApplicationClient } from './organization-application-client'
 import {
   applicationParamsSchema,
   organizationApplicationPageSchema,
   type ApplicationParams,
 } from './organization-application-contracts'
+import { sessionHeaders, SessionSecurityClient } from './session-security-client'
 
 function organizationRolePath(org: string, role: string) {
   if (/[\p{Cc}]/u.test(org) || /[\p{Cc}]/u.test(role)) {
@@ -70,7 +70,7 @@ function requireRoleOrganization(organization: string, roles: readonly Role[]) {
 }
 
 /** 同源请求只使用内存中的防伪令牌；会话 Cookie 由浏览器管理。 */
-export class KeyloClient extends OrganizationApplicationClient {
+export class KeyloClient extends SessionSecurityClient {
   private csrf: string | undefined
 
   constructor(private readonly fetcher: typeof fetch = (...args) => fetch(...args)) {
@@ -306,8 +306,10 @@ export class KeyloClient extends OrganizationApplicationClient {
     return this.stepUp(verification_id, code)
   }
 
-  async logout() {
-    await this.request('/session', z.undefined(), 'DELETE', undefined, 45000, [204])
+  async logout(sessionId?: string) {
+    await this.request('/session', z.undefined(), 'DELETE', undefined, 45000, [204], {
+      headers: sessionHeaders(sessionId),
+    })
     this.clear()
   }
 

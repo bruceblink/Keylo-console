@@ -1,5 +1,6 @@
 import { KeyloError, keyloClient } from './client'
 import { navigate, signInPath } from './navigation'
+import { publishSessionEvent } from './session-events'
 import { cancelStepUp } from './step-up-state'
 import { useKeylo } from './store'
 
@@ -17,7 +18,17 @@ function queueSession<T>(action: () => Promise<T>): Promise<T> {
   return result
 }
 
-async function expireSession() {
+export async function expireSession(expectedId?: string, notify = false) {
+  const { session: current, sessionLocked } = useKeylo.getState()
+  if (
+    (!current && !sessionLocked) ||
+    (expectedId !== undefined && current?.session_id !== expectedId)
+  ) {
+    return
+  }
+  if (notify) {
+    publishSessionEvent('expired', current?.session_id)
+  }
   const target = signInPath(window.location.pathname)
   cancelStepUp()
   const reset = useKeylo.getState().resetAnonymous()
@@ -157,8 +168,20 @@ export async function logoutSession() {
   try {
     await queueSession(async () => {
       try {
-        await keyloClient.logout()
+        await keyloClient.logout(state.session?.session_id)
       } catch (error) {
+        if (
+          error instanceof KeyloError &&
+          error.status === 409 &&
+          error.code === 'session_changed'
+        ) {
+          await reconcileSession()
+          return
+        }
+        if (isStatus(error, 403)) {
+          await reconcileSession()
+          throw error
+        }
         if (isStatus(error, 401)) {
           await expireSession()
           return
@@ -179,11 +202,54 @@ export async function logoutSession() {
         }
         throw new KeyloError(0, { code: 'logout_active', message: '', request_id: '' })
       }
+      publishSessionEvent('logout', state.session?.session_id)
       const reset = state.resetAnonymous()
       navigate('/sign-in', true)
       await reset
     })
   } finally {
     state.endTransition()
+  }
+}
+
+let reconciliation = 0
+
+/** 同源事件和恢复前台只读取会话。失败时保持页面锁定，供用户重试。 */
+export async function reconcileSession(background = false) {
+  const state = useKeylo.getState()
+  if (background && state.sessionLocked) {
+    return
+  }
+  const attempt = ++reconciliation
+  const sessionId = state.session?.session_id
+  if (!background) {
+    cancelStepUp()
+    state.lockSession(true)
+  }
+  const version = useKeylo.getState().scopeVersion
+  try {
+    const next = await keyloClient.session()
+    if (attempt !== reconciliation || useKeylo.getState().scopeVersion !== version) {
+      return
+    }
+    state.setSession(next)
+    if (!background) {
+      state.lockSession(false)
+    }
+  } catch (error) {
+    if (attempt !== reconciliation || useKeylo.getState().scopeVersion !== version) {
+      return
+    }
+    if (isStatus(error, 401)) {
+      publishSessionEvent('expired', sessionId)
+      await expireSession()
+      state.lockSession(false)
+    } else {
+      if (background) {
+        cancelStepUp()
+        state.lockSession(true)
+      }
+      throw error
+    }
   }
 }

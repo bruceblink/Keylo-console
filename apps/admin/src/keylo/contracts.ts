@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { lifetimeSchema } from './session-security-contracts'
+
 const text = z.string().min(1)
 const organization = z.object({ id: text, name: text })
 const platformPermissionSchema = z.enum([
@@ -75,6 +77,9 @@ export const bootstrapSchema = z.strictObject({
   csrf_token: text,
 })
 export const sessionSchema = z.object({
+  session_id: text.optional(),
+  lifetime: lifetimeSchema.optional(),
+  is_platform_admin: z.boolean().optional(),
   user: organization.extend({ display_name: text.optional() }),
   organizations: z.array(organization),
   active_organization_id: text.optional(),

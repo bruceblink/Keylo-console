@@ -3472,5 +3472,22 @@
   "keylo_renewal_alert_empty": "No renewal alerts match the filters.",
   "keylo_renewal_alert_no_task": "No task",
   "list_scroll_hint": "Scroll horizontally for more columns. Focus the table and use the arrow keys to scroll.",
-  "keylo_dismiss_operation_notice": "Dismiss operation notice"
+  "keylo_dismiss_operation_notice": "Dismiss operation notice",
+  "keylo_session_expiry_title": "Session expiring soon",
+  "keylo_session_expiry_hint": "Continue to extend the idle deadline, or sign out.",
+  "keylo_session_absolute_hint": "The session is near its maximum lifetime and cannot be extended. Save your work and sign in again.",
+  "keylo_session_seconds": "{seconds} seconds remaining",
+  "keylo_session_continue": "Continue session",
+  "keylo_session_checking": "Checking the current session. Page content is hidden until the check completes.",
+  "keylo_session_policy": "Session security policy",
+  "keylo_session_policy_hint": "The policy applies to new sign-ins. The idle limit cannot exceed the maximum lifetime. Values are in minutes.",
+  "keylo_session_policy_admin_idle": "Administrator idle limit",
+  "keylo_session_policy_admin_absolute": "Administrator maximum lifetime",
+  "keylo_session_policy_user_idle": "Regular user idle limit",
+  "keylo_session_policy_user_absolute": "Regular user maximum lifetime",
+  "keylo_session_policy_range": "Idle limits range from 5 to 120 minutes. Maximum lifetimes range from 15 to 1440 minutes.",
+  "keylo_session_policy_invalid": "Enter valid minutes. Idle limits must be 5–120 minutes and maximum lifetimes 15–1440 minutes. Idle limits cannot exceed maximum lifetimes.",
+  "keylo_session_policy_saved": "Session security policy saved. New sign-ins will use the new policy.",
+  "keylo_session_policy_latest": "The policy changed or the save result is unconfirmed. Review the latest server values before continuing.",
+  "keylo_session_policy_accept": "Confirm review of the latest version"
 }
