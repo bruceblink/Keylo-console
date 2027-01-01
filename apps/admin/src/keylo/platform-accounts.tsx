@@ -188,12 +188,10 @@ function AccountList({
     <ListTable label={m.keylo_platform_accounts_page()}>
       <ListHeader>
         <ListRow>
-          <ListHead className="min-w-24 @sm/list-panel:w-3/5">
-            {m.keylo_platform_accounts_name()}
-          </ListHead>
+          <ListHead className="min-w-24">{m.keylo_platform_accounts_name()}</ListHead>
           <ListHead>{m.keylo_platform_accounts_class()}</ListHead>
           <ListHead>{m.keylo_platform_accounts_status()}</ListHead>
-          {writable && <ListHead className="text-end">{m.keylo_member_actions()}</ListHead>}
+          {writable && <ListHead isAction>{m.keylo_member_actions()}</ListHead>}
         </ListRow>
       </ListHeader>
       <ListBody>
@@ -216,7 +214,7 @@ function AccountList({
               <AccountStatus status={account.status} />
             </ListCell>
             {writable && (
-              <ListCell className="text-end">
+              <ListCell isAction>
                 {(account.id !== session?.user.id || account.status !== 'active') && (
                   <Button
                     type="button"

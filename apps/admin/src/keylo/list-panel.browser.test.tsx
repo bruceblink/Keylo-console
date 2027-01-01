@@ -27,13 +27,13 @@ test('表格仅在实际溢出时提示滚动，键盘可滚动且末列操作�
         <ListHeader>
           <ListRow>
             <ListHead className="min-w-[500px]">名称</ListHead>
-            <ListHead className="text-end">操作</ListHead>
+            <ListHead isAction>操作</ListHead>
           </ListRow>
         </ListHeader>
         <ListBody>
           <ListRow>
             <ListCell>记录</ListCell>
-            <ListCell className="text-end">
+            <ListCell isAction>
               <button>详情</button>
             </ListCell>
           </ListRow>
@@ -67,7 +67,9 @@ test('短状态不换行，过宽操作列不固定', async () => {
         <ListHeader>
           <ListRow>
             <ListHead className="min-w-[400px]">状态</ListHead>
-            <ListHead className="min-w-[220px] text-end">操作</ListHead>
+            <ListHead isAction className="min-w-[220px]">
+              操作
+            </ListHead>
           </ListRow>
         </ListHeader>
         <ListBody>
@@ -75,7 +77,7 @@ test('短状态不换行，过宽操作列不固定', async () => {
             <ListCell>
               <ListStatus tone="success">启用 ✓</ListStatus>
             </ListCell>
-            <ListCell className="text-end">操作</ListCell>
+            <ListCell isAction>操作</ListCell>
           </ListRow>
         </ListBody>
       </ListTable>

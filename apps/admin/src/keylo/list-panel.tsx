@@ -166,30 +166,44 @@ export function ListTable({ label, children }: { label: string; children: ReactN
   )
 }
 
-export function ListHead({ className, ...props }: ComponentProps<typeof TableHead>) {
+type ListColumnProps<T extends React.ElementType> = ComponentProps<T> & {
+  readonly isAction?: boolean
+}
+
+export function ListHead({
+  className,
+  isAction = false,
+  ...props
+}: ListColumnProps<typeof TableHead>) {
   return (
     <TableHead
       className={cn(
-        'border-border bg-muted/50 text-muted-foreground static h-11 min-w-20 px-4 text-sm font-medium backdrop-blur-none [&:not(:first-child)]:border-s @max-sm/list-panel:h-10 @max-sm/list-panel:px-2.5',
-        className?.split(' ').includes('text-end') &&
-          '@max-md/list-panel:group-data-[pin-actions]/list-scroll:last:sticky @max-md/list-panel:group-data-[pin-actions]/list-scroll:last:end-0 @max-md/list-panel:group-data-[pin-actions]/list-scroll:last:z-20',
+        'border-border bg-muted/50 text-muted-foreground static h-11 px-4 text-sm font-medium backdrop-blur-none [&:not(:first-child)]:border-s @max-sm/list-panel:h-10 @max-sm/list-panel:px-2.5',
+        isAction &&
+          'w-px @max-md/list-panel:group-data-[pin-actions]/list-scroll:last:sticky @max-md/list-panel:group-data-[pin-actions]/list-scroll:last:end-0 @max-md/list-panel:group-data-[pin-actions]/list-scroll:last:z-20',
         className,
       )}
-      data-list-action={className?.split(' ').includes('text-end') ? '' : undefined}
+      data-list-action={isAction ? '' : undefined}
       {...props}
     />
   )
 }
 
-export function ListCell({ className, ...props }: ComponentProps<typeof TableCell>) {
+export function ListCell({
+  className,
+  isAction = false,
+  ...props
+}: ListColumnProps<typeof TableCell>) {
   return (
     <TableCell
       className={cn(
-        'border-border h-[52px] min-w-20 px-4 py-2 [&:not(:first-child)]:border-s @max-sm/list-panel:h-11 @max-sm/list-panel:px-2.5',
-        className?.split(' ').includes('text-end') &&
+        'border-border h-[52px] px-4 py-2 [&:not(:first-child)]:border-s @max-sm/list-panel:h-11 @max-sm/list-panel:px-2.5',
+        isAction && 'text-center whitespace-normal',
+        isAction &&
           '@max-md/list-panel:group-data-[pin-actions]/list-scroll:last:sticky @max-md/list-panel:group-data-[pin-actions]/list-scroll:last:end-0 @max-md/list-panel:group-data-[pin-actions]/list-scroll:last:z-10 @max-md/list-panel:group-data-[pin-actions]/list-scroll:last:bg-card @max-md/list-panel:group-data-[pin-actions]/list-scroll:last:group-hover/list-row:bg-muted',
         className,
       )}
+      data-list-action={isAction ? '' : undefined}
       {...props}
     />
   )

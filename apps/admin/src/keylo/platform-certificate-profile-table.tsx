@@ -34,7 +34,7 @@ export function CertificateProfileTable({
           <ListHead scope="col">{m.keylo_certificate_profiles_type()}</ListHead>
           <ListHead scope="col">{m.keylo_member_status()}</ListHead>
           {onDetail && (
-            <ListHead scope="col" className="text-end">
+            <ListHead isAction scope="col">
               {m.business_details()}
             </ListHead>
           )}
@@ -53,7 +53,7 @@ export function CertificateProfileTable({
               </ListStatus>
             </ListCell>
             {onDetail && (
-              <ListCell className="text-end">
+              <ListCell isAction>
                 <Button
                   type="button"
                   variant="ghost"

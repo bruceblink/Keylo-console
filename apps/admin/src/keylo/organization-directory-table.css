@@ -48,9 +48,9 @@
     padding: 0.5rem 0 0 0.75rem;
   }
 
-  .organization-directory-table [data-slot='table-cell']:last-child.text-end {
+  .organization-directory-table [data-slot='table-cell']:last-child[data-list-action] {
     display: grid;
-    justify-items: end;
+    justify-items: start;
     gap: 0.25rem;
   }
 

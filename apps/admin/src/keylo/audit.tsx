@@ -335,7 +335,7 @@ function AuditTable({ events }: { events: (AuditEvent | PlatformAuditEvent)[] })
             {m.keylo_audit_operation()}
           </ListHead>
           <ListHead className="hidden @xl/list-panel:table-cell">{m.keylo_audit_result()}</ListHead>
-          <ListHead className="text-end">{m.keylo_member_actions()}</ListHead>
+          <ListHead isAction>{m.keylo_member_actions()}</ListHead>
         </ListRow>
       </ListHeader>
       <ListBody>
@@ -372,7 +372,7 @@ function AuditTable({ events }: { events: (AuditEvent | PlatformAuditEvent)[] })
                 {resultLabel(event.result)}
               </ListStatus>
             </ListCell>
-            <ListCell className="text-end">
+            <ListCell isAction>
               <AuditDetails event={event} />
             </ListCell>
           </ListRow>

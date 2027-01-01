@@ -32,7 +32,7 @@ interface DataTableProps<TData extends RowData> {
 }
 
 // 自动表格布局中，最小宽度由表头和当前行的操作内容撑开。
-const actionColumn = 'w-0 text-end'
+const actionColumn = 'w-0 text-center whitespace-normal'
 
 // 沿用 Ant Design 固定列的单侧内阴影，绘制在操作列与滚动内容的交界处。
 const actionColumnScrollShadow = cn(
@@ -43,11 +43,8 @@ const actionColumnScrollShadow = cn(
 
 /**
  * 列表表格统一渲染器：从列定义 `meta` 读取对齐与样式覆盖，落实表格内容规范：
- * - 名称、编码、描述等文本列左对齐，方便纵向扫读；
- * - 数字与金额列右对齐，并配合 `tabular-nums` 对齐数位；
- * - 枚举、状态徽标与时间列居中，固定长度内容不随表格拉伸；
- * - 操作列右对齐，开启固定时吸附在横向滚动区域的末端；
- * - 复选框等单值选择列居中；
+ * 表头统一居中，正文按列定义对齐。数字列保留数位对齐，操作列开启固定时
+ * 吸附在横向滚动区域的末端，列宽由操作内容决定。
  * - 长文本列用 `max-w-* + truncate`（必要时附 `title`）收口，避免撑破表格。
  */
 export function DataTable<TData extends RowData>({

@@ -115,9 +115,15 @@ function PublicDict() {
           <table aria-label="字典项">
             <thead>
               <tr>
-                <th scope="col">名称</th>
-                <th scope="col">值</th>
-                <th scope="col">默认</th>
+                <th scope="col" className="text-center">
+                  名称
+                </th>
+                <th scope="col" className="text-center">
+                  值
+                </th>
+                <th scope="col" className="text-center">
+                  默认
+                </th>
               </tr>
             </thead>
             <tbody>

@@ -139,9 +139,7 @@ function RenewalAlertTable({
           <ListHead>{m.keylo_renewal_alert_severity()}</ListHead>
           <ListHead>{m.keylo_renewal_alert_renewal()}</ListHead>
           <ListHead>{m.keylo_renewal_alert_recovery()}</ListHead>
-          {onRecover && (
-            <ListHead className="text-end">{m.keylo_renewal_recovery_action()}</ListHead>
-          )}
+          {onRecover && <ListHead isAction>{m.keylo_renewal_recovery_action()}</ListHead>}
         </ListRow>
       </ListHeader>
       <ListBody>
@@ -171,7 +169,7 @@ function RenewalAlertTable({
                 : m.keylo_renewal_alert_no_task()}
             </ListCell>
             {onRecover && (
-              <ListCell className="text-end">
+              <ListCell isAction>
                 {item.severity === 'expiring' &&
                   item.renewal_status === 'failed' &&
                   (!item.recovery_status ||

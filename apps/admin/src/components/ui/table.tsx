@@ -91,8 +91,9 @@ function TableHead({ className, scope = 'col', ...props }: React.ComponentProps<
       scope={scope}
       data-slot="table-head"
       className={cn(
-        'bg-muted/95 text-foreground/70 sticky top-0 z-10 h-10 border-b px-4 text-start align-middle text-xs font-medium whitespace-nowrap backdrop-blur-sm [&:has([role=checkbox])]:pe-0',
+        'bg-muted/95 text-foreground/70 sticky top-0 z-10 h-10 border-b px-4 align-middle text-xs font-medium whitespace-nowrap backdrop-blur-sm [&:has([role=checkbox])]:pe-0',
         className,
+        'text-center',
       )}
       {...props}
     />

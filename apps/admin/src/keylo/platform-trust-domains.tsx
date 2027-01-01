@@ -47,7 +47,7 @@ function TrustDomainTable({
         <ListRow>
           <ListHead>{m.keylo_certificates_domain()}</ListHead>
           <ListHead>{m.keylo_member_status()}</ListHead>
-          {onDetail && <ListHead className="text-end">{m.business_details()}</ListHead>}
+          {onDetail && <ListHead isAction>{m.business_details()}</ListHead>}
         </ListRow>
       </ListHeader>
       <ListBody>
@@ -60,7 +60,7 @@ function TrustDomainTable({
               </ListStatus>
             </ListCell>
             {onDetail && (
-              <ListCell className="text-end">
+              <ListCell isAction>
                 <Button
                   type="button"
                   variant="ghost"

@@ -217,10 +217,10 @@ export function CacheKeysTable({
         <TableRow>
           <TableHead className="min-w-56">{m.ops_cache_col_key()}</TableHead>
           <TableHead className="w-28">{m.ops_cache_col_type()}</TableHead>
-          <TableHead className="w-24 text-end">{m.ops_cache_col_ttl()}</TableHead>
-          <TableHead className="w-24 text-end">{m.ops_cache_col_size()}</TableHead>
+          <TableHead className="w-24">{m.ops_cache_col_ttl()}</TableHead>
+          <TableHead className="w-24">{m.ops_cache_col_size()}</TableHead>
           <TableHead className="w-40">{m.ops_cache_col_semantics()}</TableHead>
-          <TableHead className="w-0 text-end">{m.ops_cache_col_actions()}</TableHead>
+          <TableHead className="w-0">{m.ops_cache_col_actions()}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>

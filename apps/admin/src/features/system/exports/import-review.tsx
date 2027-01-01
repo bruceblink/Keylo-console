@@ -54,16 +54,16 @@ function Issues({ id }: { id: string }) {
         <table className="w-full text-start text-sm">
           <thead className="bg-muted sticky top-0">
             <tr>
-              <th scope="col" className="px-3 py-2 text-start whitespace-nowrap">
+              <th scope="col" className="px-3 py-2 text-center whitespace-nowrap">
                 {m.transfer_import_sheet()}
               </th>
-              <th scope="col" className="px-3 py-2 text-start whitespace-nowrap">
+              <th scope="col" className="px-3 py-2 text-center whitespace-nowrap">
                 {m.transfer_import_row()}
               </th>
-              <th scope="col" className="px-3 py-2 text-start whitespace-nowrap">
+              <th scope="col" className="px-3 py-2 text-center whitespace-nowrap">
                 {m.transfer_import_field()}
               </th>
-              <th scope="col" className="px-3 py-2 text-start">
+              <th scope="col" className="px-3 py-2 text-center">
                 {m.imports_col_error()}
               </th>
             </tr>

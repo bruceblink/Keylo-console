@@ -1312,7 +1312,7 @@ function UsersList({ userId }: { readonly userId: string }) {
                     </TableHead>
                     <TableHead className="min-w-40">{m.users_col_roles()}</TableHead>
                     <TableHead className="text-center">{m.users_assign_col_scope()}</TableHead>
-                    <TableHead className="text-end">{m.users_assign_col_permissions()}</TableHead>
+                    <TableHead>{m.users_assign_col_permissions()}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>

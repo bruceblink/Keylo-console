@@ -106,10 +106,12 @@ export function RolesList({
       <ListTable label={m.keylo_roles_page()}>
         <ListHeader>
           <ListRow>
-            <ListHead className="min-w-32">{m.keylo_role_name()}</ListHead>
-            <ListHead>{m.keylo_role_status()}</ListHead>
-            <ListHead className="min-w-44">{m.keylo_role_permissions()}</ListHead>
-            <ListHead className="text-end">{m.keylo_member_actions()}</ListHead>
+            <ListHead className="w-1/4 min-w-32">{m.keylo_role_name()}</ListHead>
+            <ListHead className="w-px">{m.keylo_role_status()}</ListHead>
+            <ListHead className="w-full min-w-44">{m.keylo_role_permissions()}</ListHead>
+            <ListHead isAction className={mayEdit ? '@min-[64rem]/list-panel:min-w-56' : undefined}>
+              {m.keylo_member_actions()}
+            </ListHead>
           </ListRow>
         </ListHeader>
         <ListBody>
@@ -139,11 +141,11 @@ export function RolesList({
                 </span>
                 <RolePermissions role={role} />
               </ListCell>
-              <ListCell className="text-end whitespace-normal">
+              <ListCell isAction>
                 <span className="organization-directory-field-label">
                   {m.keylo_member_actions()}
                 </span>
-                <div className="flex flex-wrap items-center justify-end gap-2 @max-xl/list-panel:justify-start">
+                <div className="flex flex-wrap items-center justify-center gap-2 @max-sm/list-panel:justify-start">
                   {role.status === 'active' && canManageRole(role, organizationId, mayEdit) && (
                     <Can permission="organization.roles.write">
                       <Button
@@ -169,7 +171,7 @@ export function RolesList({
                   />
                 </div>
                 {role.owner_organization_id === undefined && (
-                  <p className="text-muted-foreground mt-1 text-xs @xl/list-panel:text-end">
+                  <p className="text-muted-foreground mt-1 text-xs @max-sm/list-panel:text-start">
                     {m.keylo_role_shared_scope()}
                   </p>
                 )}

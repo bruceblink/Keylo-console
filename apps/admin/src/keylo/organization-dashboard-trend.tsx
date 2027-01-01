@@ -84,21 +84,21 @@ export function OrganizationDashboardTrend({
           <table className="[&_tr>*:not(:last-child)]:border-border w-full text-left text-sm tabular-nums [&_tr>*:not(:last-child)]:border-r">
             <thead>
               <tr className="border-b">
-                <th scope="col" className="p-2">
+                <th scope="col" className="p-2 text-center">
                   {m.keylo_dashboard_time()}
                 </th>
-                <th scope="col" className="p-2">
+                <th scope="col" className="p-2 text-center">
                   {m.keylo_dashboard_success()}
                 </th>
-                <th scope="col" className="p-2">
+                <th scope="col" className="p-2 text-center">
                   {m.keylo_dashboard_failed()}
                 </th>
                 {data.scope === 'organization' && (
                   <>
-                    <th scope="col" className="p-2">
+                    <th scope="col" className="p-2 text-center">
                       {m.keylo_dashboard_denied()}
                     </th>
-                    <th scope="col" className="p-2">
+                    <th scope="col" className="p-2 text-center">
                       {m.keylo_dashboard_system()}
                     </th>
                   </>

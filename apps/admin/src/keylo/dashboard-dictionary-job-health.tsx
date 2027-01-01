@@ -115,14 +115,14 @@ function HealthTable({
         <caption className="px-2 pb-2 text-left font-semibold">{title}</caption>
         <thead>
           <tr className="bg-muted/50 border-b text-xs">
-            <th scope="col" className="p-2">
+            <th scope="col" className="p-2 text-center">
               {m.keylo_dashboard_login_period()}
             </th>
-            <th scope="col" className="p-2">
+            <th scope="col" className="p-2 text-center">
               {m.keylo_dashboard_window()}
               <WindowLabel start={data.window_start} end={data.observed_at} />
             </th>
-            <th scope="col" className="p-2">
+            <th scope="col" className="p-2 text-center">
               {m.keylo_dashboard_previous()}
               <WindowLabel start={data.previous_start} end={data.window_start} />
             </th>

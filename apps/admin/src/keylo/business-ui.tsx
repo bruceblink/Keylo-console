@@ -220,7 +220,7 @@ export function BusinessTable<T>({
                 {columns.map((column) => (
                   <ListHead key={column.title}>{column.title}</ListHead>
                 ))}
-                <ListHead className="business-table-actions">{m.keylo_member_actions()}</ListHead>
+                <ListHead isAction>{m.keylo_member_actions()}</ListHead>
               </ListRow>
             </ListHeader>
             <ListBody>
@@ -234,7 +234,7 @@ export function BusinessTable<T>({
                       <div className="business-table-value">{column.render(item)}</div>
                     </ListCell>
                   ))}
-                  <ListCell className="business-table-actions">
+                  <ListCell isAction>
                     <span className="business-table-label" aria-hidden="true">
                       {m.keylo_member_actions()}
                     </span>

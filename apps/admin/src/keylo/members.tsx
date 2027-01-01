@@ -121,19 +121,9 @@ function MemberList({
       <ListTable label={m.keylo_members_page()}>
         <ListHeader>
           <ListRow>
-            <ListHead
-              className={
-                canReadRoles ? 'min-w-24 @sm/list-panel:w-3/5' : 'min-w-24 @sm/list-panel:w-4/5'
-              }
-            >
-              {m.keylo_member_name()}
-            </ListHead>
-            <ListHead className="@sm/list-panel:w-1/5">{m.keylo_member_status()}</ListHead>
-            {canReadRoles && (
-              <ListHead className="text-end @sm/list-panel:w-1/5">
-                {m.keylo_member_actions()}
-              </ListHead>
-            )}
+            <ListHead className="min-w-24">{m.keylo_member_name()}</ListHead>
+            <ListHead>{m.keylo_member_status()}</ListHead>
+            {canReadRoles && <ListHead isAction>{m.keylo_member_actions()}</ListHead>}
           </ListRow>
         </ListHeader>
         <ListBody>
@@ -157,7 +147,7 @@ function MemberList({
                 </ListStatus>
               </ListCell>
               {canReadRoles && (
-                <ListCell className="text-end">
+                <ListCell isAction>
                   <span className="organization-directory-field-label">
                     {m.keylo_member_actions()}
                   </span>

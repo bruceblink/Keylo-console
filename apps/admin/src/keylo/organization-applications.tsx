@@ -189,7 +189,7 @@ function ApplicationList({
               <ListHead>{m.keylo_applications_slug()}</ListHead>
               <ListHead>{m.keylo_applications_kind()}</ListHead>
               <ListHead>{m.keylo_applications_status()}</ListHead>
-              {onOpen && <ListHead className="text-end">{m.business_details()}</ListHead>}
+              {onOpen && <ListHead isAction>{m.business_details()}</ListHead>}
             </ListRow>
           </ListHeader>
           <ListBody>
@@ -203,7 +203,7 @@ function ApplicationList({
                 <ListCell>
                   <ApplicationStatusBadge status={item.status} />
                 </ListCell>
-                {onOpen && <ListCell className="text-end">{detail(item)}</ListCell>}
+                {onOpen && <ListCell isAction>{detail(item)}</ListCell>}
               </ListRow>
             ))}
           </ListBody>
