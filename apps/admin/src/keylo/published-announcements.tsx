@@ -1,25 +1,73 @@
 import { Button } from '@/components/ui/button'
 import { m } from '@/paraglide/messages.js'
-import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useQuery, type UseQueryResult } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
 
 import { currentBusinessScope, resourcesEnabled } from './business-access'
 import { readBusinessScope } from './business-read'
+import { BusinessPage, BusinessRefreshButton } from './business-ui'
 import { keyloClient } from './client'
 import { DirectoryListFilter } from './directory-list-filter'
 import type { DirectoryPage } from './directory-query'
 import { ErrorNotice, useRetrySeconds } from './feedback'
-import { ListEmptyState, ListPanel } from './list-panel'
+import { InboxRelatedLinks } from './inbox-related-links'
+import { ListEmptyState, ListPanelFooter } from './list-panel'
 import { AccessNotice } from './org-route'
-import { PageHeader, Pagination } from './org-ui'
+import { Pagination } from './org-ui'
 import { PageLoading } from './page-loading'
 import { PublishedAnnouncementCard } from './published-announcement'
 import { useKeylo } from './store'
-import { usePageTitle } from './title'
 
 export function PublishedAnnouncementsPage() {
   const { scopeVersion } = useKeylo()
   return <PublishedAnnouncementsContent key={scopeVersion} />
+}
+
+function PublishedAnnouncementResults({
+  query,
+  seconds,
+  onPageChange,
+}: {
+  query: UseQueryResult<Awaited<ReturnType<typeof keyloClient.listPublishedAnnouncements>>>
+  seconds: number
+  onPageChange: (page: number) => void
+}) {
+  if (query.isPending) {
+    return <PageLoading />
+  }
+  if (query.isError) {
+    return (
+      <div className="grid justify-items-start gap-3 px-4 py-6 sm:px-5">
+        <ErrorNotice error={query.error} seconds={seconds} />
+        <Button
+          variant="outline"
+          disabled={Boolean(seconds) || query.isFetching}
+          onClick={() => void query.refetch()}
+        >
+          {m.keylo_retry()}
+        </Button>
+      </div>
+    )
+  }
+  if (!query.data.items.length) {
+    return <ListEmptyState>{m.keylo_published_empty()}</ListEmptyState>
+  }
+  return (
+    <>
+      <div className="grid gap-3 p-4 sm:grid-cols-2 sm:px-5">
+        {query.data.items.map((item) => (
+          <PublishedAnnouncementCard key={`${item.scope}:${item.id}`} announcement={item} />
+        ))}
+      </div>
+      <ListPanelFooter>
+        <Pagination
+          pagination={query.data.pagination}
+          onPageChange={onPageChange}
+          disabled={query.isFetching || Boolean(seconds)}
+        />
+      </ListPanelFooter>
+    </>
+  )
 }
 
 function PublishedAnnouncementsContent() {
@@ -40,7 +88,6 @@ function PublishedAnnouncementsContent() {
       : m.keylo_scope_platform()
   const [page, setPage] = useState(1)
   const [filters, setFilters] = useState<DirectoryPage>({})
-  usePageTitle(m.keylo_published_page())
   const enabled =
     resourcesEnabled(bootstrap) &&
     !transitioning &&
@@ -71,11 +118,18 @@ function PublishedAnnouncementsContent() {
         '/inbox/announcements',
       ),
     enabled,
+    retry: false,
     retryOnMount: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   })
   const seconds = useRetrySeconds(query.error, query.errorUpdatedAt)
+  const lastPage = Math.max(1, query.data?.pagination.total_pages ?? 1)
+  useEffect(() => {
+    if (!query.isFetching && !query.isError && query.data && page > lastPage) {
+      setPage(lastPage)
+    }
+  }, [query.isFetching, query.isError, query.data, page, lastPage])
   if (transitioning) {
     return <p role="status">{m.keylo_session_transition()}</p>
   }
@@ -91,50 +145,29 @@ function PublishedAnnouncementsContent() {
     )
   }
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-6">
-      <PageHeader title={m.keylo_published_page()} description={m.keylo_published_description()} />
-      <p className="text-muted-foreground text-sm wrap-anywhere">{scopeLabel}</p>
-      <ListPanel>
-        <DirectoryListFilter
-          label={m.keylo_directory_announcement_search()}
-          value={filters}
-          onApply={(next) => {
-            setFilters(next)
-            setPage(1)
-          }}
+    <BusinessPage
+      title={m.keylo_published_page()}
+      description={m.keylo_published_description()}
+      actions={
+        <BusinessRefreshButton
+          busy={query.isFetching || Boolean(seconds)}
+          onRefresh={() => void query.refetch()}
         />
-        {query.isPending && <PageLoading />}
-        {query.isError && (
-          <div className="grid justify-items-start gap-3">
-            <ErrorNotice error={query.error} seconds={seconds} />
-            <Button
-              variant="outline"
-              disabled={Boolean(seconds)}
-              onClick={() => void query.refetch()}
-            >
-              {m.keylo_retry()}
-            </Button>
-          </div>
-        )}
-        {!query.isError &&
-          query.data &&
-          (query.data.items.length ? (
-            <>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {query.data.items.map((item) => (
-                  <PublishedAnnouncementCard key={`${item.scope}:${item.id}`} announcement={item} />
-                ))}
-              </div>
-              <Pagination
-                pagination={query.data.pagination}
-                onPageChange={setPage}
-                disabled={query.isFetching || Boolean(seconds)}
-              />
-            </>
-          ) : (
-            <ListEmptyState>{m.keylo_published_empty()}</ListEmptyState>
-          ))}
-      </ListPanel>
-    </div>
+      }
+    >
+      <div className="border-border grid gap-2 border-b px-4 py-3 sm:px-5">
+        <p className="text-muted-foreground text-sm wrap-anywhere">{scopeLabel}</p>
+        <InboxRelatedLinks context="published" />
+      </div>
+      <DirectoryListFilter
+        label={m.keylo_directory_announcement_search()}
+        value={filters}
+        onApply={(next) => {
+          setFilters(next)
+          setPage(1)
+        }}
+      />
+      <PublishedAnnouncementResults query={query} seconds={seconds} onPageChange={setPage} />
+    </BusinessPage>
   )
 }

@@ -296,6 +296,35 @@ test('announcement archival approval hides workflow and mutation controls from a
   expect(api.checkedWrites).toBe(0)
 })
 
+test('empty approval page opens announcement drafts and workflow settings when permitted', async ({
+  page,
+  api,
+}) => {
+  api.permissions = [read, 'organization.announcements.write', manage]
+  api.item.status = 'draft'
+  await orgLogin(page)
+  await page.goto('/organization/approvals')
+  await expect(page.getByText('暂无记录')).toBeVisible()
+  await expect(page.getByRole('button', { name: '待我审批' })).toHaveCount(0)
+  const content = page.locator('#content')
+  await content.getByRole('link', { name: '公告管理' }).click()
+  await expect(page).toHaveURL(/\/announcement-management$/)
+  await page
+    .getByRole('row')
+    .filter({ hasText: api.item.title })
+    .getByRole('button', { name: '编辑' })
+    .click()
+  await expect(page.getByRole('dialog').getByRole('textbox', { name: '标题' })).toHaveValue(
+    api.item.title,
+  )
+  await page.keyboard.press('Escape')
+  await page.goto('/organization/approvals')
+  await content.getByRole('link', { name: '公告审批流程' }).click()
+  await expect(page).toHaveURL(/\/organization\/approvals\/workflow$/)
+  await expect(page.getByRole('combobox', { name: '审批类型' })).toBeVisible()
+  expect(api.checkedWrites).toBe(0)
+})
+
 test('announcement archival approval stops execution when publish permission is revoked', async ({
   page,
   api,

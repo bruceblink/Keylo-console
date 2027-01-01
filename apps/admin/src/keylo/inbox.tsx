@@ -11,11 +11,13 @@ import { ErrorNotice, useRetrySeconds } from './feedback'
 import { type InboxQuery } from './inbox-contracts'
 import { InboxDetailDrawer } from './inbox-detail'
 import { InboxFilters, InboxList } from './inbox-list'
+import { InboxRelatedLinks } from './inbox-related-links'
 import { ListPanel, ListPanelFooter } from './list-panel'
 import { useOrgAccess } from './org-access'
 import { PageHeader, Pagination } from './org-ui'
 import { PageLoading } from './page-loading'
 import { keyloQueries, useKeylo } from './store'
+import { usePageTitle } from './title'
 
 type Filters = Omit<InboxQuery, 'page' | 'page_size'>
 type InboxPageData = Awaited<ReturnType<typeof keyloClient.listInboxMessages>>
@@ -153,7 +155,8 @@ function InboxContent({
       )}
       {!selected && <BusinessWriteNotice writer={writer} />}
       <ListPanel fill>
-        <div className="border-border border-b px-4 py-3">
+        <div className="border-border grid gap-2 border-b px-4 py-3">
+          <InboxRelatedLinks context="inbox" />
           {data && page <= lastPage && (
             <p role="status" className="text-sm font-medium">
               {m.keylo_inbox_unread_count()}{' '}
@@ -198,6 +201,7 @@ function InboxContent({
 
 /** 会话或组织变化时卸载页面，旧收件记录和未读数不再显示。 */
 export function InboxPage() {
+  usePageTitle(m.keylo_inbox_title())
   const {
     bootstrap,
     session,

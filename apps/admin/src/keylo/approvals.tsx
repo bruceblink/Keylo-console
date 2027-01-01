@@ -17,12 +17,14 @@ import {
   BusinessDetailButton,
   BusinessDialog,
   BusinessPage,
+  BusinessRefreshButton,
   BusinessTable,
   useBusinessDetail,
 } from './business-ui'
 import { businessKey, BusinessWriteNotice, useBusinessWrite } from './business-write'
 import { keyloClient } from './client'
-import { ErrorNotice } from './feedback'
+import { ErrorNotice, useRetrySeconds } from './feedback'
+import { InboxRelatedLinks } from './inbox-related-links'
 import { ListStatus } from './list-panel'
 import { useOrgAccess } from './org-access'
 import type { OrganizationApprovalDetail } from './phase05-contracts'
@@ -97,7 +99,13 @@ function writeApproval(
 }
 
 export function ApprovalsPage({ scope }: { scope: BusinessScope }) {
-  if (scope.type !== 'organization') {
+  const { can } = useOrgAccess()
+  const activeOrganization = useKeylo((state) => state.session?.active_organization_id)
+  if (
+    scope.type !== 'organization' ||
+    scope.organizationId !== activeOrganization ||
+    !can('organization.announcements.read')
+  ) {
     return null
   }
   return <OrganizationApprovals key={scope.organizationId} scope={scope} />
@@ -117,6 +125,8 @@ function useApprovalReads(
     enabled:
       can('organization.announcements.read') &&
       (view !== 'assigned' || can('organization.approvals.review')),
+    retry: false,
+    refetchOnWindowFocus: false,
     queryFn: async ({ signal }) => {
       try {
         return await keyloClient.listOrganizationApprovals(
@@ -155,7 +165,7 @@ function useOrganizationApprovals({
   const [comment, setComment] = useState('')
   const [invalid, setInvalid] = useState(false)
   function currentActions() {
-    return detail.data && session
+    return detail.data && !detail.isError && !detail.isFetching && session
       ? approvalActions(detail.data.data, {
           userId: session.user.id,
           view,
@@ -253,6 +263,7 @@ function OrganizationApprovals({
 }) {
   const model = useOrganizationApprovals({ scope })
   const { view, page, setPage, id, setId, can, query, writer, setAction, changeView } = model
+  const seconds = useRetrySeconds(query.error, query.errorUpdatedAt)
 
   return (
     <BusinessPage
@@ -260,6 +271,10 @@ function OrganizationApprovals({
       description={m.keylo_approval_description()}
       actions={
         <>
+          <BusinessRefreshButton
+            busy={query.isFetching || Boolean(seconds)}
+            onRefresh={() => void query.refetch()}
+          />
           <Button
             variant={view === 'requested' ? 'default' : 'outline'}
             aria-pressed={view === 'requested'}
@@ -280,45 +295,62 @@ function OrganizationApprovals({
       }
     >
       {!id && <BusinessWriteNotice writer={writer} />}
-      <BusinessTable
-        list={{ query, page, setPage }}
-        columns={[
-          { title: m.business_announcement(), render: (item) => item.announcement_id },
-          {
-            title: m.keylo_approval_kind(),
-            render: (item) => announcementApprovalLabel(item.kind),
-          },
-          { title: m.keylo_approval_requester(), render: (item) => item.requester_id },
-          { title: m.keylo_approval_reviewer(), render: (item) => item.reviewer_member_id },
-          {
-            title: m.business_status(),
-            render: (item) => (
-              <ListStatus
-                tone={
-                  item.status === 'approved'
-                    ? 'success'
-                    : item.status === 'rejected'
-                      ? 'destructive'
-                      : item.status === 'pending'
-                        ? 'warning'
-                        : 'neutral'
-                }
-              >
-                {statusLabel(item.status)}
-              </ListStatus>
-            ),
-          },
-          { title: m.keylo_approval_created(), render: (item) => formatDateTime(item.created_at) },
-        ]}
-        actions={(item) => (
-          <BusinessDetailButton
-            onClick={() => {
-              setId(item.id)
-              setAction(undefined)
-            }}
-          />
-        )}
-      />
+      {query.isError ? (
+        <div className="grid justify-items-start gap-3 px-4 py-6 sm:px-5">
+          <ErrorNotice error={query.error} seconds={seconds} />
+          <Button
+            variant="outline"
+            disabled={Boolean(seconds) || query.isFetching}
+            onClick={() => void query.refetch()}
+          >
+            {m.keylo_retry()}
+          </Button>
+        </div>
+      ) : (
+        <BusinessTable
+          list={{ query, page, setPage }}
+          emptyAction={<InboxRelatedLinks context="approvals" />}
+          columns={[
+            { title: m.business_announcement(), render: (item) => item.announcement_id },
+            {
+              title: m.keylo_approval_kind(),
+              render: (item) => announcementApprovalLabel(item.kind),
+            },
+            { title: m.keylo_approval_requester(), render: (item) => item.requester_id },
+            { title: m.keylo_approval_reviewer(), render: (item) => item.reviewer_member_id },
+            {
+              title: m.business_status(),
+              render: (item) => (
+                <ListStatus
+                  tone={
+                    item.status === 'approved'
+                      ? 'success'
+                      : item.status === 'rejected'
+                        ? 'destructive'
+                        : item.status === 'pending'
+                          ? 'warning'
+                          : 'neutral'
+                  }
+                >
+                  {statusLabel(item.status)}
+                </ListStatus>
+              ),
+            },
+            {
+              title: m.keylo_approval_created(),
+              render: (item) => formatDateTime(item.created_at),
+            },
+          ]}
+          actions={(item) => (
+            <BusinessDetailButton
+              onClick={() => {
+                setId(item.id)
+                setAction(undefined)
+              }}
+            />
+          )}
+        />
+      )}
       <ApprovalDialog model={model} />
     </BusinessPage>
   )
@@ -326,6 +358,7 @@ function OrganizationApprovals({
 
 function ApprovalDialog({ model }: { model: ReturnType<typeof useOrganizationApprovals> }) {
   const { id, writer, close, detail } = model
+  const seconds = useRetrySeconds(detail.error, detail.errorUpdatedAt)
   return (
     <BusinessDialog
       open={Boolean(id) && !writer.verifying}
@@ -334,8 +367,17 @@ function ApprovalDialog({ model }: { model: ReturnType<typeof useOrganizationApp
     >
       <BusinessWriteNotice writer={writer} />
       {detail.isPending && <p role="status">{m.keylo_loading()}</p>}
-      <ErrorNotice error={detail.error} />
-      {detail.data && (
+      <ErrorNotice error={detail.error} seconds={seconds} />
+      {detail.isError && (
+        <Button
+          variant="outline"
+          disabled={Boolean(seconds) || detail.isFetching}
+          onClick={() => void detail.refetch()}
+        >
+          {m.keylo_retry()}
+        </Button>
+      )}
+      {detail.data && !detail.isError && (
         <>
           <ApprovalSnapshot value={detail.data.data} />
           <ApprovalControls model={model} etag={detail.data.etag} kind={detail.data.data.kind} />

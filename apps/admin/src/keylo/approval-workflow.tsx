@@ -6,11 +6,11 @@ import { useState } from 'react'
 
 import { announcementApprovalLabel, reviewerEligible } from './approval-logic'
 import { type BusinessScope } from './business-access'
-import { BusinessField, BusinessPage } from './business-ui'
+import { BusinessField, BusinessPage, BusinessRefreshButton } from './business-ui'
 import { businessKey, BusinessWriteNotice, useBusinessWrite } from './business-write'
 import { keyloClient } from './client'
 import type { Member } from './contracts'
-import { ErrorNotice } from './feedback'
+import { ErrorNotice, useRetrySeconds } from './feedback'
 import { readRoleCatalog } from './member-queries'
 import { useOrgAccess } from './org-access'
 import { PageLoading } from './page-loading'
@@ -57,7 +57,13 @@ async function eligibleReviewers(org: string, signal: AbortSignal) {
 
 export function ApprovalWorkflowPage({ scope }: { scope: BusinessScope }) {
   const [kind, setKind] = useState<ApprovalWorkflowKind>('announcement-publication')
-  if (scope.type !== 'organization') {
+  const { can } = useOrgAccess()
+  const activeOrganization = useKeylo((state) => state.session?.active_organization_id)
+  if (
+    scope.type !== 'organization' ||
+    scope.organizationId !== activeOrganization ||
+    !can('organization.approvals.manage')
+  ) {
     return null
   }
   return (
@@ -84,6 +90,8 @@ function useWorkflowReads(
   const query = useQuery({
     queryKey: [...businessKey(scope, 'approval-workflow'), version, 'workflow', kind],
     enabled: canManage,
+    retry: false,
+    refetchOnWindowFocus: false,
     queryFn: async ({ signal }) => {
       try {
         return await keyloClient.getAnnouncementApprovalWorkflow(scope.organizationId, signal, kind)
@@ -98,6 +106,8 @@ function useWorkflowReads(
   const members = useQuery({
     queryKey: [...businessKey(scope, 'approval-workflow'), version, 'reviewers'],
     enabled: canManage && canReadMembers,
+    retry: false,
+    refetchOnWindowFocus: false,
     queryFn: async ({ signal }) => {
       try {
         return await eligibleReviewers(scope.organizationId, signal)
@@ -125,13 +135,23 @@ function useOrganizationWorkflow(
   const writer = useBusinessWrite(scope, 'approval-workflow')
   const workflow = query.data?.data
   const reviewer = selected ?? workflow?.draft?.reviewer_member_id ?? ''
-  const changed = reviewer !== (workflow?.draft?.reviewer_member_id ?? '')
+  const changed = reviewer.trim() !== (workflow?.draft?.reviewer_member_id ?? '')
+  const eligible =
+    !canReadMembers ||
+    (!members.isError &&
+      !members.isFetching &&
+      Boolean(members.data?.some((m) => m.id === reviewer)))
   const ready = Boolean(
-    canManage && query.data && !query.isFetching && !writer.feedback.busy && !writer.blocked,
+    canManage &&
+    query.data &&
+    !query.isError &&
+    !query.isFetching &&
+    !writer.feedback.busy &&
+    !writer.blocked,
   )
 
   function save() {
-    if (!ready || !query.data || !reviewer || !changed) {
+    if (!ready || !query.data || !reviewer.trim() || !changed || !eligible) {
       return
     }
     const etag = query.data.etag
@@ -139,7 +159,7 @@ function useOrganizationWorkflow(
       (operation, proof) =>
         keyloClient.replaceAnnouncementApprovalDraft(
           scope.organizationId,
-          { reviewer_member_id: reviewer },
+          { reviewer_member_id: reviewer.trim() },
           etag,
           operation,
           proof,
@@ -163,7 +183,7 @@ function useOrganizationWorkflow(
     }
     const etag = query.data.etag
     const action = confirmation.action
-    if (action === 'publish' && (!workflow?.draft || changed)) {
+    if (action === 'publish' && (!workflow?.draft || changed || !eligible)) {
       return
     }
     if (action === 'deactivate' && !workflow?.active) {
@@ -209,6 +229,7 @@ function useOrganizationWorkflow(
     workflow,
     reviewer,
     changed,
+    eligible,
     ready,
     selected,
     setSelected,
@@ -224,16 +245,15 @@ function ReviewerField({
   members,
   reviewer,
   ready,
-  select,
-  enter,
+  onChange,
 }: {
   canReadMembers: boolean
   members: ReturnType<typeof useWorkflowReads>['members']
   reviewer: string
   ready: boolean
-  select: (value: string) => void
-  enter: (value: string) => void
+  onChange: (value: string) => void
 }) {
+  const seconds = useRetrySeconds(members.error, members.errorUpdatedAt)
   return (
     <>
       <BusinessField
@@ -248,7 +268,7 @@ function ReviewerField({
             className="border-input bg-background h-10 rounded-md border px-3"
             value={reviewer}
             disabled={!ready || members.isPending || members.isError}
-            onChange={(event) => select(event.target.value)}
+            onChange={(event) => onChange(event.target.value)}
           >
             <option value="">—</option>
             {reviewer && !members.data?.some((member) => member.id === reviewer) && (
@@ -264,18 +284,56 @@ function ReviewerField({
           <Input
             id="approval-reviewer"
             value={reviewer}
-            onChange={(event) => enter(event.target.value)}
+            onChange={(event) => onChange(event.target.value)}
           />
         )}
       </BusinessField>
       {canReadMembers && members.isPending && <p role="status">{m.keylo_loading()}</p>}
-      {canReadMembers && <ErrorNotice error={members.error} />}
+      {canReadMembers && <ErrorNotice error={members.error} seconds={seconds} />}
       {canReadMembers && members.isError && (
-        <Button variant="outline" onClick={() => void members.refetch()}>
+        <Button
+          variant="outline"
+          disabled={Boolean(seconds) || members.isFetching}
+          onClick={() => void members.refetch()}
+        >
           {m.keylo_retry()}
         </Button>
       )}
     </>
+  )
+}
+
+function WorkflowKindField({
+  kind,
+  disabled,
+  onKindChange,
+}: {
+  kind: ApprovalWorkflowKind
+  disabled: boolean
+  onKindChange: (kind: ApprovalWorkflowKind) => void
+}) {
+  return (
+    <BusinessField id="approval-workflow-kind" label={m.keylo_approval_kind()}>
+      <select
+        id="approval-workflow-kind"
+        className="border-input bg-background h-10 rounded-md border px-3"
+        disabled={disabled}
+        value={kind}
+        onChange={(event) => {
+          const selected = approvalWorkflowKindSchema.safeParse(event.target.value)
+          if (selected.success) {
+            onKindChange(selected.data)
+          }
+        }}
+      >
+        <option value="announcement-publication">
+          {announcementApprovalLabel('announcement_publish')}
+        </option>
+        <option value="announcement-archival">
+          {announcementApprovalLabel('announcement_archive')}
+        </option>
+      </select>
+    </BusinessField>
   )
 }
 
@@ -296,6 +354,7 @@ function OrganizationWorkflow({
     workflow,
     reviewer,
     changed,
+    eligible,
     ready,
     setSelected,
     confirmation,
@@ -303,42 +362,37 @@ function OrganizationWorkflow({
     save,
     confirm,
   } = useOrganizationWorkflow(scope, kind)
+  const seconds = useRetrySeconds(query.error, query.errorUpdatedAt)
 
   return (
     <BusinessPage
       title={m.keylo_approval_workflow_page()}
       description={m.keylo_approval_workflow_description()}
+      actions={
+        <BusinessRefreshButton
+          busy={query.isFetching || writer.feedback.busy || Boolean(seconds)}
+          onRefresh={() => void query.refetch()}
+        />
+      }
     >
-      <BusinessField id="approval-workflow-kind" label={m.keylo_approval_kind()}>
-        <select
-          id="approval-workflow-kind"
-          className="border-input bg-background h-10 rounded-md border px-3"
-          disabled={writer.feedback.busy || writer.verifying || writer.blocked}
-          value={kind}
-          onChange={(event) => {
-            const selected = approvalWorkflowKindSchema.safeParse(event.target.value)
-            if (selected.success) {
-              onKindChange(selected.data)
-            }
-          }}
-        >
-          <option value="announcement-publication">
-            {announcementApprovalLabel('announcement_publish')}
-          </option>
-          <option value="announcement-archival">
-            {announcementApprovalLabel('announcement_archive')}
-          </option>
-        </select>
-      </BusinessField>
+      <WorkflowKindField
+        kind={kind}
+        disabled={writer.feedback.busy || writer.verifying || writer.blocked}
+        onKindChange={onKindChange}
+      />
       <BusinessWriteNotice writer={writer} />
       {query.isPending && <PageLoading />}
-      <ErrorNotice error={query.error} />
+      <ErrorNotice error={query.error} seconds={seconds} />
       {query.isError && (
-        <Button variant="outline" onClick={() => void query.refetch()}>
+        <Button
+          variant="outline"
+          disabled={Boolean(seconds) || query.isFetching}
+          onClick={() => void query.refetch()}
+        >
           {m.keylo_retry()}
         </Button>
       )}
-      {workflow && (
+      {workflow && !query.isError && (
         <div className="grid gap-4 p-4">
           <p role="status">
             {workflow.active
@@ -353,20 +407,19 @@ function OrganizationWorkflow({
             members={members}
             reviewer={reviewer}
             ready={ready}
-            select={(value) => {
+            onChange={(value) => {
               setSelected(value)
               setConfirmation(undefined)
             }}
-            enter={setSelected}
           />
           <p className="text-muted-foreground text-sm">{m.keylo_approval_workflow_hint()}</p>
           <div className="flex flex-wrap gap-2">
-            <Button disabled={!ready || !changed || !reviewer.trim()} onClick={save}>
+            <Button disabled={!ready || !changed || !reviewer.trim() || !eligible} onClick={save}>
               {m.keylo_approval_workflow_save()}
             </Button>
             <Button
               variant="outline"
-              disabled={!ready || !workflow.draft || changed}
+              disabled={!ready || !workflow.draft || changed || !eligible}
               onClick={() =>
                 query.data && setConfirmation({ action: 'publish', etag: query.data.etag })
               }
