@@ -6,6 +6,7 @@ import { test } from './org-contract-cases'
 
 const repository = 'https://github.com/bruceblink/Keylo-console'
 const tag = `v${adminPackage.version}`
+const sourceRevision = process.env.VITE_KEYLO_CONSOLE_PREVIEW_SOURCE_SHA || tag
 
 async function checkSourceLinks(page: Page, english: boolean) {
   const navigation = page.getByRole('navigation', {
@@ -18,8 +19,8 @@ async function checkSourceLinks(page: Page, english: boolean) {
     name: `${english ? 'License' : '许可证'} · AGPL-3.0`,
   })
   await expect(source).toBeVisible()
-  await expect(source).toHaveAttribute('href', `${repository}/tree/${tag}`)
-  await expect(license).toHaveAttribute('href', `${repository}/blob/${tag}/LICENSE`)
+  await expect(source).toHaveAttribute('href', `${repository}/tree/${sourceRevision}`)
+  await expect(license).toHaveAttribute('href', `${repository}/blob/${sourceRevision}/LICENSE`)
   await Promise.all(
     [source, license].map(async (link) => {
       await expect(link).toHaveAttribute('target', '_blank')
@@ -35,8 +36,8 @@ async function checkSourceLinks(page: Page, english: boolean) {
 }
 
 test('版本源码与许可在登录和管理台支持窄屏、暗色及双语', async ({ page, orgApi }) => {
-  expect(consolePackage.version).toBe('1.0.3')
-  expect(adminPackage.version).toBe('1.0.3')
+  expect(consolePackage.version).toBe('1.1.0-rc.1')
+  expect(adminPackage.version).toBe('1.1.0-rc.1')
   await page.setViewportSize({ width: 320, height: 800 })
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto('/sign-in')

@@ -6,7 +6,7 @@
 
 已发布的 Console [v1.0.3](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.3) 配对 [Keylo v3.0.4](https://github.com/bruceblink/Keylo/releases/tag/v3.0.4)。Console 标签指向 [`be47cd3240d8ba864c5760d97fd175bd18fddf1a`](https://github.com/bruceblink/Keylo-console/commit/be47cd3240d8ba864c5760d97fd175bd18fddf1a)，Keylo 标签指向 [`00c0b18a001eba122a2a7fbda83f61f82953b5be`](https://github.com/bruceblink/Keylo/commit/00c0b18a001eba122a2a7fbda83f61f82953b5be)。该配对使用 OpenAPI `1.23.0`、149 个唯一操作。
 
-Console 1.1 开发配对 Keylo 3.1 的 [`41481b5ea9f19072eebd9bf0061948391b5432ee`](https://github.com/bruceblink/Keylo/commit/41481b5ea9f19072eebd9bf0061948391b5432ee)。配对使用 OpenAPI `1.25.0`、158 个唯一操作，SHA-256 为 `3926c676b72b6f4bac2433bd8e88a7e070841994504913c6d2f023c1a999fc3a`。来源为 `main`，发布标签为空。具体字段见[配对清单](../.github/keylo-openapi-pair.json)。发布资产以对应 Release 为准。兼容范围和发布顺序见[部署指南](deployment.md#版本配对与发布顺序)。
+Console `1.1.0-rc.1` 候选配对 Keylo `3.1.0-rc.1` 的 [`3af52f43e25a206cd3530643ac3674667b2c5e4c`](https://github.com/bruceblink/Keylo/commit/3af52f43e25a206cd3530643ac3674667b2c5e4c)。配对使用 OpenAPI `1.25.0`、158 个唯一操作，SHA-256 为 `3926c676b72b6f4bac2433bd8e88a7e070841994504913c6d2f023c1a999fc3a`。来源为 `main`，发布标签为空。具体字段见[配对清单](../.github/keylo-openapi-pair.json)。候选尚未创建标签或 Release。兼容范围和发布顺序见[部署指南](deployment.md#版本配对与发布顺序)。
 
 [配对清单](../.github/keylo-openapi-pair.json)统一记录来源、固定提交、文件摘要、版本和操作数。前端环境设置与镜像发布脚本均读取该清单。CI 按固定提交下载文件并校验，不从移动的主线地址下载。
 

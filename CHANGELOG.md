@@ -1,5 +1,35 @@
 # Keylo Console 更新记录
 
+## [1.1.0-rc.1] - 2027-01-01
+
+Keylo Console 1.1.0-rc.1
+
+对比范围：`v1.0.3..2012b9a2e66978cf0294b72c6074c502ebf94aeb` 发布日期：2027-01-01（UTC，拟定）
+
+本节记录候选变更。配对 Keylo `3.1.0-rc.1` 的[提交](https://github.com/bruceblink/Keylo/commit/3af52f43e25a206cd3530643ac3674667b2c5e4c)和规格摘要见[版本基线](docs/versions.md)。
+本次准备不创建标签或 Release。实际发布状态以对应 GitHub Release 和 Tag 为准。
+
+### 🚀 新功能 / Features
+
+- 安装和本人启用验证器时一次展示离线恢复码。用户可用密码和恢复码更换验证器，并重新登录。
+- 本人账户支持绑定和验证邮箱。已取得恢复资格的用户可通过邮件重置密码，原验证器继续生效。
+
+### 🐛 问题修复 / Bug Fixes
+
+- 调整窄屏表格、页面层级和搜索操作布局，改善加载指示和参数内容显示。
+
+### 🔒 安全 / Security
+
+- 邮箱绑定和重发要求本人复验。一次性链接仅在明确确认后提交，密码重置后撤销旧会话。
+
+### 🧰 维护、文档与测试 / Maintenance, Docs & Tests
+
+- 配对 Keylo OpenAPI `1.25.0`，共 158 个操作。补充邮箱、密码恢复和验证器的无头测试及本机邮件联调说明。
+
+---
+
+**Full Changelog** · [v1.0.3...2012b9a](https://github.com/bruceblink/Keylo-console/compare/v1.0.3...2012b9a2e66978cf0294b72c6074c502ebf94aeb)
+
 ## [1.0.3] - 2027-01-01
 
 Keylo Console 1.0.3

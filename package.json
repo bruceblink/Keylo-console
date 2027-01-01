@@ -1,6 +1,6 @@
 {
   "name": "keylo-console",
-  "version": "1.0.3",
+  "version": "1.1.0-rc.1",
   "private": true,
   "description": "React administration console for Keylo organization, access and operations.",
   "license": "AGPL-3.0-only",
