@@ -15,6 +15,11 @@ import {
   uniqueCode,
   withBusinessPage,
 } from './real-business-browser'
+import {
+  assertAttachmentHeaders,
+  downloadAttachment,
+  expectWrittenReceipt,
+} from './real-business-receipt'
 import { requireStatus, responseFor } from './real-org-browser'
 
 type Job = {
@@ -46,6 +51,8 @@ async function exportDictionary(page: Page) {
   )
   const job = await readJson<Job>(response)
   expect(job).toMatchObject({ kind: 'dictionary_csv_export', dictionary_code: code })
+  expect(job.id).toBeTruthy()
+  await expectWrittenReceipt(page, response)
   const jobPath = `${org}/jobs/${job.id}`
   await expect
     .poll(
@@ -90,13 +97,17 @@ async function deleteResult(page: Page, jobPath: string, code: string) {
   const before = await readJson<Job>(detail)
   expect(before.result_deleted_at).toBeUndefined()
   const csv = await page.request.get(`/api/v1${jobPath}/result`)
-  requireStatus(csv, 200)
+  await assertAttachmentHeaders(csv)
   const content = await csv.text()
   expect(content).toContain(code)
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    dialog.getByRole('button', { name: '下载结果', exact: true }).click(),
-  ])
+  const download = await businessStep(page, '核对任务结果响应并下载', () =>
+    downloadAttachment(
+      page,
+      `${jobPath}/result`,
+      () => dialog.getByRole('button', { name: '下载结果', exact: true }).click(),
+      '任务结果',
+    ),
+  )
   const file = await download.path()
   if (!file || (await readFile(file, 'utf8')) !== content) {
     throw new Error('下载内容与导出结果不一致')
@@ -133,6 +144,7 @@ async function deleteResult(page: Page, jobPath: string, code: string) {
   const receipt = await readJson<{ id: string; result_deleted_at: string }>(response)
   expect(receipt.id).toBe(before.id)
   expect(receipt.result_deleted_at).toMatch(/Z$/)
+  await expectWrittenReceipt(page, response)
   await dialog.getByText(/导出结果已删除/).waitFor()
   await expect(dialog.getByRole('button', { name: '下载结果', exact: true })).toHaveCount(0)
   const gone = await page.request.get(`/api/v1${jobPath}/result`)

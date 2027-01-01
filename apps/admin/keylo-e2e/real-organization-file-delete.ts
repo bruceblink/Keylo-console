@@ -14,6 +14,7 @@ import {
   uniqueCode,
   withBusinessPage,
 } from './real-business-browser'
+import { downloadAttachment, expectWrittenReceipt } from './real-business-receipt'
 import { requireStatus, responseFor } from './real-org-browser'
 
 const organization = 'Keylo E2E Admin Organization'
@@ -22,22 +23,6 @@ type FileRecord = { id: string; name: string }
 
 function fileRow(page: Page, name: string) {
   return page.getByRole('row').filter({ hasText: name })
-}
-
-async function successNotice(page: Page, response: Response, closeDialog = true) {
-  const id = response.request().headers()['idempotency-key']
-  if (!id) {
-    throw new Error('操作请求缺少 ID')
-  }
-  if (closeDialog) {
-    await page.getByRole('dialog').waitFor({ state: 'hidden' })
-  }
-  await page
-    .locator('section:has(> p[role="status"])')
-    .filter({ hasText: id })
-    .getByRole('status')
-    .filter({ hasText: '变更已完成。' })
-    .waitFor()
 }
 
 async function upload(page: Page, files: string, name: string, content: string) {
@@ -55,7 +40,8 @@ async function upload(page: Page, files: string, name: string, content: string) 
   if (!file.id || file.name !== name) {
     throw new Error('上传结果与测试文件不一致')
   }
-  await successNotice(page, response)
+  await page.getByRole('dialog').waitFor({ state: 'hidden' })
+  await expectWrittenReceipt(page, response)
   await fileRow(page, name).waitFor()
   return file
 }
@@ -128,7 +114,8 @@ async function cancelAndDelete(page: Page, files: string, file: FileRecord) {
   if (result.id !== file.id || result.deleted !== true) {
     throw new Error('删除回执与测试文件不一致')
   }
-  await successNotice(page, response)
+  await page.getByRole('dialog').waitFor({ state: 'hidden' })
+  await expectWrittenReceipt(page, response)
   await fileRow(page, file.name).waitFor({ state: 'detached' })
   const origin = new URL(page.url()).origin
   const headers = response.request().headers()
@@ -184,7 +171,7 @@ async function createLinkedFile(page: Page, files: string) {
   const imported = await businessWrite(page, 'POST', `${org}/jobs`, 202, () =>
     page.getByRole('dialog').getByRole('button', { name: '确认变更', exact: true }).click(),
   )
-  await successNotice(page, imported, false)
+  await expectWrittenReceipt(page, imported)
   await page.keyboard.press('Escape')
   await openBusiness(page, 'organization', 'files', '文件管理')
   return file
@@ -206,23 +193,19 @@ async function rejectLinkedDelete(page: Page, files: string, file: FileRecord) {
   await dialog.getByText('文件被字典导入任务引用，无法删除。', { exact: true }).waitFor()
   await page.keyboard.press('Escape')
   await fileRow(page, file.name).waitFor()
-  const downloadResponse = await responseFor(
-    page,
-    'GET',
-    `${files}/${file.id}/content`,
-    async () => {
-      await details(page, files, file)
-      const [download] = await Promise.all([
-        page.waitForEvent('download'),
-        dialog.getByRole('button', { name: '下载', exact: true }).click(),
-      ])
-      const path = await download.path()
-      if (!path || !(await readFile(path, 'utf8')).includes('合成导入选项')) {
-        throw new Error('关联文件下载内容不一致')
-      }
-    },
+  await businessStep(page, '打开关联文件详情', () => details(page, files, file))
+  const download = await businessStep(page, '核对关联文件响应并下载', () =>
+    downloadAttachment(
+      page,
+      `${files}/${file.id}/content`,
+      () => dialog.getByRole('button', { name: '下载', exact: true }).click(),
+      '文件',
+    ),
   )
-  requireStatus(downloadResponse, 200)
+  const path = await download.path()
+  if (!path || !(await readFile(path, 'utf8')).includes('合成导入选项')) {
+    throw new Error('关联文件下载内容不一致')
+  }
   return etag
 }
 

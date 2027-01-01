@@ -14,6 +14,7 @@ import {
   uniqueCode,
   withBusinessPage,
 } from './real-business-browser'
+import { expectWrittenReceipt } from './real-business-receipt'
 import { required, requireStatus, responseFor } from './real-org-browser'
 
 type Dictionary = {
@@ -143,14 +144,7 @@ async function cancelAndDelete(page: Page, path: string, code: string, etag: str
     deleted: true,
   })
   await expect(dialog).toBeHidden()
-  const operationId = response.request().headers()['idempotency-key']
-  await expect(
-    page
-      .getByText(`操作 ID · ${operationId}`, { exact: true })
-      .locator('..')
-      .getByRole('status')
-      .filter({ hasText: '变更已完成。' }),
-  ).toBeVisible()
+  await expectWrittenReceipt(page, response)
   await expect(page.getByRole('row').filter({ hasText: code })).toHaveCount(0)
   const headers = response.request().headers()
   const csrf = headers['x-csrf-token']

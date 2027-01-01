@@ -61,6 +61,8 @@ EOF
 proxy_set_header Host $http_host;
 proxy_set_header X-Forwarded-Proto $keylo_forwarded_proto;
 proxy_set_header X-Forwarded-For $remote_addr;
+# 由服务器统一发送安全头和缓存策略，避免合并上游的重复响应头。
+proxy_hide_header X-Content-Type-Options;
 proxy_hide_header Cache-Control;
 EOF
 }

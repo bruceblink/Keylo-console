@@ -102,3 +102,24 @@ void test('动态解析仍校验来源且拒绝自定义解析器', () => {
   assert.notEqual(render('http://keylo/path', 'true').status, 0)
   assert.equal(render('', 'true').stdout, 'return 404;\n')
 })
+
+void test('两种代理配置均隐藏上游安全头并保留缓存保护', () => {
+  const config = readFileSync(new URL('./admin.conf', import.meta.url), 'utf8')
+  const nginx = readFileSync(new URL('./nginx.conf', import.meta.url), 'utf8')
+  assert.equal(
+    [...config.matchAll(/add_header X-Content-Type-Options\s+"nosniff"\s+always;/g)].length,
+    1,
+  )
+  assert.match(config, /add_header Cache-Control \$keylo_cache_control always;/)
+  assert.match(nginx, /default "no-store";/)
+  for (const dockerDns of ['false', 'true']) {
+    const result = render('http://keylo:2345', dockerDns)
+    assert.equal(result.status, 0)
+    assert.equal(
+      [...result.stdout.matchAll(/proxy_hide_header X-Content-Type-Options;/g)].length,
+      1,
+    )
+    assert.match(result.stdout, /proxy_hide_header Cache-Control;/)
+    assert.doesNotMatch(result.stdout, /add_header X-Content-Type-Options/i)
+  }
+})
