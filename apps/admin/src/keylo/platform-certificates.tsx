@@ -10,6 +10,8 @@ import {
   ListBody,
   ListCell,
   ListEmptyState,
+  ListFilterBar,
+  ListFilterSelect,
   ListHead,
   ListHeader,
   ListPanel,
@@ -105,9 +107,8 @@ function CertificateFilters({
     <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
       <label htmlFor="platform-certificate-status" className="flex items-center gap-2">
         {m.keylo_member_status()}
-        <select
+        <ListFilterSelect
           id="platform-certificate-status"
-          className="border-input bg-background h-9 rounded-md border px-3 text-sm"
           value={status ?? ''}
           onChange={(event) =>
             onChange(certificateStatusSchema.optional().parse(event.target.value || undefined))
@@ -119,7 +120,7 @@ function CertificateFilters({
               {certificateStatusLabels[value]()}
             </option>
           ))}
-        </select>
+        </ListFilterSelect>
       </label>
     </div>
   )
@@ -183,6 +184,92 @@ function QueryContent({
   return children
 }
 
+/** 两个视图分别重置自己的筛选，保留另一个视图的状态。 */
+function CertificateListFilters({
+  alerts,
+  setAlerts,
+  status,
+  changeStatus,
+  days,
+  changeDays,
+  severity,
+  changeSeverity,
+}: Pick<
+  ReturnType<typeof usePlatformCertificateLists>,
+  | 'alerts'
+  | 'setAlerts'
+  | 'status'
+  | 'changeStatus'
+  | 'days'
+  | 'changeDays'
+  | 'severity'
+  | 'changeSeverity'
+>) {
+  return (
+    <ListFilterBar
+      actions={
+        (alerts ? days !== 30 || severity !== undefined : status !== undefined) && (
+          <Button
+            type="button"
+            variant="ghost"
+            className="h-9 pointer-coarse:h-11"
+            onClick={() => {
+              if (alerts) {
+                changeDays(30)
+                changeSeverity(undefined)
+              } else {
+                changeStatus(undefined)
+              }
+            }}
+          >
+            {m.keylo_platform_accounts_reset()}
+          </Button>
+        )
+      }
+    >
+      <CertificateViewSwitch alerts={alerts} onChange={setAlerts} />
+      {alerts ? (
+        <RenewalAlertFilters
+          days={days}
+          severity={severity}
+          onDaysChange={changeDays}
+          onSeverityChange={changeSeverity}
+        />
+      ) : (
+        <CertificateFilters status={status} onChange={changeStatus} />
+      )}
+    </ListFilterBar>
+  )
+}
+
+function CertificatePageHeader({
+  alerts,
+  refreshing,
+  onRefresh,
+}: {
+  alerts: boolean
+  refreshing: boolean
+  onRefresh: () => void
+}) {
+  return (
+    <ListPanelToolbar>
+      <PageHeader
+        compact
+        title={alerts ? m.keylo_renewal_alert_title() : m.keylo_certificates_page()}
+        description={
+          alerts ? m.keylo_renewal_alert_description() : m.keylo_certificates_description()
+        }
+        actions={
+          <Button variant="outline" disabled={refreshing} onClick={onRefresh}>
+            <RefreshCw aria-hidden="true" />
+            {m.keylo_data_refresh()}
+          </Button>
+        }
+      />
+    </ListPanelToolbar>
+  )
+}
+
 function PlatformCertificatesContent() {
   const writer = useBusinessWrite({ type: 'platform' }, 'certificate-revocation')
   const recoveryWriter = useBusinessWrite({ type: 'platform' }, 'certificate-renewal-recovery')
@@ -194,20 +281,8 @@ function PlatformCertificatesContent() {
   const [recoveryId, setRecoveryId] = useState<string>()
   const [operationTarget, setOperationTarget] = useState<string>()
   const trigger = useRef<HTMLButtonElement | null>(null)
-  const {
-    alerts,
-    setAlerts,
-    query,
-    alertQuery,
-    status,
-    changeStatus,
-    setPage,
-    days,
-    changeDays,
-    severity,
-    changeSeverity,
-    setAlertPage,
-  } = usePlatformCertificateLists()
+  const lists = usePlatformCertificateLists()
+  const { alerts, query, alertQuery, setPage, setAlertPage } = lists
   const activeQuery = alerts ? alertQuery : query
   const seconds = useRetrySeconds(activeQuery.error, activeQuery.errorUpdatedAt)
   const refreshing = activeQuery.isFetching || Boolean(seconds)
@@ -241,38 +316,12 @@ function PlatformCertificatesContent() {
       {!detailId && <BusinessWriteNotice writer={writer} />}
       {!recoveryId && <BusinessWriteNotice writer={recoveryWriter} />}
       <ListPanel fill>
-        <ListPanelToolbar>
-          <PageHeader
-            compact
-            title={alerts ? m.keylo_renewal_alert_title() : m.keylo_certificates_page()}
-            description={
-              alerts ? m.keylo_renewal_alert_description() : m.keylo_certificates_description()
-            }
-            actions={
-              <Button
-                variant="outline"
-                disabled={refreshing}
-                onClick={() => void activeQuery.refetch()}
-              >
-                <RefreshCw aria-hidden="true" />
-                {m.keylo_data_refresh()}
-              </Button>
-            }
-          />
-        </ListPanelToolbar>
-        <div className="border-border bg-muted/20 flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 sm:px-5">
-          <CertificateViewSwitch alerts={alerts} onChange={setAlerts} />
-          {alerts ? (
-            <RenewalAlertFilters
-              days={days}
-              severity={severity}
-              onDaysChange={changeDays}
-              onSeverityChange={changeSeverity}
-            />
-          ) : (
-            <CertificateFilters status={status} onChange={changeStatus} />
-          )}
-        </div>
+        <CertificatePageHeader
+          alerts={alerts}
+          refreshing={refreshing}
+          onRefresh={() => void activeQuery.refetch()}
+        />
+        <CertificateListFilters {...lists} />
         <QueryContent
           pending={activeQuery.isPending}
           error={activeQuery.isError ? activeQuery.error : undefined}

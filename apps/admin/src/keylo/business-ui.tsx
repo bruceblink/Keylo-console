@@ -18,6 +18,7 @@ import { ErrorNotice } from './feedback'
 import {
   ListBody,
   ListCell,
+  ListEmptyState,
   ListHead,
   ListHeader,
   ListPanel,
@@ -157,21 +158,23 @@ export function BusinessTable<T>({
   if (query.isPending) {
     return <PageLoading />
   }
-  if (query.isError) {
+  if (query.isError && !query.data) {
     return (
-      <div className="grid gap-3">
-        <ErrorNotice error={query.error} />
-        <Button variant="outline" onClick={() => void query.refetch()}>
-          {m.keylo_retry()}
-        </Button>
+      <div className="grid min-h-48 content-center px-4 py-6 sm:px-5">
+        <ErrorNotice error={query.error} onRetry={() => void query.refetch()} />
       </div>
     )
   }
   const { items, pagination } = query.data
   return (
     <>
+      {query.isError && (
+        <div className="px-4 py-3 sm:px-5">
+          <ErrorNotice error={query.error} onRetry={() => void query.refetch()} />
+        </div>
+      )}
       {items.length === 0 ? (
-        <p className="text-muted-foreground py-16 text-center text-sm">{m.business_empty()}</p>
+        <ListEmptyState>{m.business_empty()}</ListEmptyState>
       ) : (
         <ListTable label={m.business_details()}>
           <ListHeader>
@@ -205,7 +208,7 @@ export function BusinessTable<T>({
 
 export function BusinessDetailButton({ onClick }: { onClick: () => void }) {
   return (
-    <Button variant="ghost" size="sm" onClick={onClick}>
+    <Button variant="ghost" className="h-9 pointer-coarse:h-11" onClick={onClick}>
       <Eye aria-hidden="true" />
       {m.business_details()}
     </Button>
@@ -232,9 +235,12 @@ export function BusinessDialog({
         }
       }}
     >
-      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl" initialFocus={false}>
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
+      <DialogContent
+        className="max-h-[90svh] min-w-0 gap-4 overflow-y-auto p-4 sm:max-w-2xl sm:p-6"
+        initialFocus={false}
+      >
+        <DialogHeader className="border-border gap-1.5 border-b pe-10 pb-4">
+          <DialogTitle className="text-lg font-semibold wrap-anywhere">{title}</DialogTitle>
           <DialogDescription>{m.business_details()}</DialogDescription>
         </DialogHeader>
         {children}

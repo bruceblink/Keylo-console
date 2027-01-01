@@ -8,6 +8,7 @@ import {
   ListBody,
   ListCell,
   ListEmptyState,
+  ListFilterSelect,
   ListHead,
   ListHeader,
   ListPanelFooter,
@@ -49,7 +50,7 @@ export function CertificateViewSwitch({
         <label
           key={String(value)}
           className={cn(
-            'text-muted-foreground has-focus-visible:ring-ring relative flex min-h-8 cursor-pointer items-center rounded-md border border-transparent px-3 text-sm font-medium has-focus-visible:ring-2',
+            'text-muted-foreground has-focus-visible:ring-ring relative flex min-h-7 cursor-pointer items-center rounded-md border border-transparent px-3 text-sm font-medium has-focus-visible:ring-2 pointer-coarse:min-h-10',
             alerts === value && 'border-border bg-card text-foreground shadow-xs',
           )}
         >
@@ -82,9 +83,8 @@ export function RenewalAlertFilters({
     <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
       <label htmlFor="renewal-alert-days" className="flex items-center gap-2">
         {m.keylo_renewal_alert_window()}
-        <select
+        <ListFilterSelect
           id="renewal-alert-days"
-          className="border-input bg-background h-9 rounded-md border px-3"
           value={days}
           onChange={(event) => onDaysChange(Number(event.target.value))}
         >
@@ -93,13 +93,12 @@ export function RenewalAlertFilters({
               {m.keylo_renewal_alert_days({ days: value })}
             </option>
           ))}
-        </select>
+        </ListFilterSelect>
       </label>
       <label htmlFor="renewal-alert-severity" className="flex items-center gap-2">
         {m.keylo_renewal_alert_severity()}
-        <select
+        <ListFilterSelect
           id="renewal-alert-severity"
-          className="border-input bg-background h-9 rounded-md border px-3"
           value={severity ?? ''}
           onChange={(event) =>
             onSeverityChange(
@@ -113,7 +112,7 @@ export function RenewalAlertFilters({
               {severityLabels[value]()}
             </option>
           ))}
-        </select>
+        </ListFilterSelect>
       </label>
       <p className="text-muted-foreground w-full">{m.keylo_renewal_alert_window_hint()}</p>
     </div>
@@ -140,7 +139,9 @@ function RenewalAlertTable({
           <ListHead>{m.keylo_renewal_alert_severity()}</ListHead>
           <ListHead>{m.keylo_renewal_alert_renewal()}</ListHead>
           <ListHead>{m.keylo_renewal_alert_recovery()}</ListHead>
-          {onRecover && <ListHead>{m.keylo_renewal_recovery_action()}</ListHead>}
+          {onRecover && (
+            <ListHead className="text-end">{m.keylo_renewal_recovery_action()}</ListHead>
+          )}
         </ListRow>
       </ListHeader>
       <ListBody>
@@ -170,7 +171,7 @@ function RenewalAlertTable({
                 : m.keylo_renewal_alert_no_task()}
             </ListCell>
             {onRecover && (
-              <ListCell>
+              <ListCell className="text-end">
                 {item.severity === 'expiring' &&
                   item.renewal_status === 'failed' &&
                   (!item.recovery_status ||

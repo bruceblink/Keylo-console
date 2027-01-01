@@ -25,6 +25,19 @@ const department: Department = {
 }
 const permissions = ['organization.departments.read', 'organization.departments.write'] as const
 
+test('重置筛选清除搜索和部门状态', async () => {
+  const { list } = mount(true)
+  const search = page.getByRole('searchbox', { name: '搜索部门编码或名称' })
+  const status = page.getByRole('combobox', { name: '部门状态' })
+  await search.fill('ENG')
+  await status.selectOptions('disabled')
+  await page.getByRole('button', { name: '重置筛选' }).click()
+  await expect.element(search).toHaveValue('')
+  await expect.element(status).toHaveValue('')
+  await expect.element(page.getByRole('button', { name: '重置筛选' })).not.toBeInTheDocument()
+  await expect.poll(() => list.mock.calls.at(-1)?.[1].status).toBeUndefined()
+})
+
 function mount(readOnly = false) {
   const previous = useKeylo.getState()
   const url = window.location.href

@@ -124,3 +124,26 @@ test('切换视图保留证书状态和告警窗口', async () => {
   await page.getByRole('radio', { name: '续期告警' }).click()
   await expect.element(window).toHaveValue('90')
 })
+
+test('重置只清除当前视图的筛选并返回第一页', async () => {
+  const { read } = initialize()
+  const status = page.getByRole('combobox', { name: '状态', exact: true })
+  await status.selectOptions('revoked')
+  await page.getByRole('radio', { name: '续期告警' }).click()
+  await page.getByRole('combobox', { name: '到期窗口' }).selectOptions('90')
+  await page.getByRole('combobox', { name: '告警级别' }).selectOptions('expired')
+  await page.getByRole('button', { name: '重置筛选' }).click()
+  await expect.element(page.getByRole('combobox', { name: '到期窗口' })).toHaveValue('30')
+  await expect.element(page.getByRole('combobox', { name: '告警级别' })).toHaveValue('')
+  await expect
+    .poll(() => read.mock.calls.at(-1)?.[0])
+    .toMatchObject({
+      page: 1,
+      within_days: 30,
+      severity: undefined,
+    })
+  await page.getByRole('radio', { name: '证书', exact: true }).click()
+  await expect.element(status).toHaveValue('revoked')
+  await page.getByRole('button', { name: '重置筛选' }).click()
+  await expect.element(status).toHaveValue('')
+})

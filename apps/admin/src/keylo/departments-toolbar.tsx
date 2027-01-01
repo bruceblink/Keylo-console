@@ -4,7 +4,7 @@ import { m } from '@/paraglide/messages.js'
 import { ArrowLeft, Plus, RefreshCw } from 'lucide-react'
 
 import type { Department, DepartmentStatus } from './department-contracts'
-import { ListPanelToolbar } from './list-panel'
+import { ListFilterBar, ListFilterSelect, ListPanelToolbar } from './list-panel'
 import { Can } from './org-access'
 import { PageHeader } from './org-ui'
 
@@ -56,14 +56,30 @@ export function DepartmentsToolbar({
           }
         />
       </ListPanelToolbar>
-      <div className="border-border flex min-w-0 flex-wrap items-center gap-3 border-b p-4">
+      <ListFilterBar
+        actions={
+          Boolean(search || status) && (
+            <Button
+              type="button"
+              variant="ghost"
+              className="h-9 pointer-coarse:h-11"
+              onClick={() => {
+                onSearch('')
+                onStatus('')
+              }}
+            >
+              {m.keylo_platform_accounts_reset()}
+            </Button>
+          )
+        }
+      >
         <label className="sr-only" htmlFor="department-search">
           {m.keylo_department_search()}
         </label>
         <Input
           id="department-search"
           type="search"
-          className="min-w-0 flex-1 basis-48"
+          className="h-9 min-w-0 flex-1 basis-48 pointer-coarse:h-11"
           maxLength={100}
           placeholder={m.keylo_department_search()}
           value={search}
@@ -72,17 +88,16 @@ export function DepartmentsToolbar({
         <label className="sr-only" htmlFor="department-status">
           {m.keylo_department_status()}
         </label>
-        <select
+        <ListFilterSelect
           id="department-status"
-          className="border-input bg-background focus-visible:ring-ring h-9 rounded-md border px-3 text-sm focus-visible:ring-2"
           value={status}
           onChange={(event) => onStatus(event.target.value as DepartmentStatus | '')}
         >
           <option value="">{m.keylo_department_filter_all()}</option>
           <option value="active">{m.keylo_role_status_active()}</option>
           <option value="disabled">{m.keylo_role_status_disabled()}</option>
-        </select>
-      </div>
+        </ListFilterSelect>
+      </ListFilterBar>
       {parent && (
         <div className="border-border flex flex-wrap items-center gap-2 border-b px-4 py-3">
           <Button variant="outline" onClick={onBack}>

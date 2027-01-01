@@ -3402,5 +3402,7 @@
   "keylo_renewal_recovery_unavailable": "Renewal recovery is currently unavailable for this certificate. Refresh the alerts list.",
   "keylo_certificates_action_renewal_recover": "Recover platform certificate renewal",
   "keylo_renewal_alert_empty": "No renewal alerts match the filters.",
-  "keylo_renewal_alert_no_task": "No task"
+  "keylo_renewal_alert_no_task": "No task",
+  "list_scroll_hint": "Scroll horizontally for more columns. Focus the table and use the arrow keys to scroll.",
+  "keylo_dismiss_operation_notice": "Dismiss operation notice"
 }

@@ -3402,5 +3402,7 @@
   "keylo_renewal_recovery_unavailable": "此证书当前无法恢复续期。请刷新告警列表。",
   "keylo_certificates_action_renewal_recover": "恢复平台证书续期",
   "keylo_renewal_alert_empty": "没有符合条件的续期告警。",
-  "keylo_renewal_alert_no_task": "无任务"
+  "keylo_renewal_alert_no_task": "无任务",
+  "list_scroll_hint": "横向滚动查看其他列，聚焦表格后可用左右方向键滚动。",
+  "keylo_dismiss_operation_notice": "关闭操作提示"
 }

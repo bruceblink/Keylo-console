@@ -2,9 +2,20 @@ import { PasswordInput } from '@/components/password-input'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { m } from '@/paraglide/messages.js'
+import { AlertCircle } from 'lucide-react'
 import { useEffect, useLayoutEffect, useState, type InputHTMLAttributes } from 'react'
 
 import { KeyloError } from './client'
+
+/** 剪贴板不可用或浏览器拒绝写入时返回失败，调用方提示手动复制。 */
+export async function copyText(value: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(value)
+    return true
+  } catch {
+    return false
+  }
+}
 
 export function useFeedback() {
   const [error, setError] = useState<unknown>()
@@ -151,12 +162,14 @@ export function ErrorNotice({
   error,
   seconds = 0,
   message,
+  onRetry,
 }: {
   error: unknown
   seconds?: number
   message?: string
+  onRetry?: () => void
 }) {
-  const [copied, setCopied] = useState(false)
+  const [copy, setCopy] = useState<{ id: string; result: 'copied' | 'failed' }>()
   if (!error) {
     return null
   }
@@ -167,28 +180,50 @@ export function ErrorNotice({
   return (
     <div
       role="alert"
-      className="border-destructive/40 bg-destructive/5 text-foreground grid gap-2 rounded-lg border p-3 text-sm"
+      className="border-destructive/30 bg-destructive/5 text-foreground flex min-w-0 items-start gap-2.5 rounded-lg border p-3 text-sm"
     >
-      <p>{message ?? errorMessage(error)}</p>
-      {seconds > 0 && <p>{m.keylo_wait({ seconds })}</p>}
-      {id && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="break-all tabular-nums">{id}</span>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              void navigator.clipboard
-                .writeText(id)
-                .then(() => setCopied(true))
-                .catch(() => setCopied(false))
-            }}
-          >
-            {copied ? m.keylo_copied() : m.keylo_copy_id()}
-          </Button>
-        </div>
-      )}
+      <AlertCircle aria-hidden="true" className="text-destructive mt-0.5 size-4 shrink-0" />
+      <div className="grid min-w-0 gap-2">
+        {message !== '' && <p className="font-medium">{message ?? errorMessage(error)}</p>}
+        {seconds > 0 && <p className="text-muted-foreground">{m.keylo_wait({ seconds })}</p>}
+        {(id || onRetry) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {id && (
+              <>
+                <span className="text-muted-foreground text-xs break-all tabular-nums">{id}</span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-9 pointer-coarse:h-11"
+                  onClick={() => {
+                    void copyText(id).then((copied) =>
+                      setCopy({ id, result: copied ? 'copied' : 'failed' }),
+                    )
+                  }}
+                >
+                  {copy?.id === id && copy.result === 'copied'
+                    ? m.keylo_copied()
+                    : m.keylo_copy_id()}
+                </Button>
+              </>
+            )}
+            {onRetry && (
+              <Button
+                type="button"
+                variant="outline"
+                className="h-9 pointer-coarse:h-11"
+                disabled={seconds > 0}
+                onClick={onRetry}
+              >
+                {m.keylo_retry()}
+              </Button>
+            )}
+          </div>
+        )}
+        {copy?.id === id && copy.result === 'failed' && (
+          <p className="text-destructive">{m.settings_copy_failed()}</p>
+        )}
+      </div>
     </div>
   )
 }

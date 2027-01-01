@@ -71,7 +71,7 @@ export function PageHeader({
   compact?: boolean
 }) {
   return (
-    <header className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-2">
+    <header className="flex w-full min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-3">
       <div className="grid min-w-0 gap-0.5">
         <h1
           tabIndex={-1}
@@ -82,9 +82,13 @@ export function PageHeader({
         >
           {title}
         </h1>
-        <p className="text-muted-foreground text-sm">{description}</p>
+        <p className="text-muted-foreground text-sm leading-relaxed wrap-anywhere">{description}</p>
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && (
+        <div className="flex min-w-0 flex-wrap items-center gap-2 [&_button]:min-h-9 pointer-coarse:[&_button]:min-h-11">
+          {actions}
+        </div>
+      )}
     </header>
   )
 }
@@ -111,7 +115,8 @@ export function Pagination({
         <Button
           type="button"
           variant="outline"
-          size="icon-sm"
+          size="icon"
+          className="size-9 pointer-coarse:size-11"
           aria-label={m.ui_pagination_previous()}
           disabled={disabled || page <= 1}
           onClick={() => onPageChange(page - 1)}
@@ -121,7 +126,8 @@ export function Pagination({
         <Button
           type="button"
           variant="outline"
-          size="icon-sm"
+          size="icon"
+          className="size-9 pointer-coarse:size-11"
           aria-label={m.ui_pagination_next()}
           disabled={disabled || page >= totalPages}
           onClick={() => onPageChange(page + 1)}
