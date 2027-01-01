@@ -212,7 +212,7 @@ export function WorkbenchPanel() {
     !transitioning &&
     !logoutUncertain &&
     !organizationUncertain &&
-    !deniedPaths.includes('/setup/admin')
+    !deniedPaths.includes('/dashboard')
   const query = useQuery({
     queryKey: ['keylo', 'workbench', scope.type, organizationId, scopeVersion],
     queryFn: ({ signal }) =>
@@ -222,7 +222,7 @@ export function WorkbenchPanel() {
             ? keyloClient.getOrganizationWorkbench(organizationId, signal)
             : keyloClient.getWorkbench(signal),
         scopeVersion,
-        '/setup/admin',
+        '/dashboard',
       ),
     enabled,
     retryOnMount: false,

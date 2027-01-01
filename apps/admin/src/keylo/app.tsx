@@ -18,6 +18,7 @@ import { isProtectedPath, safeReturn } from './recovery'
 import { SetupPage } from './setup'
 import { SignInPage } from './sign-in'
 import { useKeylo } from './store'
+import { homeTab } from './workspace-tabs-contracts'
 
 const MembersPage = lazy(() =>
   import('./members').then((module) => ({ default: module.MembersPage })),
@@ -84,34 +85,27 @@ const PublishedAnnouncementsPage = lazy(() =>
 )
 const InboxPage = lazy(() => import('./inbox').then((module) => ({ default: module.InboxPage })))
 
-function AuthLoading({ siteName }: { siteName: string }) {
+function EntryLoading() {
   return (
-    <AuthFrame siteName={siteName}>
-      <p
-        role="status"
-        className="pointer-events-none absolute inset-0 grid place-items-center text-center"
-      >
-        {m.keylo_loading()}
-      </p>
-    </AuthFrame>
+    <main className="bg-background flex min-h-svh flex-col">
+      <PageLoading />
+    </main>
   )
 }
 
 function AuthFailure({
-  siteName,
   error,
   unavailable,
   mfaUnavailable,
   retry,
 }: {
-  siteName: string
   error: unknown
   unavailable: boolean
   mfaUnavailable: boolean
   retry: () => void
 }) {
   return (
-    <AuthFrame siteName={siteName}>
+    <main className="bg-background flex min-h-svh flex-col items-center justify-center p-6">
       <div className="grid gap-4">
         {unavailable ? (
           <p role="alert">
@@ -122,7 +116,7 @@ function AuthFailure({
         )}
         <Button onClick={retry}>{m.keylo_retry()}</Button>
       </div>
-    </AuthFrame>
+    </main>
   )
 }
 
@@ -248,22 +242,24 @@ function getDestination(
   }: Pick<ReturnType<typeof useKeylo.getState>, 'phase' | 'bootstrap' | 'session'>,
 ) {
   let destination: string | undefined
-  if (path === '/') {
-    destination = '/sign-in'
-  } else if (phase === 'ready' && bootstrap) {
+  if (phase === 'ready' && bootstrap) {
     if (bootstrap.installation === 'setup_required' && path !== '/setup') {
       destination = '/setup'
     } else if (bootstrap.installation === 'ready') {
-      if (path === '/setup') {
-        destination = session ? '/setup/admin' : '/sign-in'
+      if (path === '/' || path === '/setup') {
+        destination = session ? homeTab : '/sign-in'
       } else if (isProtectedPath(path) && !session) {
         destination = signInPath(path)
       } else if (path === '/sign-in' && session) {
         destination = safeReturn(new URLSearchParams(location.split('?')[1]).get('return'))
       } else if (path === '/accept-invitation' && session) {
-        destination = '/setup/admin'
-      } else if (!isProtectedPath(path) && !['/sign-in', '/accept-invitation'].includes(path)) {
-        destination = session ? undefined : '/sign-in'
+        destination = homeTab
+      } else if (
+        !session &&
+        !isProtectedPath(path) &&
+        !['/sign-in', '/accept-invitation'].includes(path)
+      ) {
+        destination = '/sign-in'
       }
     }
   }
@@ -295,13 +291,13 @@ function AuthenticatedArea({ path, session }: { path: string; session: Session }
         <Suspense fallback={<PageLoading />}>
           <InboxPage />
         </Suspense>
-      ) : path === '/setup/admin' || path === '/setup/account' ? (
+      ) : path === homeTab || path === '/setup/account' ? (
         <AccountArea key={path} account={path === '/setup/account'} />
       ) : (
         <div className="grid gap-3">
           <h1 className="text-xl font-semibold">{m.error_page_not_found()}</h1>
           <p className="text-muted-foreground">{m.error_page_not_found_description()}</p>
-          <PageLink href="/setup/admin" className="text-primary underline">
+          <PageLink href={homeTab} className="text-primary underline">
             {m.keylo_back_overview()}
           </PageLink>
         </div>
@@ -313,7 +309,7 @@ function AuthenticatedArea({ path, session }: { path: string; session: Session }
 export function KeyloApp() {
   const location = useLocation()
   const path = location.split('?')[0]
-  const loginEntry = path === '/' || path === '/sign-in'
+  const loginEntry = path === '/sign-in'
   const { phase, bootstrap, session, error, initialize, reload } = useKeylo()
   const siteName =
     !bootstrap || bootstrap.site_name === 'Keylo' ? 'Keylo Console' : bootstrap.site_name
@@ -340,16 +336,11 @@ export function KeyloApp() {
     }
   }, [location, phase, siteName, destination, loginEntry])
 
-  if (loginEntry && (!destination || path === '/')) {
+  if (loginEntry && !destination) {
     return (
       <AuthFrame siteName={siteName}>
         <SignInPage
-          available={
-            path === '/sign-in' &&
-            phase === 'ready' &&
-            bootstrap?.installation === 'ready' &&
-            !session
-          }
+          available={phase === 'ready' && bootstrap?.installation === 'ready' && !session}
           checking={phase === 'idle' || phase === 'loading'}
           error={phase === 'error' ? error : undefined}
           unavailable={phase === 'ready' && bootstrap?.installation === 'unavailable'}
@@ -361,12 +352,11 @@ export function KeyloApp() {
   }
 
   if (phase === 'idle' || phase === 'loading' || destination) {
-    return <AuthLoading siteName={siteName} />
+    return <EntryLoading />
   }
   if (phase === 'error' || bootstrap?.installation === 'unavailable') {
     return (
       <AuthFailure
-        siteName={siteName}
         error={error}
         unavailable={phase !== 'error'}
         mfaUnavailable={Boolean(bootstrap?.mfa_setup_required && !bootstrap.mfa_setup_available)}
@@ -400,5 +390,13 @@ export function KeyloApp() {
   if (session) {
     return <AuthenticatedArea path={path} session={session} />
   }
-  return <AuthLoading siteName={siteName} />
+  return (
+    <main className="bg-background flex min-h-svh flex-col items-center justify-center gap-3 p-6">
+      <h1 className="text-xl font-semibold">{m.error_page_not_found()}</h1>
+      <p className="text-muted-foreground">{m.error_page_not_found_description()}</p>
+      <PageLink href="/sign-in" className="text-primary underline">
+        {m.keylo_return_login()}
+      </PageLink>
+    </main>
+  )
 }

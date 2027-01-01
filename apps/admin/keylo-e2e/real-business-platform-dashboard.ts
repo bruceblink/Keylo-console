@@ -108,7 +108,7 @@ async function openDefault(page: Page, org: string) {
   page.on('request', watch)
   try {
     const data = await readDashboard(page, 'organization', org, '30d', () =>
-      page.goto('/setup/admin'),
+      page.goto('/dashboard'),
     )
     await page.getByRole('heading', { name: '组织审计看板', exact: true }).waitFor()
     await expect(page.getByRole('button', { name: '30 天', exact: true })).toHaveAttribute(
@@ -269,7 +269,7 @@ test('real business platform audit dashboard', async ({ browser, baseURL }) => {
         requests++
       }
     })
-    await page.goto('/setup/admin')
+    await page.goto('/dashboard')
     await page.getByRole('heading', { name: '工作台', exact: true }).waitFor()
     await expect(page.getByRole('heading', { name: '平台审计看板', exact: true })).toHaveCount(0)
     await expect(page.getByRole('heading', { name: '组织审计看板', exact: true })).toHaveCount(0)

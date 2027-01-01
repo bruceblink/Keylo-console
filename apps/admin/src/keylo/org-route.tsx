@@ -30,7 +30,7 @@ export function AccessNotice({
         <PageLink className={buttonVariants({ variant: 'outline' })} href="/setup/account">
           {m.keylo_account()}
         </PageLink>
-        <PageLink className={buttonVariants({ variant: 'outline' })} href="/setup/admin">
+        <PageLink className={buttonVariants({ variant: 'outline' })} href="/dashboard">
           {m.keylo_back_overview()}
         </PageLink>
         {canRefresh && (

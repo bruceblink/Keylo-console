@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 import { consoleRoutes } from './console-routes'
 
-export const homeTab = '/setup/admin'
+export const homeTab = '/dashboard'
 export const workspaceTabLimit = 24
 
 export const workspaceTabPaths: ReadonlySet<string> = new Set([

@@ -111,7 +111,7 @@ async function announcementLifecycle(page: Page) {
   await businessWrite(page, 'PUT', `${path}/${id}/status`, 200, () =>
     button(page, '确认变更').click(),
   )
-  await page.goto('/setup/admin')
+  await page.goto('/dashboard')
   await page.getByRole('heading', { name: title, exact: true }).waitFor()
   await page.goto('/inbox/announcements')
   const card = page.getByRole('article').filter({ hasText: title })
@@ -160,14 +160,14 @@ async function verifyWorkbenchLanguage(page: Page) {
     await page.getByRole('menuitem', { name: 'English', exact: true }).click()
     await page.locator('html[lang="en"]').waitFor()
     await workbenchHeading(page, 'Workbench').waitFor()
-    if (new URL(page.url()).pathname !== '/setup/admin') {
+    if (new URL(page.url()).pathname !== '/dashboard') {
       throw new Error('英文切换后页面路径变化')
     }
     await button(page, 'Switch language').click()
     await page.getByRole('menuitem', { name: '简体中文', exact: true }).click()
     await page.locator('html[lang="zh-CN"]').waitFor()
     await workbenchHeading(page, '工作台').waitFor()
-    if (new URL(page.url()).pathname !== '/setup/admin') {
+    if (new URL(page.url()).pathname !== '/dashboard') {
       throw new Error('中文切换后页面路径变化')
     }
   })
@@ -192,7 +192,7 @@ async function verifyMemberNavigation(page: Page, mobile: boolean) {
 }
 
 async function verifyMemberWorkbench(page: Page, mobile: boolean) {
-  await page.goto('/setup/admin')
+  await page.goto('/dashboard')
   await workbenchHeading(page, '工作台').waitFor()
   expect(
     await page.evaluate(
@@ -275,7 +275,7 @@ test('real business organization', async ({ browser, baseURL }) => {
     await changeMemberRole(page, true)
     try {
       await selectBusinessOrganization(page, memberOrganization)
-      await page.goto('/setup/admin')
+      await page.goto('/dashboard')
       const select = page.getByLabel('当前组织', { exact: true })
       await expect(select).toBeVisible()
       await expect(select.locator('option:checked')).toHaveText(memberOrganization)

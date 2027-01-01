@@ -97,5 +97,5 @@ it('新旧管理路由共用权限规则并限制登录返回地址', () => {
     expect(isConsolePath(path)).toBe(true)
     expect(safeReturn(path)).toBe(path)
   }
-  expect(safeReturn('/platform/audit?operation_id=bad')).toBe('/setup/admin')
+  expect(safeReturn('/platform/audit?operation_id=bad')).toBe('/dashboard')
 })

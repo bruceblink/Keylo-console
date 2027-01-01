@@ -69,7 +69,7 @@ async function openCollapsed(page: Page) {
   }
   page.on('request', watch)
   try {
-    await page.goto('/setup/admin')
+    await page.goto('/dashboard')
     await expect(summary(page)).toBeVisible()
     await expect(page.locator('details').filter({ has: summary(page) })).not.toHaveAttribute(
       'open',

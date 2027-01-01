@@ -39,6 +39,7 @@ import './org-contract-extra-cases'
 import './shell-contract-cases'
 import './source-links-cases'
 import './login-loading-cases'
+import './refresh-loading-cases'
 import './setup-contract-cases'
 
 import { expect, test as base, type Page } from '@playwright/test'
@@ -301,7 +302,7 @@ test('sign in accepts only a safe local return path', async ({ page, api }) => {
   await page.getByLabel('用户名', { exact: true }).fill('test-user')
   await page.getByLabel('密码', { exact: true }).fill('TestPassword1!')
   await page.getByRole('button', { name: '登录' }).click()
-  await expect(page).toHaveURL(/\/setup\/admin$/)
+  await expect(page).toHaveURL(/\/dashboard$/)
   expect(api.calls).toContain('POST /api/v1/session')
 })
 
@@ -389,7 +390,7 @@ for (const outcome of ['revoked', 'valid'] as const) {
       if (outcome === 'revoked') {
         await expect(page.getByRole('button', { name: '登录' })).toBeVisible()
         await expect(page.getByText('修改成员角色', { exact: true })).toHaveCount(0)
-        await page.goto('/setup/admin')
+        await page.goto('/dashboard')
         await expect(page.getByRole('button', { name: '登录' })).toBeVisible()
       } else {
         await expect(page.getByRole('alert')).toBeVisible()

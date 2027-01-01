@@ -2,6 +2,12 @@ import { randomUUID } from 'node:crypto'
 
 import { test, type Page, type Response } from '@playwright/test'
 
+declare global {
+  interface Window {
+    keyloSawLoginLayout: boolean
+  }
+}
+
 import { readJson } from './organization-response'
 import { selectBusinessOrganization } from './real-business-browser'
 import { requireStatus } from './real-org-browser'
@@ -18,6 +24,27 @@ function requireCondition(condition: unknown) {
   if (!condition) {
     throw new Error('组织角色验收结果不一致')
   }
+}
+
+/** 仅记录刷新期间是否挂载登录布局，不读取页面内容或凭据。 */
+async function watchLoginLayout(page: Page) {
+  await page.addInitScript(() => {
+    window.keyloSawLoginLayout = false
+    const selector = '.auth-brand, input[autocomplete="current-password"]'
+    new MutationObserver((records) => {
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (node instanceof Element && (node.matches(selector) || node.querySelector(selector))) {
+            window.keyloSawLoginLayout = true
+          }
+        }
+      }
+    }).observe(document, { childList: true, subtree: true })
+  })
+}
+
+async function requireNoLoginLayout(page: Page) {
+  requireCondition(!(await page.evaluate(() => window.keyloSawLoginLayout)))
 }
 
 async function selectInstalledOrganization(page: Page) {
@@ -99,8 +126,10 @@ async function openRowEditor(page: Page, role: Role) {
 async function editRole(session: PlatformTestSession, org: string, role: Role) {
   const { page } = session
   // 从列表行打开编辑，核对初始权限后移除旧权限并增加新权限。
+  await watchLoginLayout(page)
   await page.reload()
   const dialog = await openRowEditor(page, role)
+  await requireNoLoginLayout(page)
   const removed = dialog.getByRole('checkbox', { name: '查看参数', exact: true })
   const added = dialog.getByRole('checkbox', { name: '查看字典', exact: true })
   requireCondition((await removed.isChecked()) && !(await added.isChecked()))
@@ -143,6 +172,7 @@ async function checkReloadedRole(page: Page, org: string, role: Role) {
       saved.permissions[0] === 'organization.dictionaries.read',
   )
   const dialog = await openRowEditor(page, role)
+  await requireNoLoginLayout(page)
   requireCondition(
     !(await dialog.getByRole('checkbox', { name: '查看参数', exact: true }).isChecked()) &&
       (await dialog.getByRole('checkbox', { name: '查看字典', exact: true }).isChecked()),

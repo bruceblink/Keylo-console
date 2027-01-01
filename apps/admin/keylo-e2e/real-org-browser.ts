@@ -172,7 +172,7 @@ async function selectCurrentOrganization(page: Page) {
   await step(
     '等待管理概览和组织选择',
     async () => {
-      await openConsolePage(page, '/setup/admin')
+      await openConsolePage(page, '/dashboard')
       await page.getByRole('heading', { name: '管理概览', exact: true }).waitFor()
       await page.getByLabel('当前组织', { exact: true }).waitFor()
     },
@@ -223,7 +223,7 @@ export async function signOut(page: Page) {
 }
 
 export async function verifySessionReload(page: Page) {
-  await openConsolePage(page, '/setup/admin')
+  await openConsolePage(page, '/dashboard')
   const session = await responseFor(page, 'GET', '/session', async () => {
     await page.reload()
   })

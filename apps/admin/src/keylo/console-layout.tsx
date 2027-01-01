@@ -215,7 +215,7 @@ function NavigationEntries({ current }: { current: string }) {
     <SidebarContent className="group-data-[collapsible=icon]:overflow-y-auto">
       <NavigationGroup id="workspace" title={m.keylo_nav_workspace()}>
         <NavigationLink
-          path="/setup/admin"
+          path="/dashboard"
           current={current}
           icon={LayoutDashboard}
           label={m.keylo_admin()}
@@ -284,7 +284,7 @@ function ConsoleNavigation({ siteName, current }: { siteName: string; current: s
       <SidebarHeader className="border-sidebar-border min-h-16 justify-center border-b px-3">
         <div className="flex min-w-0 items-center gap-2 px-1.5">
           <PageLink
-            href="/setup/admin"
+            href="/dashboard"
             aria-label={siteName}
             className="focus-visible:ring-sidebar-ring flex min-w-0 flex-1 items-center gap-3 rounded-lg focus-visible:ring-2 focus-visible:outline-none"
             onClick={() => setOpenMobile(false)}

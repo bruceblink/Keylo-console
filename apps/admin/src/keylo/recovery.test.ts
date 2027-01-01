@@ -52,10 +52,11 @@ it('入口无法确认时禁止自动重试', async () => {
 })
 
 it('只允许返回已实现的站内页面', () => {
+  expect(safeReturn('/setup/admin')).toBe('/dashboard')
   expect(safeReturn('/setup/account')).toBe('/setup/account')
   expect(safeReturn('/inbox')).toBe('/inbox')
   for (const path of [
-    '/setup/admin',
+    '/dashboard',
     '/organization/members',
     '/organization/roles',
     '/audit',
@@ -64,8 +65,8 @@ it('只允许返回已实现的站内页面', () => {
     expect(signInPath(path)).toBe(`/sign-in?return=${encodeURIComponent(path)}`)
   }
   for (const value of ['//evil.test', '/\\evil.test', '/unknown', '/sign-in', '/setup?next=evil']) {
-    expect(safeReturn(value)).toBe('/setup/admin')
-    expect(signInPath(value)).toBe('/sign-in?return=%2Fsetup%2Fadmin')
+    expect(safeReturn(value)).toBe('/dashboard')
+    expect(signInPath(value)).toBe('/sign-in?return=%2Fdashboard')
   }
   for (const value of [
     '/organization/members?next=evil',
@@ -73,6 +74,6 @@ it('只允许返回已实现的站内页面', () => {
     '/organization/%6dembers',
     '/accept-invitation',
   ]) {
-    expect(safeReturn(value)).toBe('/setup/admin')
+    expect(safeReturn(value)).toBe('/dashboard')
   }
 })

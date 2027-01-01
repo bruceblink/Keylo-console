@@ -101,7 +101,7 @@ test('real business organization dashboard', async ({ browser, baseURL }) => {
         }),
       ]),
     )
-    const initial = await openDashboard(page, '30d', () => page.goto('/setup/admin'))
+    const initial = await openDashboard(page, '30d', () => page.goto('/dashboard'))
     expect(initial.current.success).toBeGreaterThan(0)
     await checkTrendSummary(page, initial)
     expect(initial.buckets).toHaveLength(30)
@@ -183,7 +183,7 @@ test('real business organization dashboard', async ({ browser, baseURL }) => {
           response.request().method() === 'GET' &&
           /\/organizations\/[^/]+\/workbench$/.test(new URL(response.url()).pathname),
       ),
-      page.goto('/setup/admin'),
+      page.goto('/dashboard'),
     ])
     requireStatus(workbench, 200)
     await page.getByRole('heading', { name: '工作台', exact: true }).waitFor()

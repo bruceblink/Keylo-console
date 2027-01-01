@@ -113,7 +113,7 @@ test('real login statistics ranges and scopes', async ({ browser, baseURL }) => 
     }
     page.on('request', watch)
     try {
-      const initial = await read(page, 'organization', org, '30d', () => page.goto('/setup/admin'))
+      const initial = await read(page, 'organization', org, '30d', () => page.goto('/dashboard'))
       expect(platformRequests).toBe(0)
       expect(initial.current?.successful ?? 0).toBeGreaterThan(0)
       const week = page.getByRole('button', { name: '7 天', exact: true })
@@ -152,7 +152,7 @@ test('real login statistics permission revocation and recovery', async ({ browse
     await withBusinessPage(browser, baseURL, async (member) => {
       await businessLogin(member, 'member')
       const id = await sessionId(member)
-      await read(member, 'organization', org, '30d', () => member.goto('/setup/admin'))
+      await read(member, 'organization', org, '30d', () => member.goto('/dashboard'))
       await expect(member.getByRole('heading', { name: '组织审计看板' })).toHaveCount(0)
       try {
         await replaceRoles(admin, bindingPath, binding.etag, [])
@@ -175,7 +175,7 @@ test('real login statistics permission revocation and recovery', async ({ browse
           member.getByRole('button', { name: '刷新会话', exact: true }).click(),
         )
         requireStatus(refreshed, 200)
-        await read(member, 'organization', org, '30d', () => member.goto('/setup/admin'))
+        await read(member, 'organization', org, '30d', () => member.goto('/dashboard'))
         expect(await sessionId(member)).toBe(id)
       } finally {
         await businessStep(admin, '恢复登录统计测试角色', () =>

@@ -283,7 +283,7 @@ test('real installation and session', async ({ browser, baseURL }) => {
     })
     await step('退出登录', async () => {
       await signOut(page)
-      await page.goto('/setup/admin')
+      await page.goto('/dashboard')
       await visible(page, 'button', '登录')
     })
   })
@@ -312,7 +312,7 @@ test('real multi-organization verification', async ({ browser, baseURL }) => {
       await page.waitForURL((url) => url.pathname === '/setup/account')
       await visible(page, 'heading', '个人账户')
       await page.getByRole('link', { name: '管理概览', exact: true }).click()
-      await page.waitForURL((url) => url.pathname === '/setup/admin')
+      await page.waitForURL((url) => url.pathname === '/dashboard')
       await visible(page, 'heading', '管理概览')
       const organization = page.getByLabel('当前组织', { exact: true })
       if (

@@ -2,7 +2,7 @@ import { type Locator, type Page } from '@playwright/test'
 
 const links = {
   '/setup/account': '个人账户',
-  '/setup/admin': '管理概览',
+  '/dashboard': '管理概览',
   '/organization/members': '组织成员',
   '/organization/roles': '角色与权限',
   '/audit': '审计日志',

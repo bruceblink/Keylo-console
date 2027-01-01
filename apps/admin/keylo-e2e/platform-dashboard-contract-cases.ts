@@ -105,7 +105,7 @@ test('dashboard trend summary identifies the first tied peak in both scopes and 
   orgApi.override('GET', '/organizations/org-first/dashboard/metrics', trendMetrics)
   orgApi.override('GET', '/platform/dashboard/metrics', trendMetrics)
   await orgLogin(page)
-  await page.goto('/setup/admin')
+  await page.goto('/dashboard')
   await expect(
     page.getByText(
       '本期单个时间段最多记录 2 次管理操作，首次出现在 2026-12-10 12:00:00 至 2026-12-11 12:00:00 UTC。',
@@ -178,7 +178,7 @@ test('dashboard scope switches independently of the organization workbench', asy
   orgApi.modules = ['organization-management', 'resources']
   orgApi.platformPermissions = ['platform.audit.read']
   await orgLogin(page)
-  await page.goto('/setup/admin')
+  await page.goto('/dashboard')
   await expect(page.getByRole('heading', { name: '组织审计看板' })).toBeVisible()
   const scope = page.getByRole('group', { name: '看板范围' })
   await expect(scope.getByRole('button', { name: '组织' })).toHaveAttribute('aria-pressed', 'true')
@@ -197,7 +197,7 @@ test('platform audit permission alone opens platform dashboard', async ({ page, 
   orgApi.permissions = []
   orgApi.platformPermissions = ['platform.audit.read']
   await orgLogin(page)
-  await page.goto('/setup/admin')
+  await page.goto('/dashboard')
   await expect(page.getByRole('heading', { name: '平台审计看板' })).toBeVisible()
   await expect.poll(() => orgApi.reads.includes('/platform/dashboard/metrics?range=30d')).toBe(true)
   expect(orgApi.reads.some((path) => path.startsWith('/organizations/org-first/dashboard/'))).toBe(
@@ -236,7 +236,7 @@ test('no audit permissions and disabled resources do not request dashboards', as
   orgApi.modules = ['organization-management', 'resources']
   orgApi.permissions = []
   await orgLogin(page)
-  await page.goto('/setup/admin')
+  await page.goto('/dashboard')
   await expect(page.getByRole('heading', { name: '工作台', exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: /审计看板/ })).toHaveCount(0)
   expect(orgApi.reads.some((path) => path.includes('/dashboard/metrics'))).toBe(false)
@@ -249,7 +249,7 @@ test('disabled resource module does not request platform or organization metrics
   orgApi.modules = ['organization-management']
   orgApi.platformPermissions = ['platform.audit.read']
   await orgLogin(page)
-  await page.goto('/setup/admin')
+  await page.goto('/dashboard')
   await expect(page.getByRole('heading', { name: '工作台', exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: /审计看板/ })).toHaveCount(0)
   expect(orgApi.reads.some((path) => path.includes('/dashboard/metrics'))).toBe(false)
@@ -279,7 +279,7 @@ test('switching scope discards a pending organization dashboard response', async
   const pending = page.waitForRequest((request) =>
     new URL(request.url()).pathname.endsWith('/organizations/org-first/dashboard/metrics'),
   )
-  await page.goto('/setup/admin')
+  await page.goto('/dashboard')
   await pending
   await page.getByRole('group', { name: '看板范围' }).getByRole('button', { name: '平台' }).click()
   await expect(page.getByRole('heading', { name: '平台审计看板' })).toBeVisible()
@@ -310,7 +310,7 @@ test('changing the active organization clears the previous dashboard', async ({ 
   await page.getByRole('link', { name: '个人账户', exact: true }).first().click()
   await page.getByLabel('当前组织').selectOption('org-second')
   await page.getByRole('button', { name: '切换组织' }).click()
-  await page.goto('/setup/admin')
+  await page.goto('/dashboard')
   await expect(page.getByRole('heading', { name: '平台审计看板' })).toBeVisible()
   await expect(page.getByRole('heading', { name: '组织审计看板' })).toHaveCount(0)
   expect(orgApi.reads.some((path) => path.startsWith('/organizations/org-second/dashboard/'))).toBe(
@@ -326,7 +326,7 @@ test('audit insights follow scope and period and show localized recorded activit
   orgApi.platformPermissions = ['platform.audit.read']
   orgApi.insightsSample = true
   await orgLogin(page)
-  await page.goto('/setup/admin')
+  await page.goto('/dashboard')
   await expect(page.getByRole('heading', { name: '管理操作用户' })).toBeVisible()
   await expect(page.getByRole('heading', { name: '热门模块 Top 5' })).toBeVisible()
   await expect(page.getByRole('heading', { name: '关键动态' })).toBeVisible()
@@ -355,7 +355,7 @@ test('audit insights show recorded zero and respect missing permissions', async 
   orgApi.modules = ['organization-management', 'resources']
   orgApi.permissions = []
   await orgLogin(page)
-  await page.goto('/setup/admin')
+  await page.goto('/dashboard')
   await expect(page.getByRole('heading', { name: '工作台', exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: '关键动态' })).toHaveCount(0)
   expect(orgApi.reads.some((path) => path.includes('/dashboard/insights'))).toBe(false)
@@ -367,7 +367,7 @@ test('module links require access to the matching scoped page', async ({ page, o
   orgApi.permissions = ['organization.audit.read']
   orgApi.platformPermissions = ['platform.audit.read', 'platform.dictionaries.read']
   await orgLogin(page)
-  await page.goto('/setup/admin')
+  await page.goto('/dashboard')
   const ranking = page.getByRole('heading', { name: '热门模块 Top 5' }).locator('..')
   await expect(ranking.getByText('字典', { exact: true })).toBeVisible()
   await expect(ranking.getByRole('link', { name: '字典' })).toHaveCount(0)
@@ -385,7 +385,7 @@ test('module links require access to the matching scoped page', async ({ page, o
 test('empty audit insights can open the scoped audit list', async ({ page, orgApi }) => {
   orgApi.modules = ['organization-management', 'resources']
   await orgLogin(page)
-  await page.goto('/setup/admin')
+  await page.goto('/dashboard')
   await expect(page.getByText('本期暂无已记录的操作。')).toBeVisible()
   await expect(page.getByText('本期暂无已记录的关键动态。')).toBeVisible()
   await page.getByRole('link', { name: '查看审计记录' }).click()
@@ -404,7 +404,7 @@ for (const status of [429, 503]) {
       code: status === 429 ? 'rate_limited' : 'unavailable',
     }
     await orgLogin(page)
-    await page.goto('/setup/admin')
+    await page.goto('/dashboard')
     await expect(page.getByRole('heading', { name: '组织审计看板' })).toBeVisible()
     await expect(page.getByRole('alert')).toBeVisible()
     const retry = page.getByRole('button', { name: '重试', exact: true })
@@ -439,7 +439,7 @@ test('late organization insights cannot replace platform activity', async ({ pag
   const pending = page.waitForRequest((request) =>
     new URL(request.url()).pathname.endsWith('/organizations/org-first/dashboard/insights'),
   )
-  await page.goto('/setup/admin')
+  await page.goto('/dashboard')
   await pending
   await page.getByRole('group', { name: '看板范围' }).getByRole('button', { name: '平台' }).click()
   await expect(page.getByRole('link', { name: '查看审计记录' })).toHaveAttribute(
@@ -522,7 +522,7 @@ test('audit insights show their own time window and counting basis', async ({ pa
   orgApi.modules = ['organization-management', 'resources']
   orgApi.insightsObservedOffset = 60_000
   await orgLogin(page)
-  await page.goto('/setup/admin')
+  await page.goto('/dashboard')
   const window = page.getByText('详情统计窗口', { exact: false }).locator('..')
   await expect(window.locator('time').nth(1)).toHaveAttribute(
     'datetime',
@@ -599,7 +599,7 @@ test('switching organization ignores a pending insights denial', async ({ page, 
   await page.getByRole('link', { name: '个人账户', exact: true }).first().click()
   await page.getByLabel('当前组织').selectOption('org-second')
   await page.getByRole('button', { name: '切换组织' }).click()
-  await page.goto('/setup/admin')
+  await page.goto('/dashboard')
   await expect(page.getByRole('heading', { name: '平台审计看板' })).toBeVisible()
   release()
   await expect(page.getByRole('heading', { name: '组织审计看板' })).toHaveCount(0)

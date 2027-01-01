@@ -21,6 +21,7 @@ describe('个人工作区页签', () => {
       '/inbox?token=secret',
       '/inbox#fragment',
       '//example.test',
+      '/dashboard',
       '/setup/admin',
     ]) {
       expect(workspaceTabsSchema.safeParse({ tabs: [{ path, pinned: false }] }).success).toBe(false)

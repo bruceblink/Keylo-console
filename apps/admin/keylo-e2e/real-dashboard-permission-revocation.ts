@@ -153,7 +153,7 @@ export async function loadDashboard(page: Page, org: string) {
         response.request().method() === 'GET' &&
         new URL(response.url()).pathname === dashboardPath(org, 'insights'),
     ),
-    page.goto('/setup/admin'),
+    page.goto('/dashboard'),
   ])
   requireStatus(responses[0], 200)
   requireStatus(responses[1], 200)

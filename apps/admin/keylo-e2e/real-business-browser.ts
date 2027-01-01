@@ -202,7 +202,7 @@ export async function verifyWorkbench(page: Page, scope: 'platform' | 'organizat
           : /^\/api\/v1\/organizations\/[^/]+\/workbench$/.test(path))
       )
     }),
-    page.goto('/setup/admin'),
+    page.goto('/dashboard'),
   ])
   requireStatus(response, 200)
   const data = await readJson<{

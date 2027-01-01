@@ -2,7 +2,7 @@ import { KeyloError } from './client'
 import { isConsolePath, type ConsolePath } from './console-routes'
 import { type Bootstrap, type InstallationRequest } from './contracts'
 
-const protectedPaths = ['/setup/admin', '/setup/account', '/inbox/announcements', '/inbox'] as const
+const protectedPaths = ['/dashboard', '/setup/account', '/inbox/announcements', '/inbox'] as const
 
 export type ProtectedPath = (typeof protectedPaths)[number] | ConsolePath
 
@@ -14,7 +14,7 @@ export function isProtectedPath(value: string | null | undefined): value is Prot
 }
 
 export function safeReturn(value: string | null | undefined): ProtectedPath {
-  return isProtectedPath(value) ? value : '/setup/admin'
+  return isProtectedPath(value) ? value : '/dashboard'
 }
 
 interface InstallationClient {

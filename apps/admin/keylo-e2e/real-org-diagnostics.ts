@@ -113,7 +113,7 @@ function pageKind(page: Page) {
   const known: Record<string, string> = {
     '/sign-in': 'sign-in',
     '/setup': 'setup',
-    '/setup/admin': 'admin',
+    '/dashboard': 'admin',
     '/setup/account': 'account',
     '/accept-invitation': 'accept-invitation',
     '/organization/members': 'members',

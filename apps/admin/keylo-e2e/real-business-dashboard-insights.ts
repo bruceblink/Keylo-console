@@ -134,7 +134,7 @@ async function switchScope(page: Page, scope: Scope, org: string, range: Range =
 }
 
 async function openDefault(page: Page, org: string) {
-  const data = await readInsights(page, 'organization', org, '30d', () => page.goto('/setup/admin'))
+  const data = await readInsights(page, 'organization', org, '30d', () => page.goto('/dashboard'))
   await expect(page.getByRole('button', { name: '30 天', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
@@ -264,7 +264,7 @@ async function checkMemberAccess(browser: Browser, baseURL: string | undefined) 
     }
     page.on('request', watch)
     try {
-      await page.goto('/setup/admin')
+      await page.goto('/dashboard')
       await page.getByRole('heading', { name: '工作台', exact: true }).waitFor()
       await expect(page.getByRole('heading', { name: '管理操作用户', exact: true })).toHaveCount(0)
       expect(requests).toBe(0)

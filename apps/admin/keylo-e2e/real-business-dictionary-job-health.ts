@@ -144,7 +144,7 @@ function checkHealthData(data: Health) {
 }
 
 async function checkHealthPage(page: Page) {
-  await page.goto('/setup/admin')
+  await page.goto('/dashboard')
   await expect(page.getByRole('heading', { name: '字典任务健康', exact: true })).toBeVisible()
   await checkTableValue(page, '字典导出任务', '任务总数', '3')
   await checkTableValue(page, '字典导出任务', '计入任务数（成功与失败）', '2')
