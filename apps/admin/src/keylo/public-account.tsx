@@ -1,9 +1,8 @@
-import { Button } from '@/components/ui/button'
 import { m } from '@/paraglide/messages.js'
 import { useRef, useState, type FormEvent } from 'react'
 
 import { validPassword } from './account-validation'
-import { Field } from './feedback'
+import { PublicAccountForm } from './public-account-form'
 import { accountRequest } from './public-client'
 
 export function PublicAccount({
@@ -97,38 +96,7 @@ export function PublicAccount({
         </p>
       )}
       {!finished && (
-        <form className="grid gap-3" onSubmit={(event) => void submit(event)}>
-          {kind === 'reset' &&
-            (token ? (
-              <>
-                <Field
-                  name="password"
-                  label={m.keylo_public_new_password()}
-                  type="password"
-                  autoComplete="new-password"
-                  aria-describedby="keylo-public-password-hint"
-                  required
-                />
-                <p id="keylo-public-password-hint" className="text-muted-foreground text-xs">
-                  {m.keylo_password_hint()}
-                </p>
-              </>
-            ) : (
-              <Field
-                name="identifier"
-                label={m.keylo_public_identifier()}
-                autoComplete="username"
-                required
-              />
-            ))}
-          <Button type="submit" disabled={busy}>
-            {kind === 'verify'
-              ? m.keylo_public_verify()
-              : token
-                ? m.keylo_public_update_password()
-                : m.keylo_public_send_reset()}
-          </Button>
-        </form>
+        <PublicAccountForm kind={kind} hasToken={Boolean(token)} busy={busy} onSubmit={submit} />
       )}
       <a
         className="text-muted-foreground hover:text-foreground w-fit text-sm underline underline-offset-4"

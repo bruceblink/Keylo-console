@@ -4,6 +4,7 @@ import { useState } from 'react'
 
 import { ErrorNotice } from './feedback'
 import { createTotpSecret, invalidSetupFields, type SetupStep } from './setup-contract'
+import { SetupNavigation, SetupProgress } from './setup-controls'
 import { useSetupForm } from './setup-form'
 import { useSetupInstallation } from './setup-installation'
 import { SetupStepFields } from './setup-step'
@@ -96,21 +97,7 @@ export function SetupPage() {
             disabled={feedback.busy || Boolean(feedback.seconds)}
             className="grid min-w-0 gap-4"
           >
-            <legend className="text-muted-foreground mb-4 w-full text-sm" aria-live="polite">
-              {m.keylo_setup_step({ step: index + 1, total: steps.length })}
-              <span aria-hidden="true" className="mt-2 flex gap-1.5">
-                {steps.map((item, position) => (
-                  <span
-                    key={item}
-                    className={
-                      position <= index
-                        ? 'bg-primary h-1 flex-1 rounded-full'
-                        : 'bg-muted h-1 flex-1 rounded-full'
-                    }
-                  />
-                ))}
-              </span>
-            </legend>
+            <SetupProgress steps={steps} index={index} />
             <SetupStepFields
               step={step}
               bootstrap={bootstrap}
@@ -118,34 +105,17 @@ export function SetupPage() {
               secret={secret}
               onEnable={enableMfa}
             />
-            <div className="border-border flex flex-wrap items-center justify-end gap-2 border-t pt-4">
-              {index > 0 && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="h-11 px-4"
-                  onClick={() => {
-                    feedback.clear()
-                    setStep(steps[index - 1])
-                  }}
-                >
-                  {m.keylo_back()}
-                </Button>
-              )}
-              {blocked ? (
-                <Button type="button" className="h-11 px-4" onClick={check}>
-                  {m.keylo_check()}
-                </Button>
-              ) : (
-                <Button type="submit" className="h-11 px-4">
-                  {feedback.busy
-                    ? m.keylo_working()
-                    : index === steps.length - 1
-                      ? m.keylo_install()
-                      : m.keylo_next()}
-                </Button>
-              )}
-            </div>
+            <SetupNavigation
+              index={index}
+              total={steps.length}
+              blocked={blocked}
+              busy={feedback.busy}
+              onCheck={check}
+              onBack={() => {
+                feedback.clear()
+                setStep(steps[index - 1])
+              }}
+            />
           </fieldset>
         </form>
       )}
