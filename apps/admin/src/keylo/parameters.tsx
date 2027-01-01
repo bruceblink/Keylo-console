@@ -93,9 +93,21 @@ function saveParameter(options: ParameterSave) {
 
 function displayValue(value: string | number | boolean) {
   if (typeof value === 'boolean') {
-    return value ? m.business_enabled() : '—'
+    return value ? m.business_enabled() : m.status_disabled()
   }
   return String(value)
+}
+
+function ParameterListValue({ value }: { value: Parameter['value'] }) {
+  if (typeof value === 'boolean') {
+    return (
+      <BusinessCompactLabel
+        full={displayValue(value)}
+        short={value ? m.keylo_role_allowed() : m.keylo_role_denied()}
+      />
+    )
+  }
+  return value === '' ? '—' : displayValue(value)
 }
 
 function ParameterContents({ value, platform }: { value: Parameter; platform: boolean }) {
@@ -402,7 +414,10 @@ export function ParametersPage({ scope }: { scope: BusinessScope }) {
               </div>
             ),
           },
-          { title: m.business_value(), render: (item) => displayValue(item.value) },
+          {
+            title: m.business_value(),
+            render: (item) => <ParameterListValue value={item.value} />,
+          },
           {
             title: platform ? m.business_overridable() : m.business_status(),
             shortTitle: platform ? m.business_status() : undefined,

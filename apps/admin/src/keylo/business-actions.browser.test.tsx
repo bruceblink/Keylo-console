@@ -234,6 +234,63 @@ test('desktop parameter table retains the full status and automatic column layou
   )
 })
 
+test.each([
+  { width: 320, value: true },
+  { width: 320, value: false },
+  { width: 360, value: true },
+  { width: 360, value: false },
+])('English parameter values and badges fit at $width px with $value', async ({ width, value }) => {
+  const records: Parameter[] = [
+    {
+      key: 'workbench.show_activity',
+      value_type: 'boolean',
+      value,
+      default_value: false,
+      overridable: true,
+      overridden: false,
+    },
+    {
+      key: 'workbench.welcome_message',
+      value_type: 'string',
+      value: '',
+      default_value: '',
+      overridable: true,
+      overridden: false,
+    },
+  ]
+  vi.spyOn(keyloClient, 'listOrganizationParameters').mockResolvedValue(pageData(records))
+  vi.spyOn(keyloClient, 'getOrganizationParameter').mockResolvedValue({ data: records[0]!, etag })
+  const host = await mount(
+    <ParametersPage scope={scope} />,
+    ['organization.parameters.read', 'organization.parameters.write'],
+    width - 8,
+  )
+  await expect.element(page.getByRole('button', { name: 'Edit' }).first()).toBeVisible()
+  const rows = [...host.querySelectorAll('tbody tr')]
+  expect(rows).toHaveLength(2)
+  const valueCell = rows[0]!.querySelectorAll('td')[1]!
+  const label = valueCell.querySelector<HTMLElement>('[title]')!
+  expect(label.title).toBe(value ? 'Enabled' : 'Disabled')
+  expect(label.querySelector('[aria-hidden="true"]')?.textContent).toBe(value ? 'Yes' : 'No')
+  expect(label.querySelector('.sr-only')?.textContent).toBe(value ? 'Enabled' : 'Disabled')
+  expect(rows[1]!.querySelectorAll('td')[1]!.textContent).toBe('—')
+  const badge = rows[0]!.querySelector<HTMLElement>('[data-slot="list-status"]')!
+  const short = badge.querySelector('[title] > [aria-hidden="true"]')!
+  const range = document.createRange()
+  range.selectNodeContents(short)
+  const text = range.getBoundingClientRect()
+  const border = badge.getBoundingClientRect()
+  expect(text.left).toBeGreaterThanOrEqual(border.left + 1)
+  expect(text.right).toBeLessThanOrEqual(border.right - 1)
+  expect(range.getClientRects().length).toBe(1)
+  await page.getByRole('button', { name: 'View details' }).first().click()
+  await expect
+    .poll(
+      () => document.querySelector('[role="dialog"] dl')?.querySelectorAll('dd')[2]?.textContent,
+    )
+    .toBe(value ? 'Enabled' : 'Disabled')
+})
+
 test.each([320, 390])(
   'dark English dictionary fields and actions fit a %ipx container',
   async (width) => {

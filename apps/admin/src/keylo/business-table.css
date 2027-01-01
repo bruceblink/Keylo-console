@@ -64,11 +64,18 @@
   [data-business-compact='parameters'] [data-slot='list-status'] {
     display: inline-block;
     width: auto;
-    padding-inline: 0;
+    padding-inline: 0.03125rem;
     overflow-wrap: normal;
     white-space: nowrap;
   }
   [data-business-compact='parameters'] [data-slot='list-status'] > :last-child {
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+  [data-business-compact='parameters'] td:nth-child(2) {
+    padding-inline: 0;
+  }
+  [data-business-compact='parameters'] td:nth-child(2) [title] {
     white-space: nowrap;
     overflow-wrap: normal;
   }
@@ -93,7 +100,7 @@
   :where(.business-table) [data-slot='list-status'] {
     text-wrap: balance;
   }
-  .business-table [data-slot='list-status'] {
+  :where(.business-table) [data-slot='list-status'] {
     max-width: 100%;
     padding-inline: 0.25rem;
   }
