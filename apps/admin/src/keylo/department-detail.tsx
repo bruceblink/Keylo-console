@@ -99,6 +99,7 @@ export function DepartmentDetail({
       footer={
         <Button
           variant="outline"
+          className="h-9 pointer-coarse:h-11"
           disabled={query.isFetching || Boolean(seconds)}
           onClick={() => void query.refetch()}
         >
@@ -114,13 +115,18 @@ export function DepartmentDetail({
           <>
             <DepartmentFacts department={current.data} />
             <div className="grid gap-2">
-              <Button variant="outline" onClick={() => onChildren(current.data)}>
+              <Button
+                variant="outline"
+                className="h-9 pointer-coarse:h-11"
+                onClick={() => onChildren(current.data)}
+              >
                 <Workflow aria-hidden="true" />
                 {m.keylo_department_view_children()}
               </Button>
               <Can permission="organization.departments.write">
                 <Button
                   variant="outline"
+                  className="h-9 pointer-coarse:h-11"
                   disabled={blocked || current.data.status !== 'active'}
                   onClick={() => onCreateChild(current.data)}
                 >
@@ -128,13 +134,19 @@ export function DepartmentDetail({
                   {m.keylo_department_create_child()}
                 </Button>
                 {current.data.status === 'active' && (
-                  <Button variant="outline" disabled={blocked} onClick={() => onEdit(current)}>
+                  <Button
+                    variant="outline"
+                    className="h-9 pointer-coarse:h-11"
+                    disabled={blocked}
+                    onClick={() => onEdit(current)}
+                  >
                     <Pencil aria-hidden="true" />
                     {m.keylo_department_edit()}
                   </Button>
                 )}
                 <Button
                   variant="outline"
+                  className="h-9 pointer-coarse:h-11"
                   disabled={blocked}
                   onClick={() =>
                     onStatus(current, current.data.status === 'active' ? 'disabled' : 'active')

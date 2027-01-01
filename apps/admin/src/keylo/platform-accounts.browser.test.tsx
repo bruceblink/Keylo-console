@@ -28,6 +28,111 @@ const session: Session = {
   csrf_token: 'test-csrf',
 }
 
+test('320px 账号筛选和行内复核可用', async () => {
+  await page.viewport(320, 720)
+  onTestFinished(() => page.viewport(1024, 720))
+  initialize(true)
+  vi.spyOn(keyloClient, 'getPlatformAccount').mockResolvedValue({ data: account, etag })
+  const write = vi.spyOn(keyloClient, 'replacePlatformAccountStatus')
+  const controls = [
+    page.getByRole('searchbox', { name: '搜索账号' }),
+    page.getByRole('combobox', { name: '账号类别' }),
+    page.getByRole('combobox', { name: '账号状态' }),
+    page.getByRole('button', { name: '查询' }),
+  ]
+  await Promise.all(controls.map((control) => expect.element(control).toBeVisible()))
+  for (const control of controls) {
+    const rect = control.element().getBoundingClientRect()
+    expect(rect.left).toBeGreaterThanOrEqual(0)
+    expect(rect.right).toBeLessThanOrEqual(320)
+    expect(rect.height).toBeGreaterThanOrEqual(36)
+  }
+  await page.getByRole('combobox', { name: '账号状态' }).selectOptions('active')
+  await page.getByRole('button', { name: '停用账号 alice' }).click()
+  const dialog = page.getByRole('dialog', { name: '账号详情' })
+  await expect.element(dialog.getByText(/停用后将注销/)).toBeVisible()
+  expect(write).not.toHaveBeenCalled()
+  await dialog.getByRole('button', { name: '取消' }).click()
+  await userEvent.keyboard('{Escape}')
+  expect(write).not.toHaveBeenCalled()
+})
+
+test('账号行启停入口先读取详情并复用确认流程', async () => {
+  initialize(true)
+  const read = vi
+    .spyOn(keyloClient, 'getPlatformAccount')
+    .mockResolvedValue({ data: account, etag })
+  const write = vi.spyOn(keyloClient, 'replacePlatformAccountStatus').mockResolvedValue({
+    data: { ...account, status: 'disabled' },
+    etag,
+  })
+  await page.getByRole('button', { name: '停用账号 alice' }).click()
+  const detail = page.getByRole('dialog', { name: '账号详情' })
+  await expect.element(detail.getByText('user-1', { exact: true })).toBeVisible()
+  expect(read).toHaveBeenCalledTimes(1)
+  expect(write).not.toHaveBeenCalled()
+  await expect.element(detail.getByText(/停用后将注销/)).toBeVisible()
+  await detail.getByRole('button', { name: '确认停用' }).click()
+  await expect.poll(() => write.mock.calls.length).toBe(1)
+})
+
+test('账号空结果可清除筛选并恢复第一页', async () => {
+  const { list } = initialize()
+  list.mockResolvedValue({
+    items: [],
+    pagination: { page: 1, page_size: 20, total: 0, total_pages: 0 },
+  })
+  await page.getByRole('searchbox', { name: '搜索账号' }).fill('missing')
+  await userEvent.keyboard('{Enter}')
+  await expect.element(page.getByText('没有符合条件的账号。')).toBeVisible()
+  await page.getByRole('button', { name: '重置筛选' }).click()
+  await expect.poll(() => list.mock.calls.at(-1)?.[0]).toEqual({ page: 1, page_size: 20 })
+})
+
+test('账号权限撤销后隐藏详情和行内操作', async () => {
+  initialize(true)
+  vi.spyOn(keyloClient, 'getPlatformAccount').mockResolvedValue({ data: account, etag })
+  await page.getByRole('button', { name: '查看账号详情 alice' }).click()
+  await expect.element(page.getByRole('dialog', { name: '账号详情' })).toBeVisible()
+  const current = useKeylo.getState().session!
+  useKeylo.setState({ session: { ...current, platform_permissions: [] } })
+  await expect.element(page.getByRole('dialog', { name: '账号详情' })).not.toBeInTheDocument()
+  await expect.element(page.getByRole('button', { name: '停用账号 alice' })).not.toBeInTheDocument()
+})
+
+test('撤销写权限关闭启停复核且不提交', async () => {
+  initialize(true)
+  vi.spyOn(keyloClient, 'getPlatformAccount').mockResolvedValue({ data: account, etag })
+  const write = vi.spyOn(keyloClient, 'replacePlatformAccountStatus')
+  await page.getByRole('button', { name: '停用账号 alice' }).click()
+  await expect.element(page.getByRole('button', { name: '确认停用' })).toBeVisible()
+  const current = useKeylo.getState().session!
+  useKeylo.setState({ session: { ...current, platform_permissions: ['platform.accounts.read'] } })
+  await expect.element(page.getByRole('button', { name: '确认停用' })).not.toBeInTheDocument()
+  await expect.element(page.getByRole('button', { name: '停用账号 alice' })).not.toBeInTheDocument()
+  expect(write).not.toHaveBeenCalled()
+})
+
+test('筛选回到第一页，列表失败后可重试', async () => {
+  const { list } = initialize()
+  list.mockResolvedValue({
+    items: [account],
+    pagination: { page: 1, page_size: 20, total: 21, total_pages: 2 },
+  })
+  await page.getByRole('button', { name: '下一页' }).click()
+  await expect.poll(() => list.mock.calls.at(-1)?.[0].page).toBe(2)
+  list.mockRejectedValueOnce(
+    new KeyloError(500, { code: 'internal_error', message: '', request_id: 'r1' }),
+  )
+  await page.getByRole('combobox', { name: '账号状态' }).selectOptions('disabled')
+  await expect.element(page.getByRole('button', { name: '重试' })).toBeVisible()
+  await page.getByRole('button', { name: '重试' }).click()
+  await expect
+    .poll(() => list.mock.calls.at(-1)?.[0])
+    .toMatchObject({ page: 1, status: 'disabled' })
+  await expect.element(page.getByRole('button', { name: '查看账号详情 alice' })).toBeVisible()
+})
+
 function initialize(writable = false, target: PlatformAccount = account) {
   const previous = useKeylo.getState()
   keyloQueries.clear()
@@ -195,7 +300,7 @@ test('详情不存在时可以刷新当前列表', async () => {
 test('搜索、筛选和重置使用平台列表参数', async () => {
   const { list } = initialize()
   await expect.element(page.getByRole('button', { name: '查看账号详情 alice' })).toBeVisible()
-  await page.getByRole('textbox', { name: '搜索账号' }).fill('alice')
+  await page.getByRole('searchbox', { name: '搜索账号' }).fill('alice')
   await userEvent.keyboard('{Enter}')
   await expect.poll(() => list.mock.calls.at(-1)?.[0]).toMatchObject({ page: 1, q: 'alice' })
   await page.getByRole('combobox', { name: '账号状态' }).selectOptions('disabled')
@@ -206,7 +311,7 @@ test('搜索、筛选和重置使用平台列表参数', async () => {
       q: 'alice',
       status: 'disabled',
     })
-  await page.getByRole('textbox', { name: '搜索账号' }).fill('bob')
+  await page.getByRole('searchbox', { name: '搜索账号' }).fill('bob')
   await page.getByRole('combobox', { name: '账号类别' }).selectOptions('external_customer')
   await expect
     .poll(() => list.mock.calls.at(-1)?.[0])

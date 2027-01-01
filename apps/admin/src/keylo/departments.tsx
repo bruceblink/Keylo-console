@@ -164,6 +164,9 @@ export function DepartmentsPage({ organizationId }: { organizationId: string }) 
     done,
     open,
   } = useDepartmentsPage(organizationId)
+  if (!can('organization.departments.read')) {
+    return null
+  }
   return (
     <div className="flex min-w-0 flex-1 flex-col">
       <ListPanel fill>

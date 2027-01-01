@@ -35,7 +35,7 @@ async function openAccounts(page: Page) {
 
 async function findPlatformAccount(page: Page) {
   const name = required('KEYLO_E2E_PLATFORM_USERNAME')
-  const search = page.getByRole('textbox', { name: '搜索账号' })
+  const search = page.getByRole('searchbox', { name: '搜索账号' })
   await search.fill(name)
   const response = await responseFor(page, 'GET', '/platform/accounts', () => search.press('Enter'))
   requireStatus(response, 200)

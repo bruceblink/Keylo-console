@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { m } from '@/paraglide/messages.js'
 import { useQuery } from '@tanstack/react-query'
-import { Eye, RefreshCw, Search } from 'lucide-react'
+import { Eye, RefreshCw } from 'lucide-react'
 import { useRef, useState } from 'react'
 
 import { getBusinessAccess } from './business-access'
@@ -12,6 +12,9 @@ import { ErrorNotice, useRetrySeconds } from './feedback'
 import {
   ListBody,
   ListCell,
+  ListEmptyState,
+  ListFilterBar,
+  ListFilterSelect,
   ListHead,
   ListHeader,
   ListPanel,
@@ -33,6 +36,61 @@ import { useKeylo } from './store'
 import { usePageTitle } from './title'
 
 type Filters = Pick<PlatformAccountParams, 'q' | 'status' | 'user_class'>
+
+function AccountFilterOptions({
+  filters,
+  apply,
+}: {
+  filters: Filters
+  apply: (filters: Filters) => void
+}) {
+  return (
+    <>
+      <div className="grid min-w-0 flex-1 basis-28 gap-1">
+        <label htmlFor="platform-account-class" className="text-muted-foreground text-xs">
+          {m.keylo_platform_accounts_class()}
+        </label>
+        <ListFilterSelect
+          id="platform-account-class"
+          className="w-full"
+          value={filters.user_class ?? ''}
+          onChange={(event) =>
+            apply({
+              ...filters,
+              user_class: (event.target.value || undefined) as
+                | PlatformAccount['user_class']
+                | undefined,
+            })
+          }
+        >
+          <option value="">{m.keylo_platform_accounts_all()}</option>
+          <option value="internal_employee">{m.keylo_platform_accounts_internal()}</option>
+          <option value="external_customer">{m.keylo_platform_accounts_external()}</option>
+        </ListFilterSelect>
+      </div>
+      <div className="grid min-w-0 flex-1 basis-28 gap-1">
+        <label htmlFor="platform-account-status" className="text-muted-foreground text-xs">
+          {m.keylo_platform_accounts_status()}
+        </label>
+        <ListFilterSelect
+          id="platform-account-status"
+          className="w-full"
+          value={filters.status ?? ''}
+          onChange={(event) =>
+            apply({
+              ...filters,
+              status: (event.target.value || undefined) as PlatformAccount['status'] | undefined,
+            })
+          }
+        >
+          <option value="">{m.keylo_platform_accounts_all()}</option>
+          <option value="active">{m.keylo_platform_accounts_active()}</option>
+          <option value="disabled">{m.keylo_platform_accounts_disabled()}</option>
+        </ListFilterSelect>
+      </div>
+    </>
+  )
+}
 
 function AccountFilters({
   filters,
@@ -56,94 +114,61 @@ function AccountFilters({
 
   return (
     <form
-      className="border-border @container border-b px-4 py-3"
       onSubmit={(event) => {
         event.preventDefault()
         apply(filters)
       }}
     >
-      <div className="grid min-w-0 gap-3 @2xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] @2xl:items-end">
-        <div className="grid min-w-0 gap-1.5">
-          <label htmlFor="platform-account-search" className="text-sm font-medium">
-            {m.keylo_platform_accounts_search()}
-          </label>
-          <div className="flex min-w-0 gap-2">
-            <Input
-              id="platform-account-search"
-              value={search}
-              placeholder={m.keylo_platform_accounts_search_placeholder()}
-              aria-invalid={invalidSearch}
-              aria-describedby={invalidSearch ? 'platform-account-search-error' : undefined}
-              onChange={(event) => {
-                setSearch(event.target.value)
-                setInvalidSearch(false)
-              }}
-            />
-            <Button type="submit" variant="outline" aria-label={m.keylo_platform_accounts_search()}>
-              <Search aria-hidden="true" />
+      <ListFilterBar
+        actions={
+          <>
+            <Button type="submit" className="h-9 pointer-coarse:h-11">
+              {m.keylo_applications_query()}
             </Button>
-          </div>
-          {invalidSearch && (
-            <p id="platform-account-search-error" role="alert" className="text-destructive text-sm">
-              {m.keylo_platform_accounts_search_invalid()}
-            </p>
-          )}
-        </div>
-        <div className="grid min-w-0 gap-1.5">
-          <label htmlFor="platform-account-class" className="text-sm font-medium">
-            {m.keylo_platform_accounts_class()}
-          </label>
-          <select
-            id="platform-account-class"
-            className="border-input bg-background h-8 min-w-0 rounded-md border px-3 text-sm"
-            value={filters.user_class ?? ''}
-            onChange={(event) =>
-              apply({
-                ...filters,
-                user_class: (event.target.value || undefined) as
-                  | PlatformAccount['user_class']
-                  | undefined,
-              })
-            }
-          >
-            <option value="">{m.keylo_platform_accounts_all()}</option>
-            <option value="internal_employee">{m.keylo_platform_accounts_internal()}</option>
-            <option value="external_customer">{m.keylo_platform_accounts_external()}</option>
-          </select>
-        </div>
-        <div className="grid min-w-0 gap-1.5">
-          <label htmlFor="platform-account-status" className="text-sm font-medium">
-            {m.keylo_platform_accounts_status()}
-          </label>
-          <select
-            id="platform-account-status"
-            className="border-input bg-background h-8 min-w-0 rounded-md border px-3 text-sm"
-            value={filters.status ?? ''}
-            onChange={(event) =>
-              apply({
-                ...filters,
-                status: (event.target.value || undefined) as PlatformAccount['status'] | undefined,
-              })
-            }
-          >
-            <option value="">{m.keylo_platform_accounts_all()}</option>
-            <option value="active">{m.keylo_platform_accounts_active()}</option>
-            <option value="disabled">{m.keylo_platform_accounts_disabled()}</option>
-          </select>
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          className="justify-self-start"
-          onClick={() => {
-            setSearch('')
+            {Boolean(search || filters.q || filters.status || filters.user_class) && (
+              <Button
+                type="button"
+                variant="ghost"
+                className="h-9 pointer-coarse:h-11"
+                onClick={() => {
+                  setSearch('')
+                  setInvalidSearch(false)
+                  onChange({})
+                }}
+              >
+                {m.keylo_platform_accounts_reset()}
+              </Button>
+            )}
+          </>
+        }
+      >
+        <label htmlFor="platform-account-search" className="sr-only">
+          {m.keylo_platform_accounts_search()}
+        </label>
+        <Input
+          id="platform-account-search"
+          type="search"
+          className="h-9 min-w-0 flex-1 basis-full pointer-coarse:h-11"
+          value={search}
+          placeholder={m.keylo_platform_accounts_search_placeholder()}
+          aria-invalid={invalidSearch}
+          aria-describedby={invalidSearch ? 'platform-account-search-error' : undefined}
+          onChange={(event) => {
+            setSearch(event.target.value)
             setInvalidSearch(false)
-            onChange({})
           }}
-        >
-          {m.keylo_platform_accounts_reset()}
-        </Button>
-      </div>
+        />
+        <AccountFilterOptions filters={filters} apply={apply} />
+        {invalidSearch && (
+          <p
+            id="platform-account-search-error"
+            role="alert"
+            className="text-destructive w-full text-sm"
+          >
+            {m.keylo_platform_accounts_search_invalid()}
+          </p>
+        )}
+      </ListFilterBar>
     </form>
   )
 }
@@ -151,10 +176,14 @@ function AccountFilters({
 function AccountList({
   accounts,
   onDetail,
+  blocked,
 }: {
   accounts: PlatformAccount[]
-  onDetail: (id: string, trigger: HTMLButtonElement) => void
+  onDetail: (id: string, trigger: HTMLButtonElement, status?: PlatformAccount['status']) => void
+  blocked: boolean
 }) {
+  const session = useKeylo((state) => state.session)
+  const writable = session?.platform_permissions.includes('platform.accounts.write')
   return (
     <ListTable label={m.keylo_platform_accounts_page()}>
       <ListHeader>
@@ -164,6 +193,7 @@ function AccountList({
           </ListHead>
           <ListHead>{m.keylo_platform_accounts_class()}</ListHead>
           <ListHead>{m.keylo_platform_accounts_status()}</ListHead>
+          {writable && <ListHead className="text-end">{m.keylo_member_actions()}</ListHead>}
         </ListRow>
       </ListHeader>
       <ListBody>
@@ -185,6 +215,31 @@ function AccountList({
             <ListCell>
               <AccountStatus status={account.status} />
             </ListCell>
+            {writable && (
+              <ListCell className="text-end">
+                {(account.id !== session?.user.id || account.status !== 'active') && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-9 pointer-coarse:h-11"
+                    disabled={blocked}
+                    aria-label={`${account.status === 'active' ? m.keylo_platform_accounts_disable() : m.keylo_platform_accounts_enable()} ${account.name}`}
+                    onClick={(event) =>
+                      onDetail(
+                        account.id,
+                        event.currentTarget,
+                        account.status === 'active' ? 'disabled' : 'active',
+                      )
+                    }
+                  >
+                    {account.status === 'active'
+                      ? m.keylo_platform_accounts_disable()
+                      : m.keylo_platform_accounts_enable()}
+                  </Button>
+                )}
+              </ListCell>
+            )}
           </ListRow>
         ))}
       </ListBody>
@@ -215,6 +270,7 @@ function PlatformAccountsContent() {
   const [filters, setFilters] = useState<Filters>({})
   const [page, setPage] = useState(1)
   const [detailId, setDetailId] = useState<string>()
+  const [requestedStatus, setRequestedStatus] = useState<PlatformAccount['status']>()
   const [operationTarget, setOperationTarget] = useState<string>()
   const trigger = useRef<HTMLButtonElement | null>(null)
   const version = useKeylo((state) => state.scopeVersion)
@@ -250,6 +306,7 @@ function PlatformAccountsContent() {
     }
     writer.clear()
     setDetailId(undefined)
+    setRequestedStatus(undefined)
     const button = trigger.current
     requestAnimationFrame(() => {
       if (button?.isConnected) {
@@ -291,15 +348,15 @@ function PlatformAccountsContent() {
             {query.data.items.length ? (
               <AccountList
                 accounts={query.data.items}
-                onDetail={(id, button) => {
+                blocked={writer.blocked || writer.feedback.busy}
+                onDetail={(id, button, status) => {
                   trigger.current = button
+                  setRequestedStatus(status)
                   setDetailId(id)
                 }}
               />
             ) : (
-              <p className="text-muted-foreground py-16 text-center text-sm">
-                {m.keylo_platform_accounts_empty()}
-              </p>
+              <ListEmptyState>{m.keylo_platform_accounts_empty()}</ListEmptyState>
             )}
             <ListPanelFooter>
               <Pagination
@@ -313,6 +370,8 @@ function PlatformAccountsContent() {
       </ListPanel>
       <PlatformAccountDrawer
         id={detailId}
+        requestedStatus={requestedStatus}
+        onConsumeStatus={() => setRequestedStatus(undefined)}
         onClose={closeDetail}
         writer={writer}
         operationTarget={operationTarget}

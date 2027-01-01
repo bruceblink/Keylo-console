@@ -21,7 +21,7 @@ type Change = { operation: string; version: string }
 
 async function openTarget(page: Page, name: string) {
   await page.goto('/platform/accounts')
-  const search = page.getByRole('textbox', { name: '搜索账号' })
+  const search = page.getByRole('searchbox', { name: '搜索账号' })
   await search.fill(name)
   const response = await responseFor(page, 'GET', '/platform/accounts', () => search.press('Enter'))
   requireStatus(response, 200)

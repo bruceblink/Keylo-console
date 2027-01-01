@@ -25,6 +25,50 @@ const department: Department = {
 }
 const permissions = ['organization.departments.read', 'organization.departments.write'] as const
 
+test('320px 部门筛选和详情可用，键盘关闭返回入口', async () => {
+  await page.viewport(320, 720)
+  onTestFinished(() => page.viewport(1024, 720))
+  mount(true)
+  const search = page.getByRole('searchbox', { name: '搜索部门编码或名称' })
+  await expect.element(search).toBeVisible()
+  const status = page.getByRole('combobox', { name: '部门状态' })
+  for (const control of [search, status]) {
+    const rect = control.element().getBoundingClientRect()
+    expect(rect.left).toBeGreaterThanOrEqual(0)
+    expect(rect.right).toBeLessThanOrEqual(320)
+    expect(rect.height).toBeGreaterThanOrEqual(36)
+  }
+  await status.selectOptions('active')
+  const detail = page.getByRole('button', { name: '研发部' })
+  await detail.click()
+  await expect.element(page.getByRole('dialog', { name: '部门详情' })).toBeVisible()
+  await userEvent.keyboard('{Escape}')
+  await expect.element(detail).toHaveFocus()
+})
+
+test('部门空结果使用列表空态并可清除筛选', async () => {
+  const { list } = mount(true)
+  list.mockResolvedValue({
+    items: [],
+    pagination: { page: 1, page_size: 20, total: 0, total_pages: 0 },
+  })
+  await page.getByRole('searchbox', { name: '搜索部门编码或名称' }).fill('missing')
+  await expect.element(page.getByText('没有符合条件的部门')).toBeVisible()
+  await page.getByRole('button', { name: '重置筛选' }).click()
+  await expect.element(page.getByRole('searchbox', { name: '搜索部门编码或名称' })).toHaveValue('')
+  await expect.poll(() => list.mock.calls.at(-1)?.[1].q).toBeUndefined()
+})
+
+test('部门读取权限撤销后隐藏列表与已打开详情', async () => {
+  mount()
+  await page.getByRole('button', { name: '研发部' }).click()
+  await expect.element(page.getByRole('dialog', { name: '部门详情' })).toBeVisible()
+  const session = useKeylo.getState().session!
+  useKeylo.setState({ session: { ...session, permissions: [] } })
+  await expect.element(page.getByRole('dialog', { name: '部门详情' })).not.toBeInTheDocument()
+  await expect.element(page.getByRole('button', { name: '研发部' })).not.toBeInTheDocument()
+})
+
 test('重置筛选清除搜索和部门状态', async () => {
   const { list } = mount(true)
   const search = page.getByRole('searchbox', { name: '搜索部门编码或名称' })

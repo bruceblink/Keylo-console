@@ -100,11 +100,11 @@ export function DepartmentsToolbar({
       </ListFilterBar>
       {parent && (
         <div className="border-border flex flex-wrap items-center gap-2 border-b px-4 py-3">
-          <Button variant="outline" onClick={onBack}>
+          <Button variant="outline" className="h-9 pointer-coarse:h-11" onClick={onBack}>
             <ArrowLeft aria-hidden="true" />
             {m.keylo_department_back_parent()}
           </Button>
-          <Button variant="ghost" onClick={onAll}>
+          <Button variant="ghost" className="h-9 pointer-coarse:h-11" onClick={onAll}>
             {m.keylo_department_all()}
           </Button>
           <span className="min-w-0 text-sm font-medium wrap-anywhere">{parent.name}</span>

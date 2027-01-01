@@ -4,7 +4,15 @@ import { ChevronRight } from 'lucide-react'
 
 import { type Department } from './department-contracts'
 import { DepartmentBadge } from './department-detail'
-import { ListBody, ListCell, ListHead, ListHeader, ListRow, ListTable } from './list-panel'
+import {
+  ListBody,
+  ListCell,
+  ListEmptyState,
+  ListHead,
+  ListHeader,
+  ListRow,
+  ListTable,
+} from './list-panel'
 
 export function DepartmentsList({
   departments,
@@ -14,11 +22,7 @@ export function DepartmentsList({
   onOpen: (department: Department, trigger: HTMLButtonElement) => void
 }) {
   if (!departments.length) {
-    return (
-      <p className="text-muted-foreground py-16 text-center text-sm">
-        {m.keylo_department_empty()}
-      </p>
-    )
+    return <ListEmptyState>{m.keylo_department_empty()}</ListEmptyState>
   }
   return (
     <ListTable label={m.keylo_departments_page()}>

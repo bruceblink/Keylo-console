@@ -65,15 +65,22 @@ function AccountStatusActions({
   writer,
   refresh,
   onSubmitTarget,
+  requestedStatus,
+  onConsumeStatus,
 }: {
   account: PlatformAccount
   etag: string
   writer: AccountWriter
   refresh: () => Promise<unknown>
   onSubmitTarget: (id: string) => void
+  requestedStatus?: AccountStatusValue
+  onConsumeStatus: () => void
 }) {
   const session = useKeylo((state) => state.session)
-  const [confirm, setConfirm] = useState<AccountStatusValue>()
+  const next = account.status === 'active' ? 'disabled' : 'active'
+  const [confirm, setConfirm] = useState<AccountStatusValue | undefined>(
+    requestedStatus === next ? requestedStatus : undefined,
+  )
   const trigger = useRef<HTMLButtonElement>(null)
   const cancel = useRef<HTMLButtonElement>(null)
   const allowed =
@@ -82,13 +89,13 @@ function AccountStatusActions({
   if (!allowed || (account.id === session?.user.id && account.status === 'active')) {
     return null
   }
-  const next = account.status === 'active' ? 'disabled' : 'active'
   function submit() {
     if (!confirm || confirm !== next || writer.blocked || writer.feedback.busy) {
       return
     }
     const status = confirm
     setConfirm(undefined)
+    onConsumeStatus()
     onSubmitTarget(account.id)
     writer.submit(
       (operationId, proof) =>
@@ -119,6 +126,7 @@ function AccountStatusActions({
         <Button
           type="button"
           variant={confirm === 'disabled' ? 'destructive' : 'default'}
+          className="h-9 pointer-coarse:h-11"
           disabled={writer.feedback.busy || writer.blocked}
           onClick={submit}
         >
@@ -130,8 +138,10 @@ function AccountStatusActions({
           ref={cancel}
           type="button"
           variant="outline"
+          className="h-9 pointer-coarse:h-11"
           onClick={() => {
             setConfirm(undefined)
+            onConsumeStatus()
             requestAnimationFrame(() => trigger.current?.focus())
           }}
         >
@@ -144,9 +154,11 @@ function AccountStatusActions({
       ref={trigger}
       type="button"
       variant={next === 'disabled' ? 'destructive' : 'outline'}
+      className="h-9 pointer-coarse:h-11"
       disabled={writer.feedback.busy || writer.blocked}
       onClick={() => {
         writer.clear()
+        onConsumeStatus()
         setConfirm(next)
         requestAnimationFrame(() => cancel.current?.focus())
       }}
@@ -182,6 +194,48 @@ function AccountDrawerNotice({
   )
 }
 
+function AccountDrawerFooter({
+  unavailable,
+  disabled,
+  onRefreshList,
+  onClose,
+  onRefreshDetail,
+}: {
+  unavailable: boolean
+  disabled: boolean
+  onRefreshList: () => void
+  onClose: () => void
+  onRefreshDetail: () => void
+}) {
+  return (
+    <div className="flex flex-wrap justify-end gap-2">
+      {unavailable ? (
+        <Button
+          variant="outline"
+          className="h-9 pointer-coarse:h-11"
+          onClick={() => {
+            onRefreshList()
+            onClose()
+          }}
+        >
+          <RefreshCw aria-hidden="true" />
+          {m.keylo_platform_accounts_refresh_list()}
+        </Button>
+      ) : (
+        <Button
+          variant="outline"
+          className="h-9 pointer-coarse:h-11"
+          disabled={disabled}
+          onClick={onRefreshDetail}
+        >
+          <RefreshCw aria-hidden="true" />
+          {m.keylo_platform_accounts_refresh_detail()}
+        </Button>
+      )}
+    </div>
+  )
+}
+
 /** 只在打开详情时读取账号。权限变化后由会话处理器关闭页面。 */
 export function PlatformAccountDrawer({
   id,
@@ -190,6 +244,8 @@ export function PlatformAccountDrawer({
   writer,
   operationTarget,
   onSubmitTarget,
+  requestedStatus,
+  onConsumeStatus,
 }: {
   id?: string
   onClose: () => void
@@ -197,6 +253,8 @@ export function PlatformAccountDrawer({
   writer: AccountWriter
   operationTarget?: string
   onSubmitTarget: (id: string) => void
+  requestedStatus?: PlatformAccount['status']
+  onConsumeStatus: () => void
 }) {
   const { handleError } = useOrgAccess()
   const version = useKeylo((state) => state.scopeVersion)
@@ -243,29 +301,16 @@ export function PlatformAccountDrawer({
       title={m.keylo_platform_accounts_detail()}
       description={m.keylo_platform_accounts_description()}
       footer={
-        <div className="flex flex-wrap justify-end gap-2">
-          {unavailable ? (
-            <Button
-              variant="outline"
-              onClick={() => {
-                onRefreshList()
-                onClose()
-              }}
-            >
-              <RefreshCw aria-hidden="true" />
-              {m.keylo_platform_accounts_refresh_list()}
-            </Button>
-          ) : (
-            <Button
-              variant="outline"
-              disabled={query.isFetching || Boolean(seconds)}
-              onClick={() => void refreshDetail()}
-            >
-              <RefreshCw aria-hidden="true" />
-              {m.keylo_platform_accounts_refresh_detail()}
-            </Button>
-          )}
-        </div>
+        <AccountDrawerFooter
+          unavailable={unavailable}
+          disabled={query.isFetching || Boolean(seconds)}
+          onRefreshList={onRefreshList}
+          onClose={onClose}
+          onRefreshDetail={() => {
+            onConsumeStatus()
+            void refreshDetail()
+          }}
+        />
       }
     >
       <div className="grid gap-4">
@@ -290,6 +335,8 @@ export function PlatformAccountDrawer({
               writer={writer}
               refresh={refreshDetail}
               onSubmitTarget={onSubmitTarget}
+              requestedStatus={requestedStatus}
+              onConsumeStatus={onConsumeStatus}
             />
           </>
         )}
