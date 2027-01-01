@@ -6,7 +6,7 @@ Keylo Console 1.0.2
 
 对比范围：`v1.0.1..v1.0.2` 发布日期：2027-01-01（UTC，拟定）
 
-本版本候选配对 [Keylo 3.0.3 提交](https://github.com/bruceblink/Keylo/commit/b0afff5da53bb04906bca6f8e044dcb6b5b2a09c)。发布须核对标签与提交一致并完成验收。实际发布状态以 GitHub Release 和 Tag 为准。
+本版本候选配对 [Keylo 3.0.3 提交](https://github.com/bruceblink/Keylo/commit/2829cda12057eaf1c3a5f6d3f4ce4732afd89ef1)。发布须核对标签与提交一致并完成验收。实际发布状态以 GitHub Release 和 Tag 为准。
 
 ### 🚀 新功能 / Features
 
