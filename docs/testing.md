@@ -400,3 +400,19 @@ KEYLO_E2E_REAL=1 KEYLO_E2E_OIDC_FRESH_INSTALL=1 pnpm --filter @likanug-console/a
 
 已有安装仍可使用 `KEYLO_E2E_OIDC_MFA=1`，并在测试进程中提供对应的
 `KEYLO_E2E_TOTP_SEED`。两种模式均不保存认证信息。
+
+### 全新安装后的平台信任域和签发策略创建
+
+使用独立空库和本机 `saas-platform` 实例。启用管理员双因素认证并配置
+`MFA_SECRET_KEY`。启动 Keylo 和 Console 同源代理，将 `KEYLO_E2E_BASE_URL` 指向本机代理。
+仅向测试进程安全提供 `KEYLO_E2E_INSTALLATION_CREDENTIAL`。测试生成合成管理员、随机密码和
+组织名称，并在内存中使用验证器密钥。每次执行使用新的空库。
+
+测试通过界面创建信任域，查询并查看详情，再选择活跃域创建签发策略草稿并激活。每次写入均检查
+428 验证请求、相同幂等键和正文的重试，以及成功状态。测试随后停用信任域，检查页面状态、
+操作回执和平台审计详情。停用不可恢复，仅在本次隔离测试库运行。
+
+```bash
+KEYLO_E2E_REAL=1 KEYLO_E2E_PLATFORM_CREATION=1 pnpm --filter @likanug-console/admin exec playwright \
+  test -c playwright.keylo.config.ts --project=real --grep 'real platform trust domain and certificate profile creation'
+```
