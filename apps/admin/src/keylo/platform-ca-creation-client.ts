@@ -4,7 +4,7 @@ import {
   platformCertificateProfileDetailSchema,
   type CreatePlatformCertificateProfile,
 } from './platform-certificate-profile-contracts'
-import { PlatformDirectoryClient } from './platform-directory-client'
+import { PlatformIdentitySourceCreateClient } from './platform-identity-source-create-client'
 import {
   createPlatformTrustDomainSchema,
   platformTrustDomainSchema,
@@ -12,7 +12,7 @@ import {
 } from './platform-trust-domain-contracts'
 
 /** 创建请求没有 If-Match。返回的资源必须与提交内容一致，并带强 ETag。 */
-export abstract class PlatformCaCreationClient extends PlatformDirectoryClient {
+export abstract class PlatformCaCreationClient extends PlatformIdentitySourceCreateClient {
   async createPlatformTrustDomain(
     input: CreatePlatformTrustDomain,
     operation: string,

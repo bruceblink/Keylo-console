@@ -9,6 +9,15 @@ const source = {
   source_type: 'oidc_upstream',
   active: true,
 }
+const detail = {
+  ...source,
+  connection: {
+    issuer: 'https://issuer.example',
+    client_id: 'keylo',
+    redirect_uri: 'https://keylo.example/v1/upstream/oidc/callback',
+    credential_configured: true,
+  },
+}
 const etag = `"${'a'.repeat(64)}"`
 const next = `"${'b'.repeat(64)}"`
 
@@ -28,14 +37,14 @@ describe('平台身份源状态客户端', () => {
           csrf_token: 'csrf',
         }),
       )
-      .mockResolvedValueOnce(Response.json(source, { headers: { ETag: etag } }))
+      .mockResolvedValueOnce(Response.json(detail, { headers: { ETag: etag } }))
       .mockResolvedValueOnce(
         Response.json({ ...source, active: false }, { headers: { ETag: next } }),
       )
     const client = new KeyloClient(fetcher)
     await client.session()
     await expect(client.getPlatformIdentitySource('source-1')).resolves.toEqual({
-      data: source,
+      data: detail,
       etag,
     })
     await expect(
@@ -69,8 +78,8 @@ describe('平台身份源状态客户端', () => {
           csrf_token: 'csrf',
         }),
       )
-      .mockResolvedValueOnce(Response.json(source, { headers: { ETag: 'W/' + etag } }))
-      .mockResolvedValueOnce(Response.json({ ...source, id: 'other' }, { headers: { ETag: etag } }))
+      .mockResolvedValueOnce(Response.json(detail, { headers: { ETag: 'W/' + etag } }))
+      .mockResolvedValueOnce(Response.json({ ...detail, id: 'other' }, { headers: { ETag: etag } }))
       .mockResolvedValueOnce(Response.json({ ...source, config: {} }, { headers: { ETag: etag } }))
       .mockResolvedValueOnce(
         Response.json({ ...source, active: false }, { headers: { ETag: etag } }),

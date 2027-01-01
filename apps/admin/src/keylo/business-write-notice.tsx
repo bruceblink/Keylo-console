@@ -16,6 +16,12 @@ function businessErrorHint(error: unknown) {
 
 function businessCodeHint(code: string) {
   switch (code) {
+    case 'credential_keyring_required':
+      return m.keylo_identity_sources_keyring_required()
+    case 'public_url_required':
+      return m.keylo_identity_sources_public_url_required()
+    case 'identity_source_conflict':
+      return m.keylo_identity_sources_name_conflict()
     case 'trust_domain_name_conflict':
       return m.keylo_trust_domains_name_conflict()
     case 'certificate_profile_version_conflict':
@@ -225,7 +231,9 @@ export function BusinessWriteNotice({ writer }: BusinessWriteNoticeProps) {
   const creationReceiptMessage =
     (writer.resource === 'trust-domain-create' ||
       writer.resource === 'certificate-profile-create' ||
-      writer.resource === 'workload-identity-create') &&
+      writer.resource === 'workload-identity-create' ||
+      writer.resource === 'identity-source-create' ||
+      writer.resource === 'identity-source-update') &&
     notice?.result.status === 'failed'
       ? businessCodeHint(notice.result.operation.error.code)
       : undefined

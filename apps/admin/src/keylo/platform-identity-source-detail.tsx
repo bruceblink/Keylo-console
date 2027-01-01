@@ -2,7 +2,7 @@ import { DetailDrawerShell } from '@/components/shells/detail-drawer-shell'
 import { Button } from '@/components/ui/button'
 import { m } from '@/paraglide/messages.js'
 import { skipToken, useQuery } from '@tanstack/react-query'
-import { RefreshCw } from 'lucide-react'
+import { Pencil, RefreshCw } from 'lucide-react'
 import { useRef, useState } from 'react'
 
 import { BusinessWriteNotice, type useBusinessWrite } from './business-write'
@@ -10,7 +10,11 @@ import { KeyloError, keyloClient } from './client'
 import { ErrorNotice, useRetrySeconds } from './feedback'
 import { ListStatus } from './list-panel'
 import { useOrgAccess } from './org-access'
-import type { PlatformIdentitySource } from './platform-identity-source-contracts'
+import type {
+  PlatformIdentitySource,
+  PlatformIdentitySourceDetail,
+} from './platform-identity-source-contracts'
+import { IdentitySourceForm } from './platform-identity-source-form'
 import { identitySourceTypeLabels } from './platform-identity-source-labels'
 import { useKeylo } from './store'
 
@@ -124,7 +128,7 @@ function StatusActions({
   )
 }
 
-function IdentitySourceFacts({ source }: { source: PlatformIdentitySource }) {
+function IdentitySourceFacts({ source }: { source: PlatformIdentitySourceDetail }) {
   return (
     <dl className="grid gap-3 text-sm">
       <div>
@@ -151,26 +155,41 @@ function IdentitySourceFacts({ source }: { source: PlatformIdentitySource }) {
         <dt>ID</dt>
         <dd className="font-mono wrap-anywhere tabular-nums">{source.id}</dd>
       </div>
+      {source.connection && (
+        <>
+          <div>
+            <dt>{m.keylo_identity_sources_issuer()}</dt>
+            <dd className="wrap-anywhere">{source.connection.issuer}</dd>
+          </div>
+          <div>
+            <dt>{m.keylo_oidc_client_id()}</dt>
+            <dd className="wrap-anywhere">{source.connection.client_id}</dd>
+          </div>
+          <div>
+            <dt>{m.keylo_identity_sources_redirect()}</dt>
+            <dd className="wrap-anywhere">{source.connection.redirect_uri}</dd>
+          </div>
+          <div>
+            <dt>{m.keylo_identity_sources_secret()}</dt>
+            <dd>
+              {source.connection.credential_configured
+                ? m.keylo_identity_sources_secret_configured()
+                : m.keylo_identity_sources_secret_missing()}
+            </dd>
+          </div>
+        </>
+      )}
+      {source.source_type === 'oidc_upstream' && !source.connection && (
+        <p role="status" className="text-muted-foreground">
+          {m.keylo_identity_sources_connection_unavailable()}
+        </p>
+      )}
     </dl>
   )
 }
 
 /** 详情只在打开后读取。冲突时重新读取版本并要求再次确认。 */
-export function PlatformIdentitySourceDrawer({
-  id,
-  onClose,
-  writer,
-  operationTarget,
-  onSubmitTarget,
-  onRefreshList,
-}: {
-  id?: string
-  onClose: () => void
-  writer: Writer
-  operationTarget?: string
-  onSubmitTarget: (id: string) => void
-  onRefreshList: () => void
-}) {
+function useIdentitySourceDetail(id: string | undefined, onRefreshList: () => void) {
   const { handleError } = useOrgAccess()
   const version = useKeylo((state) => state.scopeVersion)
   const query = useQuery({
@@ -200,6 +219,39 @@ export function PlatformIdentitySourceDrawer({
       onRefreshList()
     }
   }
+  return { query, seconds, unavailable, refresh }
+}
+
+export function PlatformIdentitySourceDrawer({
+  id,
+  onClose,
+  writer,
+  operationTarget,
+  onSubmitTarget,
+  onRefreshList,
+  updateWriter,
+  editing,
+  onEdit,
+  onCloseEdit,
+  onSaved,
+}: {
+  id?: string
+  onClose: () => void
+  writer: Writer
+  operationTarget?: string
+  onSubmitTarget: (id: string) => void
+  onRefreshList: () => void
+  updateWriter: Writer
+  editing: boolean
+  onEdit: () => void
+  onCloseEdit: () => void
+  onSaved: (id: string) => void
+}) {
+  const { query, seconds, unavailable, refresh } = useIdentitySourceDetail(id, onRefreshList)
+  const session = useKeylo((state) => state.session)
+  const writable =
+    session?.platform_permissions.includes('platform.identity_sources.read') &&
+    session.platform_permissions.includes('platform.identity_sources.write')
   if (!id) {
     return null
   }
@@ -244,6 +296,24 @@ export function PlatformIdentitySourceDrawer({
         ) : (
           <>
             <IdentitySourceFacts source={query.data.data} />
+            {writable && (
+              <Button
+                type="button"
+                variant="outline"
+                className="justify-self-start pointer-coarse:h-11"
+                disabled={updateWriter.blocked || updateWriter.feedback.busy || query.isFetching}
+                onClick={() => {
+                  updateWriter.clear()
+                  onEdit()
+                }}
+              >
+                <Pencil aria-hidden="true" />
+                {m.keylo_identity_sources_edit()}
+              </Button>
+            )}
+            {(updateWriter.blocked || updateWriter.notice || updateWriter.feedback.error) && (
+              <BusinessWriteNotice writer={updateWriter} />
+            )}
             <StatusActions
               key={`${id}:${query.data.etag}`}
               source={query.data.data}
@@ -255,6 +325,19 @@ export function PlatformIdentitySourceDrawer({
           </>
         )}
       </div>
+      {editing && writable && query.isSuccess && (
+        <IdentitySourceForm
+          writer={updateWriter}
+          source={query.data.data}
+          etag={query.data.etag}
+          onClose={onCloseEdit}
+          onSaved={onSaved}
+          onConflict={async () => {
+            onCloseEdit()
+            await refresh()
+          }}
+        />
+      )}
     </DetailDrawerShell>
   )
 }

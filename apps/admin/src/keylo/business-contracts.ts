@@ -180,6 +180,8 @@ const activity = z.strictObject({
     'account.profile.replace',
     'identity_source.enable',
     'identity_source.disable',
+    'identity_source.create',
+    'identity_source.replace',
     'certificate.revoke',
     'certificate.renewal_recover',
     'trust_domain.disable',
@@ -262,9 +264,12 @@ export const workbenchSchema = z
           'account.disable',
           'account.profile.replace',
         ].includes(item.action)
-        const sourceAction = ['identity_source.enable', 'identity_source.disable'].includes(
-          item.action,
-        )
+        const sourceAction = [
+          'identity_source.enable',
+          'identity_source.disable',
+          'identity_source.create',
+          'identity_source.replace',
+        ].includes(item.action)
         const certificateAction = ['certificate.revoke', 'certificate.renewal_recover'].includes(
           item.action,
         )

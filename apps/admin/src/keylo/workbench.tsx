@@ -27,6 +27,10 @@ function activityLabel(action: Workbench['recent_activity'][number]['action']) {
       return m.keylo_identity_sources_action_enable()
     case 'identity_source.disable':
       return m.keylo_identity_sources_action_disable()
+    case 'identity_source.create':
+      return m.keylo_identity_sources_action_create()
+    case 'identity_source.replace':
+      return m.keylo_identity_sources_action_replace()
     case 'certificate.revoke':
       return m.keylo_certificates_action_revoke()
     case 'certificate.renewal_recover':

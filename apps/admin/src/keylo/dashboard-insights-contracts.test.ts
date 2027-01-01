@@ -186,7 +186,12 @@ describe('看板详情范围与一致性', () => {
   it('身份源模块和动作仅出现在平台看板', () => {
     const data = insights()
     const { organization_id: _organization, ...shared } = data
-    for (const action of ['identity_source.enable', 'identity_source.disable']) {
+    for (const action of [
+      'identity_source.enable',
+      'identity_source.disable',
+      'identity_source.create',
+      'identity_source.replace',
+    ]) {
       const recent = [{ ...data.recent[0], action, module: 'identity_sources' }]
       const modules = { total: 1, top: [{ module: 'identity_sources', count: 1 }] }
       expect(

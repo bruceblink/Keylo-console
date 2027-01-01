@@ -9,7 +9,7 @@ import {
   spec,
   specification,
 } from './openapi-pairing'
-import { platformIdentitySourceSchema } from './platform-identity-source-contracts'
+import { platformIdentitySourceDetailSchema } from './platform-identity-source-contracts'
 
 describe.skipIf(!specification)('平台身份源状态配对规格', () => {
   it('详情与状态操作分别检查权限和强版本', () => {
@@ -51,10 +51,11 @@ describe.skipIf(!specification)('平台身份源状态配对规格', () => {
     const etag = `"${'a'.repeat(64)}"`
     const next = `"${'b'.repeat(64)}"`
     const operation = crypto.randomUUID()
-    const source = platformIdentitySourceSchema.parse(
+    const source = platformIdentitySourceDetailSchema.parse(
       example(located('getPlatformIdentitySource').operation.responses['200']!),
     )
-    const updated = { ...source, id: 'source-1', active: false }
+    const { connection: _connection, ...publicSource } = source
+    const updated = { ...publicSource, id: 'source-1', active: false }
     const { client, verifyCalls } = scenario([
       { id: 'getSession', status: 200 },
       {

@@ -17,8 +17,13 @@ it('按审计动作代码和结果筛选并拒绝无效值', () => {
   expect(buildAuditFilters({ ...empty, result: 'missing' })).toEqual({ invalid: 'result' })
 })
 
-it('身份源启停审计只允许平台筛选', () => {
-  for (const action of ['identity_source.enable', 'identity_source.disable']) {
+it('身份源审计只允许平台筛选', () => {
+  for (const action of [
+    'identity_source.enable',
+    'identity_source.disable',
+    'identity_source.create',
+    'identity_source.replace',
+  ]) {
     expect(buildAuditFilters({ ...empty, action }, 'platform')).toEqual({ params: { action } })
     expect(buildAuditFilters({ ...empty, action }, 'organization')).toEqual({ invalid: 'action' })
   }

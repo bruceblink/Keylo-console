@@ -1,6 +1,8 @@
 export type PlatformChangeResource =
   | 'accounts'
   | 'identity-sources'
+  | 'identity-source-create'
+  | 'identity-source-update'
   | 'certificate-revocation'
   | 'certificate-renewal-recovery'
   | 'trust-domain-disable'
@@ -29,6 +31,18 @@ export const platformChangeResources: Record<
     permissionPrefix: 'platform.identity_sources',
     queryKeys: ['identity-sources', 'audit-events'],
     refreshOnInvalidTransition: false,
+    refreshSessionOnForbidden: true,
+  },
+  'identity-source-create': {
+    permissionPrefix: 'platform.identity_sources',
+    queryKeys: ['identity-sources', 'audit-events'],
+    refreshOnInvalidTransition: false,
+    refreshSessionOnForbidden: true,
+  },
+  'identity-source-update': {
+    permissionPrefix: 'platform.identity_sources',
+    queryKeys: ['identity-sources', 'audit-events'],
+    refreshOnInvalidTransition: true,
     refreshSessionOnForbidden: true,
   },
   'certificate-revocation': {

@@ -18,6 +18,23 @@ type Read = (id: string, signal?: AbortSignal) => Promise<OperationReceipt>
 type Write = () => Promise<unknown>
 
 describe('操作结果恢复', () => {
+  it.each(['credential_keyring_required', 'public_url_required'])(
+    '服务端配置缺失 %s 在写入前明确失败，不查询回执',
+    async (code) => {
+      const failure = error(503, code)
+      const read = vi.fn<Read>()
+      await expect(
+        executeOperation(
+          id,
+          async () => {
+            throw failure
+          },
+          read,
+        ),
+      ).rejects.toBe(failure)
+      expect(read).not.toHaveBeenCalled()
+    },
+  )
   it('生成可用的唯一操作 ID，写入成功时不查询', async () => {
     expect(createOperationId()).toMatch(/^[A-Za-z0-9_-]{16,64}$/)
     expect(createOperationId()).not.toBe(createOperationId())

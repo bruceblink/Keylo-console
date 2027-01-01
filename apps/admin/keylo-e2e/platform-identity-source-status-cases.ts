@@ -28,7 +28,15 @@ function installSource(api: OrgContractServer) {
   api.override('GET', `${path}/${target}`, () => ({
     status: 200,
     headers: { ETag: version },
-    json: current,
+    json: {
+      ...current,
+      connection: {
+        issuer: 'https://issuer.example',
+        client_id: 'keylo',
+        redirect_uri: 'https://keylo.example/v1/upstream/oidc/callback',
+        credential_configured: true,
+      },
+    },
   }))
   api.override('PUT', `${path}/${target}/status`, (request) => {
     const headers = request.headers()

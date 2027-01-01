@@ -19,6 +19,7 @@ export function createOperationId() {
 function uncertain(error: unknown) {
   return (
     error instanceof KeyloError &&
+    !['credential_keyring_required', 'public_url_required'].includes(error.code) &&
     (error.status >= 500 ||
       (error.status === 0 && ['timeout', 'network_error', 'invalid_response'].includes(error.code)))
   )

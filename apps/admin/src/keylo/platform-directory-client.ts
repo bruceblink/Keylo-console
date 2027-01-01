@@ -44,6 +44,7 @@ import {
   type PlatformCertificateRenewalAlertParams,
 } from './platform-certificate-renewal-alert-contracts'
 import {
+  platformIdentitySourceDetailSchema,
   platformIdentitySourceIdSchema,
   platformIdentitySourcePageSchema,
   platformIdentitySourceSchema,
@@ -363,7 +364,7 @@ export abstract class PlatformDirectoryClient extends InboxClient {
     }
     const { data, headers } = await this.request(
       '/platform/identity-sources/' + segment(sourceId),
-      platformIdentitySourceSchema,
+      platformIdentitySourceDetailSchema,
       'GET',
       undefined,
       45000,
