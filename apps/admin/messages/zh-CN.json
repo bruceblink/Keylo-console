@@ -2641,6 +2641,7 @@
   "keylo_pin_page": "固定页面 {title}",
   "keylo_unpin_page": "取消固定页面 {title}",
   "keylo_workspace_reload": "重新加载工作区",
+  "keylo_workspace_saving": "正在保存工作区页面",
   "keylo_close_page": "关闭页面 {title}",
   "keylo_switch_page": "切换到页面 {title}",
   "keylo_refresh_page": "刷新页面",

@@ -244,8 +244,11 @@ async function handleFailedConflict(
   }
 }
 
-function receiptNotice(receipt: PendingReceipt): Notice {
+function receiptNotice(receipt: PendingReceipt): Notice | undefined {
   const { id, reason, retryAfter } = receipt
+  if (reason === 'writing') {
+    return undefined
+  }
   if (reason === 'processing') {
     return { id, result: { status: 'processing', operation_id: id } }
   }
@@ -253,6 +256,19 @@ function receiptNotice(receipt: PendingReceipt): Notice {
     return { id, result: { status: 'rate_limited', operation_id: id, retryAfter } }
   }
   return { id, result: { status: 'unavailable', operation_id: id, reason } }
+}
+
+// 中断时请求可能已到达服务端。仅将仍属于本次请求的记录转为待核验。
+function retainInterruptedReceipt(receiptId: string, id: string) {
+  const receipts = useBusinessReceipts.getState()
+  const current = receipts.receipts[receiptId]
+  if (
+    Object.hasOwn(receipts.receipts, receiptId) &&
+    current.id === id &&
+    current.reason === 'writing'
+  ) {
+    receipts.put(receiptId, { id, reason: 'unknown' })
+  }
 }
 
 function useReceiptQuery(
@@ -349,9 +365,11 @@ export function useBusinessWrite(
       setNotice(undefined)
       setSuccessAction(() => options.onSuccess)
       setConflictAction(() => options.onConflict)
+      const interrupted = () => retainInterruptedReceipt(receiptId, id)
       try {
         scopeTask.check()
-        useBusinessReceipts.getState().put(receiptId, pendingReceipt(id))
+        useBusinessReceipts.getState().put(receiptId, { id, reason: 'writing' })
+        scopeTask.signal.addEventListener('abort', interrupted, { once: true })
         const result = await executeOperation(
           id,
           async () => {
@@ -393,6 +411,8 @@ export function useBusinessWrite(
         }
         await writeFailure(error, receiptId, resource, options, handleWriteError, setConflict)
       } finally {
+        scopeTask.signal.removeEventListener('abort', interrupted)
+        interrupted()
         setVerifying(false)
         scopeTask.end()
       }
@@ -416,6 +436,7 @@ export function useBusinessWrite(
     conflict,
     feedback,
     verifying,
+    inFlight: pending?.reason === 'writing',
     blocked: Boolean(pending),
     scope,
     resource,

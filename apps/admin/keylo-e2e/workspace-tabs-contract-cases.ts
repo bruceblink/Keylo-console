@@ -206,6 +206,56 @@ test('workspace tabs pin, restore and close across reloads', async ({ page, orgA
   await expect(page.getByRole('heading', { name: '管理概览', exact: true })).toBeVisible()
 })
 
+test('delayed workspace saves do not announce an unknown result while writing', async ({
+  page,
+  orgApi,
+}) => {
+  await orgLogin(page)
+  await page.goto('/setup/account')
+  const tabs = page.getByRole('navigation', { name: '已打开的页面' })
+  await expect
+    .poll(() => orgApi.workspaceTabs.some((tab) => tab.path === '/setup/account'))
+    .toBe(true)
+  await page.evaluate(() => {
+    const root = document.documentElement
+    root.dataset.unknownSeen = 'false'
+    new MutationObserver(() => {
+      if (document.body.innerText.includes('无法确认操作结果')) {
+        root.dataset.unknownSeen = 'true'
+      }
+    }).observe(root, { childList: true, subtree: true, characterData: true })
+  })
+  let release!: () => void
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/api/v1/account/workspace-tabs', async (route) => {
+    if (route.request().method() === 'PUT') {
+      await gate
+    }
+    await route.fallback()
+  })
+  const request = page.waitForRequest(
+    (r) => r.method() === 'PUT' && r.url().endsWith('/account/workspace-tabs'),
+  )
+  await tabs.getByRole('button', { name: '固定页面 个人账户' }).click()
+  await request
+  await expect(tabs.getByRole('button', { name: '取消固定页面 个人账户' })).toBeVisible()
+  const saving = page.getByRole('status', { name: '正在保存工作区页面' })
+  await expect(saving).toBeVisible()
+  const progress = saving.locator('[aria-hidden="true"]')
+  await expect(progress).toHaveCSS('animation-name', 'workspace-save')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(progress).toHaveCSS('animation-name', 'none')
+  await expect(page.getByRole('alert').filter({ hasText: '无法确认操作结果' })).toHaveCount(0)
+  release()
+  await expect
+    .poll(() => orgApi.workspaceTabs)
+    .toContainEqual({ path: '/setup/account', pinned: true })
+  await expect(saving).toHaveCount(0)
+  await expect(page.locator('html')).toHaveAttribute('data-unknown-seen', 'false')
+})
+
 test('workspace tabs conflict requires an explicit reload', async ({ page, orgApi }) => {
   await orgLogin(page)
   await page.goto('/setup/account')

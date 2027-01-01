@@ -9,7 +9,7 @@ import { useKeylo } from './store'
 
 export type PendingReceipt = {
   id: string
-  reason: 'unknown' | 'processing' | 'not_found' | 'expired' | 'rate_limited'
+  reason: 'writing' | 'unknown' | 'processing' | 'not_found' | 'expired' | 'rate_limited'
   retryAfter?: number
 }
 

@@ -2641,6 +2641,7 @@
   "keylo_pin_page": "Pin page {title}",
   "keylo_unpin_page": "Unpin page {title}",
   "keylo_workspace_reload": "Reload workspace",
+  "keylo_workspace_saving": "Saving workspace pages",
   "keylo_close_page": "Close page {title}",
   "keylo_switch_page": "Switch to page {title}",
   "keylo_refresh_page": "Refresh page",

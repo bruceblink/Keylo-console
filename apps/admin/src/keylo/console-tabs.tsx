@@ -136,7 +136,7 @@ function PageTabs({
   const { feedback, writer, tabs, setTabs, activeTab, stale, writing, reload, refresh, close } =
     useWorkspaceTabs(current, userId, initial)
   return (
-    <div className="border-border bg-muted/25 border-b px-2 sm:px-4">
+    <div className="border-border bg-muted/25 relative border-b px-2 sm:px-4">
       <WorkspaceTabBar
         tabs={tabs}
         current={current}
@@ -146,11 +146,24 @@ function PageTabs({
         refreshDisabled={feedback.busy || Boolean(feedback.seconds)}
         onRefresh={refresh}
       />
+      {writer.inFlight && (
+        <div
+          role="status"
+          aria-label={m.keylo_workspace_saving()}
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 overflow-hidden"
+        >
+          <span className="sr-only">{m.keylo_workspace_saving()}</span>
+          <span
+            aria-hidden="true"
+            className="bg-ring block h-full w-1/3 motion-safe:animate-[workspace-save_1.3s_ease-in-out_infinite_alternate] motion-reduce:w-full"
+          />
+        </div>
+      )}
 
       {(stale ||
         writer.feedback.error ||
         feedback.error ||
-        (writer.blocked && !writing) ||
+        (writer.blocked && !writing && Boolean(writer.notice)) ||
         (writer.notice?.result.status !== undefined &&
           writer.notice.result.status !== 'written')) && (
         <div className="grid gap-2 pb-2">

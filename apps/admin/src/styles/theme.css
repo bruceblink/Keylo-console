@@ -1,4 +1,13 @@
 /* Linear / Stripe 级 OKLCH 语义色板（Light / Dark 双态校准，三层表面与 1px 细线边框） */
+@keyframes workspace-save {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(200%);
+  }
+}
+
 :root {
   color-scheme: light dark;
   --radius: 0.5rem;
