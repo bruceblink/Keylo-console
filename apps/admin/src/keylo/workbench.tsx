@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button'
 import { formatDateTime } from '@/lib/format-date'
 import { m } from '@/paraglide/messages.js'
 import { useQuery } from '@tanstack/react-query'
+import { type ReactNode } from 'react'
 
 import { currentBusinessScope, resourcesEnabled } from './business-access'
 import { type Workbench } from './business-contracts'
@@ -83,12 +84,8 @@ function activityLabel(action: Workbench['recent_activity'][number]['action']) {
   }
 }
 
-function WorkbenchContent({ data }: { data: Workbench }) {
+function WorkbenchContent({ data, children }: { data: Workbench; children: ReactNode }) {
   const { session } = useKeylo()
-  const organization =
-    data.scope === 'organization'
-      ? session?.organizations.find((item) => item.id === data.organization_id)?.name
-      : undefined
   const audit =
     data.scope === 'organization'
       ? session?.permissions.includes('organization.audit.read')
@@ -106,14 +103,14 @@ function WorkbenchContent({ data }: { data: Workbench }) {
   ] as const
   return (
     <>
-      <p className="text-muted-foreground text-sm wrap-anywhere">
-        {data.scope === 'organization'
-          ? `${m.keylo_current_org()}: ${organization ?? data.organization_id}`
-          : m.keylo_scope_platform()}
-      </p>
-      <p className="text-sm wrap-anywhere whitespace-pre-wrap">
-        {data.welcome_message || m.keylo_workbench_welcome_default()}
-      </p>
+      {data.scope === 'platform' && (
+        <p className="text-muted-foreground text-sm">{m.keylo_scope_platform()}</p>
+      )}
+      {data.welcome_message && (
+        <p className="bg-muted/50 rounded-lg px-4 py-3 text-sm wrap-anywhere whitespace-pre-wrap">
+          {data.welcome_message}
+        </p>
+      )}
       {counts.some(([, , count]) => count !== undefined) && (
         <section className="grid gap-3">
           <h3 className="font-semibold">{m.keylo_workbench_counts()}</h3>
@@ -130,55 +127,59 @@ function WorkbenchContent({ data }: { data: Workbench }) {
           </dl>
         </section>
       )}
-      <section className="grid gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-semibold">{m.keylo_workbench_announcements()}</h3>
-          <PageLink
-            href="/inbox/announcements"
-            className="text-primary text-sm underline underline-offset-4"
-          >
-            {m.keylo_published_page()}
-          </PageLink>
-        </div>
-        {data.announcements.length ? (
-          <div className="grid gap-3 sm:grid-cols-2">
-            {data.announcements.map((item) => (
-              <PublishedAnnouncementCard key={`${item.scope}:${item.id}`} announcement={item} />
-            ))}
+      {children}
+      <div className="grid min-w-0 gap-4 border-t pt-4 @3xl/content:grid-cols-2">
+        <section className="grid min-w-0 content-start gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-semibold">
+              <PageLink
+                href="/inbox/announcements"
+                className="hover:text-primary rounded-sm underline-offset-4 hover:underline"
+              >
+                {m.keylo_workbench_announcements()}
+              </PageLink>
+            </h3>
           </div>
-        ) : (
-          <p className="text-muted-foreground text-sm">{m.keylo_published_empty()}</p>
-        )}
-      </section>
-      {data.show_activity && (
-        <section className="grid gap-3">
-          <h3 className="font-semibold">{m.keylo_workbench_activity()}</h3>
-          {data.recent_activity.length ? (
-            <ul className="divide-y rounded-xl border">
-              {data.recent_activity.map((item) => (
-                <li key={item.id} className="grid gap-1 p-3 text-sm">
-                  <span className="font-medium">{activityLabel(item.action)}</span>
-                  <span className="text-muted-foreground wrap-anywhere tabular-nums">
-                    {formatDateTime(item.occurred_at)} · {item.target_id}
-                  </span>
-                  {audit ? (
-                    <PageLink
-                      href={`${auditPath}?operation_id=${encodeURIComponent(item.operation_id)}`}
-                      className="text-primary w-fit wrap-anywhere underline"
-                    >
-                      {item.operation_id}
-                    </PageLink>
-                  ) : (
-                    <span className="wrap-anywhere tabular-nums">{item.operation_id}</span>
-                  )}
-                </li>
+          {data.announcements.length ? (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {data.announcements.map((item) => (
+                <PublishedAnnouncementCard key={`${item.scope}:${item.id}`} announcement={item} />
               ))}
-            </ul>
+            </div>
           ) : (
-            <p className="text-muted-foreground text-sm">{m.keylo_workbench_no_activity()}</p>
+            <p className="text-muted-foreground text-sm">{m.keylo_published_empty()}</p>
           )}
         </section>
-      )}
+        {data.show_activity && (
+          <section className="grid min-w-0 content-start gap-2">
+            <h3 className="font-semibold">{m.keylo_workbench_activity()}</h3>
+            {data.recent_activity.length ? (
+              <ul className="divide-y rounded-xl border">
+                {data.recent_activity.map((item) => (
+                  <li key={item.id} className="grid gap-1 p-3 text-sm">
+                    <span className="font-medium">{activityLabel(item.action)}</span>
+                    <span className="text-muted-foreground wrap-anywhere tabular-nums">
+                      {formatDateTime(item.occurred_at)} · {item.target_id}
+                    </span>
+                    {audit ? (
+                      <PageLink
+                        href={`${auditPath}?operation_id=${encodeURIComponent(item.operation_id)}`}
+                        className="text-primary w-fit wrap-anywhere underline"
+                      >
+                        {item.operation_id}
+                      </PageLink>
+                    ) : (
+                      <span className="wrap-anywhere tabular-nums">{item.operation_id}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-muted-foreground text-sm">{m.keylo_workbench_no_activity()}</p>
+            )}
+          </section>
+        )}
+      </div>
     </>
   )
 }
@@ -240,8 +241,13 @@ export function WorkbenchPanel() {
               </Button>
             </div>
           )}
-          <AuditDashboard />
-          {!query.isError && query.data && <WorkbenchContent data={query.data} />}
+          {!query.isError && query.data ? (
+            <WorkbenchContent data={query.data}>
+              <AuditDashboard />
+            </WorkbenchContent>
+          ) : (
+            <AuditDashboard />
+          )}
         </>
       )}
     </section>

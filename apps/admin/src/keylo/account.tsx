@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button'
 import { m } from '@/paraglide/messages.js'
+import { ChevronDown } from 'lucide-react'
 import { useId, useState } from 'react'
 
 import { AccountPermissionGroups } from './account-permission-groups'
@@ -91,63 +92,94 @@ function AccountOrganization({
   setSelected,
   disabled,
   submit,
-  showSubject,
+  overview,
 }: {
   session: Session
   selected: string
   setSelected: (value: string) => void
   disabled: boolean
   submit: () => void
-  showSubject: boolean
+  overview: boolean
 }) {
   const active = session.organizations.some((org) => org.id === session.active_organization_id)
   return (
-    <section className="bg-card text-card-foreground grid min-w-0 content-start gap-3 rounded-xl border p-4">
-      <h2 className="text-sm font-semibold">
-        {showSubject ? m.keylo_subject() : m.keylo_account_organization_selection()}
-      </h2>
-      {showSubject && (
-        <p className="min-w-0 text-sm wrap-anywhere">
-          {session.user.display_name ?? session.user.name}
-        </p>
+    <section
+      className={
+        overview
+          ? 'grid min-w-0 content-start gap-2'
+          : 'bg-card text-card-foreground grid min-w-0 content-start gap-3 rounded-xl border p-4'
+      }
+    >
+      {!overview && (
+        <h2 className="text-sm font-semibold">{m.keylo_account_organization_selection()}</h2>
       )}
       <form
         method="post"
-        className="grid min-w-0 gap-3"
+        className={
+          overview
+            ? 'grid min-w-0 gap-2 @2xl/content:grid-cols-[minmax(0,20rem)_auto] @2xl/content:items-end @2xl/content:justify-start'
+            : 'grid min-w-0 gap-2 @2xl/content:grid-cols-[minmax(0,1fr)_auto] @2xl/content:items-end'
+        }
         onSubmit={(event) => {
           event.preventDefault()
           submit()
         }}
       >
-        <label htmlFor="keylo-organization" className="text-sm font-medium">
-          {m.keylo_current_org()}
-        </label>
-        <select
-          id="keylo-organization"
-          name="organization_id"
-          className="border-input bg-background h-11 w-full min-w-0 rounded-lg border px-3"
-          value={selected}
-          onChange={(event) => setSelected(event.target.value)}
-          disabled={disabled}
-        >
-          <option value="">{m.keylo_choose_org()}</option>
-          {session.organizations.map((org) => (
-            <option key={org.id} value={org.id}>
-              {org.name}
-            </option>
-          ))}
-        </select>
+        <div className="grid min-w-0 gap-1.5">
+          <label htmlFor="keylo-organization" className="text-muted-foreground text-xs font-medium">
+            {m.keylo_current_org()}
+          </label>
+          <select
+            id="keylo-organization"
+            name="organization_id"
+            className="border-input bg-background focus-visible:ring-ring h-10 w-full min-w-0 rounded-lg border px-3 text-sm focus-visible:ring-2"
+            value={selected}
+            onChange={(event) => setSelected(event.target.value)}
+            disabled={disabled}
+          >
+            <option value="">{m.keylo_choose_org()}</option>
+            {session.organizations.map((org) => (
+              <option key={org.id} value={org.id}>
+                {org.name}
+              </option>
+            ))}
+          </select>
+        </div>
         {!active && <p className="text-muted-foreground text-sm">{m.keylo_no_org()}</p>}
         <Button
           type="submit"
           variant="outline"
-          className="h-11 justify-self-start px-4"
+          className="h-10 justify-self-start px-4"
           disabled={disabled || !selected || selected === session.active_organization_id}
         >
           {m.keylo_switch_org()}
         </Button>
       </form>
     </section>
+  )
+}
+
+function OverviewPermissionSummary({ session, locked }: { session: Session; locked: boolean }) {
+  const active = session.organizations.some((org) => org.id === session.active_organization_id)
+  const count = (active ? session.permissions.length : 0) + session.platform_permissions.length
+  return (
+    <details className="group min-w-0 @3xl/content:col-span-2">
+      <summary className="border-input focus-visible:ring-ring flex h-10 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm font-medium focus-visible:ring-2">
+        {m.keylo_role_permissions()}
+        {!locked && (
+          <span className="text-muted-foreground text-xs tabular-nums">
+            {m.keylo_permission_group_count({ count })}
+          </span>
+        )}
+        <ChevronDown
+          aria-hidden="true"
+          className="text-muted-foreground ms-auto size-4 group-open:rotate-180"
+        />
+      </summary>
+      <div className="mt-3">
+        <AccountPermissions session={session} locked={locked} />
+      </div>
+    </details>
   )
 }
 
@@ -219,15 +251,13 @@ function AccountContent({ account }: { account: boolean }) {
           {notice}
         </p>
       )}
-      {!account && <WorkbenchPanel />}
-      {account && (
-        <PersonalProfileCard
-          key={`${session.user.id}:${scopeVersion}`}
-          userId={session.user.id}
-          locked={locked}
-        />
-      )}
-      <div className="grid min-w-0 gap-3">
+      <div
+        className={
+          account
+            ? 'grid min-w-0 gap-3'
+            : 'bg-card grid min-w-0 items-end gap-3 rounded-xl border p-3 @3xl/content:grid-cols-[minmax(0,1fr)_auto] @3xl/content:p-4'
+        }
+      >
         {transitioning ? (
           <p role="status">{m.keylo_session_transition()}</p>
         ) : (
@@ -237,12 +267,22 @@ function AccountContent({ account }: { account: boolean }) {
             setSelected={setSelected}
             disabled={feedback.busy || locked || Boolean(feedback.seconds)}
             submit={switchOrg}
-            showSubject={!account}
+            overview={!account}
           />
         )}
-        <AccountPermissions session={session} locked={locked} />
+        {!account && <OverviewPermissionSummary session={session} locked={locked} />}
       </div>
-      <div className="flex flex-wrap gap-2">
+      {account ? (
+        <PersonalProfileCard
+          key={`${session.user.id}:${scopeVersion}`}
+          userId={session.user.id}
+          locked={locked}
+        />
+      ) : (
+        <WorkbenchPanel />
+      )}
+      {account && <AccountPermissions session={session} locked={locked} />}
+      <div className="flex flex-wrap gap-2 border-t pt-4">
         <Button
           variant="outline"
           className="h-11 px-4"

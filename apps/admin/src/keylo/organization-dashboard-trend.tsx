@@ -42,31 +42,35 @@ export function OrganizationDashboardTrend({
     <Card className="min-w-0 gap-3 p-4">
       <h3 className="font-semibold">{m.keylo_dashboard_trend()}</h3>
       <TrendSummary data={data} />
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        <span className="flex items-center gap-2">
-          <span aria-hidden="true" className="w-5 border-t-2 border-[var(--chart-1)]" />
-          {m.keylo_dashboard_success()}
-        </span>
-        <span className="flex items-center gap-2">
-          <span
-            aria-hidden="true"
-            className="w-5 border-t-2 border-dashed border-[var(--chart-2)]"
-          />
-          {m.keylo_dashboard_failed()}
-        </span>
-        {data.scope === 'organization' && (
-          <span className="flex items-center gap-2">
-            <span
-              aria-hidden="true"
-              className="w-5 border-t-2 border-dotted border-[var(--chart-3)]"
-            />
-            {m.keylo_dashboard_denied()}
-          </span>
-        )}
-      </div>
-      <Suspense fallback={<PageLoading compact />}>
-        <Chart data={data} />
-      </Suspense>
+      {data.current.total > 0 && (
+        <>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            <span className="flex items-center gap-2">
+              <span aria-hidden="true" className="w-5 border-t-2 border-[var(--chart-1)]" />
+              {m.keylo_dashboard_success()}
+            </span>
+            <span className="flex items-center gap-2">
+              <span
+                aria-hidden="true"
+                className="w-5 border-t-2 border-dashed border-[var(--chart-2)]"
+              />
+              {m.keylo_dashboard_failed()}
+            </span>
+            {data.scope === 'organization' && (
+              <span className="flex items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className="w-5 border-t-2 border-dotted border-[var(--chart-3)]"
+                />
+                {m.keylo_dashboard_denied()}
+              </span>
+            )}
+          </div>
+          <Suspense fallback={<PageLoading compact />}>
+            <Chart data={data} />
+          </Suspense>
+        </>
+      )}
       <details className="min-w-0">
         <summary className="text-primary cursor-pointer text-sm">
           {m.keylo_dashboard_table()}

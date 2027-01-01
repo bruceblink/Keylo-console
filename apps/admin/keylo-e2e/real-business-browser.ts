@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
-import { type Browser, type Page, type Response } from '@playwright/test'
+import { expect, type Browser, type Page, type Response } from '@playwright/test'
 
 import { readJson } from './organization-response'
 import {
@@ -221,11 +221,13 @@ export async function verifyWorkbench(page: Page, scope: 'platform' | 'organizat
     throw new Error('工作台范围或显示数量不符合预期')
   }
   await page.getByRole('heading', { name: '工作台', exact: true }).waitFor()
-  await page
-    .getByText(scope === 'platform' ? '平台' : '当前组织: Keylo E2E Admin Organization', {
-      exact: true,
-    })
-    .waitFor()
+  if (scope === 'platform') {
+    await page.getByText('平台', { exact: true }).waitFor()
+  } else {
+    const select = page.getByLabel('当前组织', { exact: true })
+    await expect(select).toBeVisible()
+    await expect(select.locator('option:checked')).toHaveText('Keylo E2E Admin Organization')
+  }
 }
 
 export async function dictionaryDetail(page: Page, code: string) {

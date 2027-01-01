@@ -104,3 +104,75 @@ test('窄屏账户页仅显示一次登录用户名，资料失败后仍可切�
   expect(host.scrollWidth).toBeLessThanOrEqual(host.clientWidth)
   expect(read).toHaveBeenCalledTimes(2)
 })
+
+test('概览先提供组织选择和权限入口，并保留自定义欢迎语与公告', async () => {
+  const previous = useKeylo.getState()
+  keyloQueries.clear()
+  useKeylo.setState({
+    bootstrap: {
+      installation: 'ready',
+      mode: 'standalone-admin',
+      site_name: 'Keylo',
+      public_url: null,
+      mfa_setup_available: true,
+      mfa_setup_required: false,
+      modules: ['resources', 'organization-management'],
+      login_methods: ['password'],
+      api_version: '1',
+      csrf_token: 'test',
+    },
+    session: {
+      user: { id: 'user-1', name: 'Overview user' },
+      organizations: [
+        { id: 'org-1', name: 'First organization' },
+        { id: 'org-2', name: 'Second organization' },
+      ],
+      active_organization_id: 'org-1',
+      permissions: ['organization.members.read'],
+      platform_permissions: [],
+      csrf_token: 'test',
+    },
+    scopeVersion: 1,
+    deniedPaths: [],
+    transitioning: false,
+    logoutUncertain: false,
+    organizationUncertain: false,
+  })
+  vi.spyOn(keyloClient, 'getOrganizationWorkbench').mockResolvedValue({
+    scope: 'organization',
+    organization_id: 'org-1',
+    welcome_message: '自定义欢迎语',
+    announcement_limit: 1,
+    show_activity: true,
+    announcements: [],
+    recent_activity: [],
+    counts: {},
+  })
+  const host = document.createElement('div')
+  host.style.cssText =
+    'width:320px;max-width:100%;container-type:inline-size;container-name:content'
+  document.body.append(host)
+  const root = createRoot(host)
+  root.render(
+    <QueryClientProvider client={keyloQueries}>
+      <AccountArea account={false} />
+    </QueryClientProvider>,
+  )
+  onTestFinished(() => {
+    root.unmount()
+    host.remove()
+    keyloQueries.clear()
+    useKeylo.setState(previous, true)
+    vi.restoreAllMocks()
+  })
+  await expect.element(page.getByText('自定义欢迎语')).toBeVisible()
+  await expect.element(page.getByLabelText('当前组织')).toBeVisible()
+  await expect.element(page.getByRole('heading', { name: '公告' })).toBeVisible()
+  await expect.element(page.getByRole('heading', { name: '本人近期活动' })).toBeVisible()
+  expect(host.textContent).not.toContain('Overview user')
+  const permissions = host.querySelector('details')!
+  expect(permissions.open).toBe(false)
+  await userEvent.click(permissions.querySelector('summary')!)
+  await expect.element(page.getByRole('heading', { name: '组织权限' })).toBeVisible()
+  expect(host.scrollWidth).toBeLessThanOrEqual(host.clientWidth)
+})

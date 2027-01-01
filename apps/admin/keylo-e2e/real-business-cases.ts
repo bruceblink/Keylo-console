@@ -1,4 +1,4 @@
-import { test, type Page } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 import { readJson } from './organization-response'
 import {
@@ -247,7 +247,9 @@ test('real business organization', async ({ browser, baseURL }) => {
     try {
       await selectBusinessOrganization(page, memberOrganization)
       await page.goto('/setup/admin')
-      await page.getByText(`当前组织: ${memberOrganization}`, { exact: true }).waitFor()
+      const select = page.getByLabel('当前组织', { exact: true })
+      await expect(select).toBeVisible()
+      await expect(select.locator('option:checked')).toHaveText(memberOrganization)
     } finally {
       await selectBusinessOrganization(page, adminOrganization)
       await changeMemberRole(page, false)

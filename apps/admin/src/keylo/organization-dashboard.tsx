@@ -72,7 +72,7 @@ function MetricSparkline({ values }: { values: number[] }) {
   )
 }
 
-function MetricCards({ data }: { data: AuditMetrics }) {
+export function DashboardMetricCards({ data }: { data: AuditMetrics }) {
   const items = [
     [m.keylo_dashboard_total(), 'total', data.current.total, data.previous.total],
     [m.keylo_dashboard_success(), 'success', data.current.success, data.previous.success],
@@ -88,18 +88,20 @@ function MetricCards({ data }: { data: AuditMetrics }) {
       {items.map(([label, key, current, previous]) => (
         <Card
           key={label}
-          className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 overflow-hidden p-4 shadow-none"
+          className="flex min-w-0 flex-col items-start gap-1 overflow-hidden p-3 shadow-none sm:p-4"
         >
-          <dt className="text-muted-foreground text-xs font-medium">{label}</dt>
-          <dd className="bg-muted text-muted-foreground w-fit rounded-full px-2 py-0.5 text-xs tabular-nums">
-            {m.keylo_dashboard_previous()} · {previous.toLocaleString()}
-          </dd>
-          <dd className="col-span-2 text-3xl font-bold tracking-tight tabular-nums">
+          <dt className="text-muted-foreground text-xs font-medium wrap-anywhere">{label}</dt>
+          <dd className="text-3xl font-bold tracking-tight tabular-nums">
             {current.toLocaleString()}
           </dd>
-          <dd className="col-span-2">
-            <MetricSparkline values={data.buckets.map((bucket) => bucket.current[key])} />
+          <dd className="text-muted-foreground text-xs wrap-anywhere tabular-nums">
+            {m.keylo_dashboard_previous()} · {previous.toLocaleString()}
           </dd>
+          {data.buckets.some((bucket) => bucket.current[key] > 0) && (
+            <dd className="w-full">
+              <MetricSparkline values={data.buckets.map((bucket) => bucket.current[key])} />
+            </dd>
+          )}
         </Card>
       ))}
     </dl>
@@ -121,9 +123,9 @@ function DashboardData({
 }) {
   return (
     <>
-      <MetricCards data={data} />
+      <DashboardMetricCards data={data} />
       <div
-        className={`grid min-w-0 gap-3 ${loginAllowed ? '@3xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : ''}`}
+        className={`grid min-w-0 items-start gap-3 ${loginAllowed ? '@3xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : ''}`}
       >
         <OrganizationDashboardTrend data={data} />
         {loginAllowed && <DashboardDeviceChart scope={scope} range={range} version={version} />}

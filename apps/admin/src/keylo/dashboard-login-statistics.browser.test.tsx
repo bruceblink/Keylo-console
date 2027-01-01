@@ -40,6 +40,43 @@ const statistics = platformDashboardLoginStatisticsSchema.parse({
   previous: null,
 })
 
+test('无登录样本时展开数据表仍可查看周期和样本说明', async () => {
+  const previous = useKeylo.getState()
+  keyloQueries.clear()
+  useKeylo.setState({ session, scopeVersion: 1, deniedPaths: [], transitioning: false })
+  vi.spyOn(keyloClient, 'getPlatformDashboardLoginStatistics').mockResolvedValue({
+    ...statistics,
+    current: null,
+    previous: null,
+  })
+  const host = document.createElement('div')
+  document.body.append(host)
+  const root = createRoot(host)
+  root.render(
+    <QueryClientProvider client={keyloQueries}>
+      <DashboardLoginStatistics scope={{ type: 'platform' }} range="7d" version={1} />
+    </QueryClientProvider>,
+  )
+  onTestFinished(() => {
+    root.unmount()
+    host.remove()
+    keyloQueries.clear()
+    useKeylo.setState(previous, true)
+    vi.restoreAllMocks()
+  })
+  const summary = `${m.keylo_dashboard_login_title()} · ${m.keylo_dashboard_table()}`
+  await expect.element(page.getByText(summary)).toBeVisible()
+  expect(host.querySelector('details')?.open).toBe(false)
+  await page.getByText(summary).click()
+  await expect
+    .element(page.getByRole('table', { name: m.keylo_dashboard_login_title() }))
+    .toBeVisible()
+  await expect
+    .element(page.getByRole('table', { name: m.keylo_dashboard_login_devices() }))
+    .toBeVisible()
+  expect(host.textContent).toContain(m.keylo_dashboard_login_empty())
+})
+
 test('设备环图使用成功登录分布并复用统计查询', async () => {
   const data = platformDashboardLoginStatisticsSchema.parse({
     ...statistics,

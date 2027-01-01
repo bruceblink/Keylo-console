@@ -171,16 +171,30 @@ function HealthData({ data }: { data: DashboardDictionaryJobHealth }) {
         {m.keylo_dashboard_dictionary_job_health_basis()}
       </p>
       <div className="grid min-w-0 items-start gap-3 @3xl:grid-cols-2">
-        <HealthTable
-          title={m.keylo_dashboard_dictionary_job_import()}
-          data={data}
-          rows={rows(data.current, data.previous, 'import')}
-        />
-        <HealthTable
-          title={m.keylo_dashboard_dictionary_job_export()}
-          data={data}
-          rows={rows(data.current, data.previous, 'export')}
-        />
+        {(['import', 'export'] as const).map((kind) => {
+          const title =
+            kind === 'import'
+              ? m.keylo_dashboard_dictionary_job_import()
+              : m.keylo_dashboard_dictionary_job_export()
+          const table = (
+            <HealthTable title={title} data={data} rows={rows(data.current, data.previous, kind)} />
+          )
+          return data.current?.[kind].total || data.previous?.[kind].total ? (
+            <div key={kind} className="min-w-0">
+              {table}
+            </div>
+          ) : (
+            <details key={kind} className="border-border min-w-0 rounded-lg border p-3">
+              <summary className="focus-visible:ring-ring cursor-pointer rounded-sm text-sm font-medium focus-visible:ring-2">
+                {title}
+              </summary>
+              <p className="text-muted-foreground mt-2 text-sm">
+                {m.keylo_dashboard_dictionary_job_empty()}
+              </p>
+              <div className="mt-3">{table}</div>
+            </details>
+          )
+        })}
       </div>
     </>
   )

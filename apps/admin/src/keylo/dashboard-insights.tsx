@@ -198,7 +198,7 @@ function ModuleRanking({ data }: { data: Insights }) {
 
 function RecentEvents({ data }: { data: Insights }) {
   return (
-    <Card className="h-full min-w-0 gap-3 p-4 shadow-none">
+    <Card className="min-w-0 gap-3 p-4 shadow-none">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h4 className="font-semibold">{m.keylo_insights_recent()}</h4>
         <PageLink
@@ -344,11 +344,21 @@ function InsightsQuery({
     <div className="grid min-w-0 gap-3">
       <div className="@container min-w-0">
         <div className="grid min-w-0 gap-3 @3xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-          <div className="grid content-start gap-3">
-            <ManagementUsers data={query.data} />
-            <ModuleRanking data={query.data} />
-          </div>
-          <RecentEvents data={query.data} />
+          {query.data.modules.total === 0 && query.data.recent.length === 0 ? (
+            <div className="grid min-w-0 items-start gap-3 @3xl:col-span-2 @3xl:grid-cols-3">
+              <ManagementUsers data={query.data} />
+              <ModuleRanking data={query.data} />
+              <RecentEvents data={query.data} />
+            </div>
+          ) : (
+            <>
+              <div className="grid content-start gap-3">
+                <ManagementUsers data={query.data} />
+                <ModuleRanking data={query.data} />
+              </div>
+              <RecentEvents data={query.data} />
+            </>
+          )}
         </div>
       </div>
       <InsightsWindow data={query.data} />

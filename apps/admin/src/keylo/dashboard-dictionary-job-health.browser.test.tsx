@@ -229,3 +229,27 @@ test('失败任务产生真实零成功率，空周期和无计入任务分别�
   expect(host.textContent).toContain(m.keylo_dashboard_dictionary_job_no_rate_data())
   expect(host.textContent).toContain(m.keylo_dashboard_dictionary_job_empty())
 })
+
+test('无任务周期折叠明细，展开后仍可核对两个数据表', async () => {
+  const { host, root } = initialize()
+  vi.spyOn(keyloClient, 'getOrganizationDashboardDictionaryJobHealth').mockResolvedValue({
+    ...health,
+    current: null,
+    previous: null,
+  })
+  root.render(<HealthHarness />)
+  await expect.poll(() => host.querySelectorAll('details > summary').length).toBe(2)
+  const summaries = host.querySelectorAll('details > summary')
+  const tables = host.querySelectorAll('table')
+  expect(tables).toHaveLength(2)
+  expect((summaries[0]?.parentElement as HTMLDetailsElement | undefined)?.open).toBe(false)
+  await page.getByText(m.keylo_dashboard_dictionary_job_import()).first().click()
+  await expect
+    .element(page.getByRole('table', { name: m.keylo_dashboard_dictionary_job_import() }))
+    .toBeVisible()
+  expect(tables[0]?.textContent).toContain(m.keylo_dashboard_dictionary_job_empty())
+  await page.getByText(m.keylo_dashboard_dictionary_job_export()).first().click()
+  await expect
+    .element(page.getByRole('table', { name: m.keylo_dashboard_dictionary_job_export() }))
+    .toBeVisible()
+})

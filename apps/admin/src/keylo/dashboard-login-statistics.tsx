@@ -146,6 +146,16 @@ function StatisticsTable({ title, data, rows }: { title: string; data: Statistic
 }
 
 function StatisticsData({ data }: { data: Statistics }) {
+  const tables = (
+    <div className="grid min-w-0 gap-3 @3xl:grid-cols-2">
+      <StatisticsTable title={m.keylo_dashboard_login_title()} data={data} rows={countRows(data)} />
+      <StatisticsTable
+        title={m.keylo_dashboard_login_devices()}
+        data={data}
+        rows={deviceRows(data.current, data.previous)}
+      />
+    </div>
+  )
   return (
     <>
       <p className="text-muted-foreground text-xs">
@@ -153,18 +163,17 @@ function StatisticsData({ data }: { data: Statistics }) {
           ? m.keylo_dashboard_login_basis_platform()
           : m.keylo_dashboard_login_basis_organization()}
       </p>
-      <div className="grid min-w-0 gap-3 @3xl:grid-cols-2">
-        <StatisticsTable
-          title={m.keylo_dashboard_login_title()}
-          data={data}
-          rows={countRows(data)}
-        />
-        <StatisticsTable
-          title={m.keylo_dashboard_login_devices()}
-          data={data}
-          rows={deviceRows(data.current, data.previous)}
-        />
-      </div>
+      {data.current || data.previous ? (
+        tables
+      ) : (
+        <details className="border-border min-w-0 rounded-lg border p-3">
+          <summary className="focus-visible:ring-ring cursor-pointer rounded-sm text-sm font-medium focus-visible:ring-2">
+            {m.keylo_dashboard_login_title()} · {m.keylo_dashboard_table()}
+          </summary>
+          <p className="text-muted-foreground mt-2 text-sm">{m.keylo_dashboard_login_empty()}</p>
+          <div className="mt-3">{tables}</div>
+        </details>
+      )}
     </>
   )
 }
