@@ -17,6 +17,7 @@ DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
 IMAGE = "ghcr.io/bruceblink/keylo-console"
 REPOSITORY = "bruceblink/keylo-console"
 PLATFORMS = ("linux/amd64", "linux/arm64")
+HTTP_METHODS = {"get", "put", "post", "delete", "options", "head", "patch", "trace"}
 
 
 def require(condition, message):
@@ -97,21 +98,49 @@ def pack(dist, output):
     verify_package(output)
 
 
+def validate_pair(pair):
+    require(isinstance(pair, dict) and set(pair) == {
+        "source_ref", "release", "commit", "sha256", "openapi_version", "operation_count"
+    }, "配对 OpenAPI 字段无效")
+    ref, release = pair["source_ref"], pair["release"]
+    require((ref == "main" and release is None) or
+            (isinstance(ref, str) and TAG.fullmatch(ref) and release == ref), "配对来源无效")
+    require(isinstance(pair["commit"], str) and SHA.fullmatch(pair["commit"])
+            and isinstance(pair["sha256"], str) and HASH.fullmatch(pair["sha256"]), "配对摘要无效")
+    version = pair["openapi_version"]
+    require(isinstance(version, str) and TAG.fullmatch("v" + version), "OpenAPI 版本无效")
+    count = pair["operation_count"]
+    require(type(count) is int and count > 0, "OpenAPI 操作数无效")
+    return pair
+
+
 def paired_source(root):
-    text = (root / ".github/actions/frontend-setup/action.yml").read_text(encoding="utf-8")
-    result = {}
-    for key, field, pattern in (("PAIRED_BACKEND_COMMIT", "commit", SHA),
-                                ("PAIRED_SPEC_SHA256", "sha256", HASH)):
-        values = re.findall(rf"(?m)^\s*{key}:\s*([0-9a-f]+)\s*$", text)
-        require(len(values) == 1 and pattern.fullmatch(values[0]), "配对 OpenAPI 信息无效")
-        result[field] = values[0]
-    return result
+    return validate_pair(read_json(root / ".github/keylo-openapi-pair.json"))
+
+
+def verify_openapi(path, pair):
+    data = path.read_bytes()
+    require(hashlib.sha256(data).hexdigest() == pair["sha256"], "OpenAPI SHA-256 不匹配")
+    spec = json.loads(data)
+    require(spec.get("info", {}).get("version") == pair["openapi_version"], "OpenAPI 版本不匹配")
+    implemented = spec.get("x-implemented-operations")
+    require(isinstance(implemented, list) and all(isinstance(item, str) and item for item in implemented),
+            "OpenAPI 已实现操作列表无效")
+    ids = []
+    for methods in spec["paths"].values():
+        for method, operation in methods.items():
+            if method in HTTP_METHODS:
+                require(isinstance(operation, dict) and isinstance(operation.get("operationId"), str)
+                        and operation["operationId"], "OpenAPI 操作缺少标识")
+                ids.append(operation["operationId"])
+    require(len(ids) == len(set(ids)) == len(implemented) == len(set(implemented)) == pair["operation_count"]
+            and set(ids) == set(implemented), "OpenAPI 操作标识或数量不匹配")
 
 
 def image_metadata(tag, sha, run_id, digest, manifest, pair):
     artifact_name(tag, sha)
     require(isinstance(run_id, int) and run_id > 0 and DIGEST.fullmatch(digest), "镜像摘要或运行 ID 无效")
-    require(SHA.fullmatch(pair["commit"]) and HASH.fullmatch(pair["sha256"]), "配对来源无效")
+    validate_pair(pair)
     platforms = {}
     for item in manifest.get("manifests", []):
         platform = item.get("platform", {})
@@ -124,10 +153,11 @@ def image_metadata(tag, sha, run_id, digest, manifest, pair):
                 "镜像平台或摘要无效")
         platforms[name] = item["digest"]
     require(set(platforms) == set(PLATFORMS), "镜像必须包含两个 Linux 平台")
-    return {"schema_version": 1, "tag": tag, "version": tag[1:], "source_commit": sha,
+    return {"schema_version": 2, "tag": tag, "version": tag[1:], "source_commit": sha,
             "ci_run_id": run_id, "image": IMAGE, "digest": digest, "platform_digests": platforms,
-            "keylo": {"release": "v3.0.2", "openapi_source_commit": pair["commit"],
-                      "openapi_sha256": pair["sha256"]}}
+            "keylo": {"release": pair["release"], "source_ref": pair["source_ref"],
+                      "openapi_source_commit": pair["commit"], "openapi_sha256": pair["sha256"],
+                      "openapi_version": pair["openapi_version"], "operation_count": pair["operation_count"]}}
 
 
 def write_checksums(directory, version):
@@ -153,6 +183,9 @@ def read_json(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("pair-commit")
+    verify = commands.add_parser("verify-openapi")
+    verify.add_argument("--spec", type=Path, required=True)
     tag = commands.add_parser("tag")
     tag.add_argument("--ref-type", required=True)
     tag.add_argument("--tag", required=True)
@@ -180,7 +213,12 @@ def main():
     sums.add_argument("--version", required=True)
     args = parser.parse_args()
     try:
-        if args.command == "tag":
+        if args.command == "pair-commit":
+            print(paired_source(Path.cwd())["commit"])
+        elif args.command == "verify-openapi":
+            verify_openapi(args.spec, paired_source(Path.cwd()))
+            print("Keylo OpenAPI 配对校验通过")
+        elif args.command == "tag":
             print(verify_tag(Path.cwd(), args.ref_type, args.tag))
         elif args.command == "ci":
             print(verify_ci(read_json(args.run), read_json(args.artifacts), args.run_id,

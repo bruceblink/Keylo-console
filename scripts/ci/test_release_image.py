@@ -93,14 +93,25 @@ class ReleaseImageTests(unittest.TestCase):
             {"platform": {"os": "linux", "architecture": "amd64"}, "digest": "sha256:" + "c" * 64},
             {"platform": {"os": "linux", "architecture": "arm64", "variant": "v8"},
              "digest": "sha256:" + "d" * 64}]}
-        pair = {"commit": "e" * 40, "sha256": "f" * 64}
+        pair = {"source_ref": "main", "release": None, "commit": "e" * 40, "sha256": "f" * 64,
+                "openapi_version": "1.21.0", "operation_count": 142}
         metadata = release.image_metadata("v1.0.1", sha, 12, digest, manifest, pair)
         self.assertEqual(metadata["source_commit"], sha)
-        self.assertEqual(metadata["keylo"]["release"], "v3.0.2")
+        self.assertEqual(metadata["schema_version"], 2)
+        self.assertIsNone(metadata["keylo"]["release"])
+        self.assertEqual(metadata["keylo"]["source_ref"], "main")
+        self.assertEqual(metadata["keylo"]["openapi_version"], "1.21.0")
+        self.assertEqual(metadata["keylo"]["operation_count"], 142)
         self.assertEqual(metadata["keylo"]["openapi_source_commit"], "e" * 40)
         self.assertNotIn("source_commit", metadata["keylo"])
         self.assertEqual(metadata["platform_digests"]["linux/arm64"], "sha256:" + "d" * 64)
         self.assertEqual(metadata["keylo"]["openapi_sha256"], "f" * 64)
+        published = {**pair, "source_ref": "v3.0.2", "release": "v3.0.2"}
+        released = release.image_metadata("v1.0.1", sha, 12, digest, manifest, published)
+        self.assertEqual(released["keylo"]["release"], "v3.0.2")
+        self.assertEqual(released["keylo"]["source_ref"], "v3.0.2")
+        with self.assertRaises(ValueError):
+            release.image_metadata("v1.0.1", sha, 12, digest, manifest, {**pair, "release": "v3.0.2"})
         with self.assertRaises(ValueError):
             release.image_metadata("v1.0.1", sha, 12, digest, {"manifests": manifest["manifests"][:1]}, pair)
         with self.assertRaises(ValueError):
@@ -114,10 +125,62 @@ class ReleaseImageTests(unittest.TestCase):
         expected = "".join(f"{hashlib.sha256(name.encode()).hexdigest()}  {name}\n" for name in names)
         self.assertEqual((self.root / "SHA256SUMS").read_text(), expected)
 
+    def test_pair_source_requires_explicit_valid_provenance(self):
+        pair = {"source_ref": "main", "release": None, "commit": "a" * 40, "sha256": "b" * 64,
+                "openapi_version": "1.21.0", "operation_count": 142}
+        path = self.root / ".github/keylo-openapi-pair.json"
+        path.parent.mkdir()
+        path.write_text(json.dumps(pair), encoding="utf-8")
+        self.assertEqual(release.paired_source(self.root), pair)
+        published = {**pair, "source_ref": "v3.0.2", "release": "v3.0.2"}
+        path.write_text(json.dumps(published), encoding="utf-8")
+        self.assertEqual(release.paired_source(self.root), published)
+        for changes in ({"source_ref": "unknown"}, {"release": "v3.0.2"},
+                        {"source_ref": "v3.0.2", "release": None},
+                        {"source_ref": "v03.0.2", "release": "v03.0.2"},
+                        {"source_ref": "v3.0.2", "release": "v3.0.3"},
+                        {"commit": "a" * 39}, {"sha256": "b" * 63},
+                        {"openapi_version": "latest"}, {"operation_count": True}, {"operation_count": 0}):
+            path.write_text(json.dumps({**pair, **changes}), encoding="utf-8")
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                release.paired_source(self.root)
+
+    def test_openapi_checks_digest_version_and_actual_implemented_operations(self):
+        spec = {"info": {"version": "1.21.0"}, "paths": {
+            "/a": {"parameters": [], "get": {"operationId": "getA"}},
+            "/b": {"post": {"operationId": "postB"}}},
+            "x-implemented-operations": ["getA", "postB"]}
+        path = self.root / "openapi.json"
+        pair = {"openapi_version": "1.21.0", "operation_count": 2}
+
+        def write_spec(value):
+            data = json.dumps(value).encode()
+            path.write_bytes(data)
+            return {**pair, "sha256": hashlib.sha256(data).hexdigest()}
+
+        valid = write_spec(spec)
+        release.verify_openapi(path, valid)
+        for changes in ({"sha256": "0" * 64}, {"openapi_version": "1.20.0"}, {"operation_count": 3}):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                release.verify_openapi(path, {**valid, **changes})
+        for invalid in (
+            {**spec, "x-implemented-operations": ["getA", "getA"]},
+            {**spec, "x-implemented-operations": ["getA", "missing"]},
+            {**spec, "paths": {"/a": {"get": {"operationId": "getA"}},
+                               "/b": {"post": {"operationId": "getA"}}}},
+            {**spec, "paths": {"/a": {"get": {}}, "/b": {"post": {"operationId": "postB"}}}},
+        ):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                release.verify_openapi(path, write_spec(invalid))
+
     def test_workflow_reuses_ci_and_uploads_before_promoting(self):
         repo = Path(__file__).resolve().parents[2]
         workflow = (repo / ".github/workflows/release.yml").read_text(encoding="utf-8")
         ci = (repo / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        setup = (repo / ".github/actions/frontend-setup/action.yml").read_text(encoding="utf-8")
+        self.assertIn("release_image.py pair-commit", setup)
+        self.assertIn('release_image.py verify-openapi --spec "$file"', setup)
+        self.assertIn("/Keylo/$commit/docs/design/keylo.openapi.json", setup)
         self.assertIn("workflow_dispatch:", workflow)
         self.assertNotIn("  push:", workflow)
         self.assertNotIn("pnpm ", workflow)
