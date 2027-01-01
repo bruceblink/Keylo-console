@@ -13,7 +13,9 @@ export function PageLoading({ compact = false }: { compact?: boolean }) {
         compact ? 'min-h-24' : 'min-h-48',
       )}
     >
-      <LoaderCircle aria-hidden="true" className="text-primary size-5 motion-safe:animate-spin" />
+      <span aria-hidden="true" className="grid size-5 place-items-center">
+        <LoaderCircle className="text-primary size-5 motion-safe:animate-spin" />
+      </span>
       <span>{m.keylo_loading()}</span>
     </div>
   )

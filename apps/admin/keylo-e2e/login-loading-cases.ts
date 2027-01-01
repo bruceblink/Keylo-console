@@ -47,23 +47,55 @@ for (const width of [390, 1280]) {
       await requested
       const loading = page.locator('[data-slot="page-loading"]').filter({ hasText: '正在加载' })
       await expect(loading).toBeVisible()
-      const offset = await loading.evaluate((element) => {
-        const panel = element.parentElement!
-        const area = panel.getBoundingClientRect()
-        const children = [...element.children].map((child) => child.getBoundingClientRect())
-        const left = Math.min(...children.map((child) => child.left))
-        const right = Math.max(...children.map((child) => child.right))
-        const contentTop = Math.min(...children.map((child) => child.top))
-        const contentBottom = Math.max(...children.map((child) => child.bottom))
-        const previous = element.previousElementSibling?.getBoundingClientRect()
-        const top = previous?.bottom ?? area.top
+      const measure = () =>
+        loading.evaluate((element) => {
+          const panel = element.parentElement!
+          const area = panel.getBoundingClientRect()
+          const children = [...element.children].map((child) => child.getBoundingClientRect())
+          const left = Math.min(...children.map((child) => child.left))
+          const right = Math.max(...children.map((child) => child.right))
+          const contentTop = Math.min(...children.map((child) => child.top))
+          const contentBottom = Math.max(...children.map((child) => child.bottom))
+          const previous = element.previousElementSibling?.getBoundingClientRect()
+          const top = previous?.bottom ?? area.top
+          return {
+            x: Math.abs((left + right) / 2 - (area.left + area.width / 2)),
+            y: Math.abs((contentTop + contentBottom) / 2 - (top + (area.bottom - top) / 2)),
+          }
+        })
+      const measureAt = async (fraction: number) => {
+        await loading.evaluate((element, fraction) => {
+          const animation = element.querySelector('svg')?.getAnimations()[0]
+          if (!animation) {
+            return
+          }
+          const duration = animation.effect?.getTiming().duration
+          animation.pause()
+          animation.currentTime = typeof duration === 'number' ? duration * fraction : 0
+        }, fraction)
+        return measure()
+      }
+      const normal = await measureAt(0)
+      const rotated = await measureAt(1 / 8)
+      const rotation = await loading.locator('svg').evaluate((icon) => {
+        const transform = getComputedStyle(icon).transform
         return {
-          x: Math.abs((left + right) / 2 - (area.left + area.width / 2)),
-          y: Math.abs((contentTop + contentBottom) / 2 - (top + (area.bottom - top) / 2)),
+          animated: icon.getAnimations().length > 0,
+          rotated: transform !== 'none' && Math.abs(new DOMMatrix(transform).b) > 0.5,
         }
       })
-      expect(offset.x).toBeLessThanOrEqual(2)
-      expect(offset.y).toBeLessThanOrEqual(2)
+      expect(!rotation.animated || rotation.rotated).toBe(true)
+      expect(normal.x).toBeLessThanOrEqual(2)
+      expect(normal.y).toBeLessThanOrEqual(2)
+      expect(rotated.x).toBeLessThanOrEqual(2)
+      expect(rotated.y).toBeLessThanOrEqual(2)
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await expect
+        .poll(() => loading.locator('svg').evaluate((icon) => icon.getAnimations().length))
+        .toBe(0)
+      const reduced = await measure()
+      expect(reduced.x).toBeLessThanOrEqual(2)
+      expect(reduced.y).toBeLessThanOrEqual(2)
       released = true
       release()
       await expect(page.getByRole('alert')).toBeVisible()
