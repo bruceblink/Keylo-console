@@ -14,6 +14,25 @@ const platformSession: Session = {
   csrf_token: 'test',
 }
 
+it('平台身份写权限按资源分组并说明现有操作', () => {
+  const permissions = [
+    'platform.identity_sources.write',
+    'platform.workload_identities.write',
+  ] as const
+  expect(groupAccountPermissions(permissions).map(({ id }) => id)).toEqual([
+    'identity_sources',
+    'workload_identities',
+  ])
+  const html = renderToStaticMarkup(
+    <AccountPermissions
+      session={{ ...platformSession, platform_permissions: [...permissions] }}
+      locked={false}
+    />,
+  )
+  expect(html).toContain('创建、编辑和启停平台身份源')
+  expect(html).toContain('创建、停用和撤销平台工作负载身份绑定')
+})
+
 it('平台 CA 写权限说明同时列出允许的创建和状态操作', () => {
   const html = renderToStaticMarkup(
     <AccountPermissions
