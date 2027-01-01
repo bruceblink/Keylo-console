@@ -383,3 +383,20 @@ KEYLO_E2E_REAL=1 KEYLO_E2E_MFA_INSTALLATION=1 corepack pnpm --filter @likanug-co
 ```
 
 验证器用例从页面读取本次生成的密钥，在内存中计算验证码。安装后等待下一个验证码周期，再验证登录。测试不保存密钥和验证码。
+
+### 全新安装后的管理员 OIDC 双因素验收
+
+准备独立空库，使用 `saas-platform`，启用管理员双因素认证并配置 `MFA_SECRET_KEY`。启动本机
+Keylo、Console 同源代理和配对的 Spring 测试客户端构建产物。仅向测试进程安全提供
+`KEYLO_E2E_INSTALLATION_CREDENTIAL`、合成的 `KEYLO_E2E_USERNAME`、随机的
+`KEYLO_E2E_PASSWORD`、`KEYLO_E2E_ORGANIZATION` 和 `KEYLO_E2E_SPRING_JAR`。
+`KEYLO_E2E_BASE_URL` 必须指向本机代理。每次执行使用新的空库。测试在界面绑定验证器，
+在内存中使用密钥并等待新的验证码周期，随后验证拒绝和允许授权的完整流程。
+
+```bash
+KEYLO_E2E_REAL=1 KEYLO_E2E_OIDC_FRESH_INSTALL=1 pnpm --filter @likanug-console/admin exec playwright \
+  test -c playwright.keylo.config.ts --project=real --grep 'real administrator OIDC requires MFA before consent'
+```
+
+已有安装仍可使用 `KEYLO_E2E_OIDC_MFA=1`，并在测试进程中提供对应的
+`KEYLO_E2E_TOTP_SEED`。两种模式均不保存认证信息。

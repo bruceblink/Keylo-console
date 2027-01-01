@@ -1,14 +1,53 @@
 import { randomUUID } from 'node:crypto'
 
-import { expect, test, type Browser } from '@playwright/test'
+import { expect, test, type Browser, type Page } from '@playwright/test'
 
 import { readJson } from './organization-response'
 import { callback, startRelyingParty, stopRelyingParty } from './real-application-oidc-browser'
 import { businessLogin, businessWrite, selectBusinessOrganization } from './real-business-browser'
-import { enterCode, required, responseFor } from './real-org-browser'
+import { enterInstallationCode, installAndSignIn } from './real-installation-mfa-flow'
+import { enterCode, requireStatus, required, responseFor, sameWrite } from './real-org-browser'
+
+type FreshMfa = { secret: string; step: number }
+
+// 全新安装的密钥仅在内存中使用，每次验证等待新的验证码周期。
+async function freshCode(page: Page, mfa: FreshMfa, login: boolean) {
+  await page
+    .getByRole('heading', { name: login ? '验证登录' : '确认敏感操作', exact: true })
+    .waitFor()
+  mfa.step = await enterInstallationCode(page, mfa.secret, mfa.step)
+  await page.getByRole('button', { name: login ? '验证并登录' : '完成验证', exact: true }).click()
+}
+
+async function writeWithMfa(
+  page: Page,
+  mfa: FreshMfa | undefined,
+  path: string,
+  click: () => Promise<void>,
+) {
+  if (!mfa) {
+    return businessWrite(page, 'POST', path, 201, click)
+  }
+  const first = await responseFor(page, 'POST', path, click)
+  requireStatus(first, 428)
+  if ((await readJson<{ code: string }>(first)).code !== 'step_up_required') {
+    throw new Error('复验响应类型错误')
+  }
+  const result = await responseFor(page, 'POST', path, () => freshCode(page, mfa, false))
+  if (!sameWrite(first.request(), result.request())) {
+    throw new Error('复验请求与原请求不一致')
+  }
+  requireStatus(result, 201)
+  return result
+}
 
 /** Exercise a fresh browser session through password, MFA, consent and the relying party. */
-async function verifyAdministratorFlow(browser: Browser, issuer: string, approve: boolean) {
+async function verifyAdministratorFlow(
+  browser: Browser,
+  issuer: string,
+  approve: boolean,
+  mfa?: FreshMfa,
+) {
   const context = await browser.newContext({ locale: 'zh-CN' })
   const page = await context.newPage()
   page.setDefaultTimeout(75_000)
@@ -60,7 +99,7 @@ async function verifyAdministratorFlow(browser: Browser, issuer: string, approve
 
     stage = '验证双因素认证'
     const verification = await responseFor(page, 'POST', '/session/verification', () =>
-      enterCode(page, true),
+      mfa ? freshCode(page, mfa, true) : enterCode(page, true),
     )
     expect(verification.status()).toBe(200)
     stage = '提交授权决定'
@@ -88,7 +127,11 @@ async function verifyAdministratorFlow(browser: Browser, issuer: string, approve
 }
 
 test('real administrator OIDC requires MFA before consent', async ({ browser, baseURL }) => {
-  test.skip(process.env.KEYLO_E2E_OIDC_MFA !== '1', '需要独立的管理员双因素测试环境')
+  const fresh = process.env.KEYLO_E2E_OIDC_FRESH_INSTALL === '1'
+  test.skip(
+    process.env.KEYLO_E2E_REAL !== '1' || (!fresh && process.env.KEYLO_E2E_OIDC_MFA !== '1'),
+    '需要独立的管理员双因素测试环境',
+  )
   test.setTimeout(360_000)
   if (!baseURL) {
     throw new Error('缺少本机站点')
@@ -97,9 +140,24 @@ test('real administrator OIDC requires MFA before consent', async ({ browser, ba
   let stage = '管理员登录'
   const context = await browser.newContext({ locale: 'zh-CN', baseURL })
   const page = await context.newPage()
+  let mfa: FreshMfa | undefined
   try {
     page.setDefaultTimeout(75_000)
-    await businessLogin(page, 'admin')
+    if (fresh) {
+      const installed = await installAndSignIn(
+        page,
+        {
+          credential: required('KEYLO_E2E_INSTALLATION_CREDENTIAL'),
+          username: required('KEYLO_E2E_USERNAME'),
+          password: required('KEYLO_E2E_PASSWORD'),
+          organization: required('KEYLO_E2E_ORGANIZATION'),
+        },
+        true,
+      )
+      mfa = { secret: installed.secret, step: installed.loginStep }
+    } else {
+      await businessLogin(page, 'admin')
+    }
     stage = '选择组织'
     await selectBusinessOrganization(page, required('KEYLO_E2E_ORGANIZATION'))
     const session = await page.request.get('/api/v1/session')
@@ -112,7 +170,7 @@ test('real administrator OIDC requires MFA before consent', async ({ browser, ba
     const create = page.getByRole('dialog', { name: '创建应用' })
     await create.getByLabel('应用标识').fill(clientId)
     await create.getByLabel('应用名称').fill(clientId)
-    const created = await businessWrite(page, 'POST', path, 201, () =>
+    const created = await writeWithMfa(page, mfa, path, () =>
       create.getByRole('button', { name: '创建应用' }).click(),
     )
     const app = await readJson<{ id: string }>(created)
@@ -125,7 +183,7 @@ test('real administrator OIDC requires MFA before consent', async ({ browser, ba
     await wizard.getByLabel('客户端 ID').fill(clientId)
     await wizard.getByLabel('客户端类型').selectOption('public')
     await wizard.getByLabel('回调地址').fill(callback)
-    const registered = await businessWrite(page, 'POST', `${path}/${app.id}/oidc-client`, 201, () =>
+    const registered = await writeWithMfa(page, mfa, `${path}/${app.id}/oidc-client`, () =>
       wizard.getByRole('button', { name: '创建客户端' }).click(),
     )
     const result = await readJson<{ client: { client_type: string } }>(registered)
@@ -135,9 +193,9 @@ test('real administrator OIDC requires MFA before consent', async ({ browser, ba
     const relyingParty = await startRelyingParty(issuer, clientId)
     try {
       stage = '拒绝授权'
-      await verifyAdministratorFlow(browser, issuer, false)
+      await verifyAdministratorFlow(browser, issuer, false, mfa)
       stage = '允许授权'
-      await verifyAdministratorFlow(browser, issuer, true)
+      await verifyAdministratorFlow(browser, issuer, true, mfa)
     } finally {
       await stopRelyingParty(relyingParty)
     }
