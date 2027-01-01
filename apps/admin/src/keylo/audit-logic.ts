@@ -74,6 +74,7 @@ export function buildAuditFilters(
         'certificate_profile.create',
         'workload_identity.disable',
         'workload_identity.revoke',
+        'workload_identity.create',
       ].includes(action))
   ) {
     return { invalid: 'action' }

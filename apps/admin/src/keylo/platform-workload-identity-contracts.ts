@@ -1,7 +1,8 @@
 import { z } from 'zod'
 
 import { utcMicros } from './announcement-logic'
-import { pageParamsSchema, paginationSchema } from './contracts'
+import { paginationSchema } from './contracts'
+import { directoryPageSchema } from './directory-query'
 
 export const workloadIdentityStatusSchema = z.enum(['active', 'revoked', 'disabled'])
 const timestamp = z.iso.datetime({ offset: true }).refine((value) => utcMicros(value) !== undefined)
@@ -38,7 +39,7 @@ export const platformWorkloadIdentityPageSchema = z.strictObject({
   items: z.array(platformWorkloadIdentitySchema),
   pagination: paginationSchema,
 })
-export const platformWorkloadIdentityParamsSchema = pageParamsSchema.extend({
+export const platformWorkloadIdentityParamsSchema = directoryPageSchema.extend({
   status: workloadIdentityStatusSchema.optional(),
 })
 export type WorkloadIdentityStatus = z.infer<typeof workloadIdentityStatusSchema>

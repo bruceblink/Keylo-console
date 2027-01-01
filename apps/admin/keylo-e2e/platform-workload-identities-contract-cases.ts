@@ -93,6 +93,7 @@ test('platform workload identities require permission and clear stale bindings',
   })
   const status = page.getByRole('combobox', { name: '状态', exact: true })
   await status.selectOption('revoked')
+  await page.getByRole('button', { name: '查询', exact: true }).click()
   expect(new URL((await filtered).url()).searchParams.get('page')).toBe('1')
   await expect(narrowRecord).toBeVisible()
   await expect(first).toHaveCount(0)

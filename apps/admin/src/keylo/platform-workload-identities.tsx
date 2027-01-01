@@ -1,28 +1,30 @@
 import { Button } from '@/components/ui/button'
 import { formatDateTime } from '@/lib/format-date'
 import { m } from '@/paraglide/messages.js'
-import { useQuery } from '@tanstack/react-query'
-import { Eye, RefreshCw } from 'lucide-react'
-import { useRef, useState, type ReactNode } from 'react'
+import { Eye } from 'lucide-react'
+import { type ReactNode } from 'react'
 
-import { readBusinessScope } from './business-read'
-import { BusinessWriteNotice, useBusinessWrite } from './business-write'
+import { BusinessWriteNotice } from './business-write'
 import { keyloClient } from './client'
-import { ErrorNotice, useRetrySeconds } from './feedback'
+import { DirectoryListFilter } from './directory-list-filter'
+import { ErrorNotice } from './feedback'
 import {
   ListBody,
   ListCell,
   ListHead,
+  ListEmptyState,
   ListHeader,
   ListPanel,
   ListPanelFooter,
-  ListPanelToolbar,
   ListRow,
   ListStatus,
   ListTable,
 } from './list-panel'
-import { PageHeader, Pagination } from './org-ui'
+import { Pagination } from './org-ui'
 import { PageLoading } from './page-loading'
+import { PlatformCaDirectoryHeader } from './platform-ca-directory-header'
+import { usePlatformCaDirectory } from './platform-ca-directory-state'
+import { CreateWorkloadIdentityDialog } from './platform-workload-create-dialog'
 import {
   workloadIdentityStatusSchema,
   type PlatformWorkloadIdentity,
@@ -176,100 +178,65 @@ function WorkloadIdentityList({
   )
 }
 
-function WorkloadIdentityFilters({
-  status,
-  onChange,
-}: {
-  status?: WorkloadIdentityStatus
-  onChange: (status: WorkloadIdentityStatus | undefined) => void
-}) {
-  return (
-    <div className="border-border flex flex-wrap items-center gap-2 border-b px-4 py-3">
-      <label htmlFor="platform-workload-identity-status">{m.keylo_member_status()}</label>
-      <select
-        id="platform-workload-identity-status"
-        className="border-input bg-background h-8 rounded-md border px-3 text-sm"
-        value={status ?? ''}
-        onChange={(event) =>
-          onChange(workloadIdentityStatusSchema.optional().parse(event.target.value || undefined))
-        }
-      >
-        <option value="">{m.keylo_platform_accounts_all()}</option>
-        {workloadIdentityStatusSchema.options.map((value) => (
-          <option key={value} value={value}>
-            {statuses[value]()}
-          </option>
-        ))}
-      </select>
-    </div>
-  )
-}
-
 function PlatformWorkloadIdentitiesContent() {
-  const writer = useBusinessWrite({ type: 'platform' }, 'workload-identity-status')
   const session = useKeylo((state) => state.session)
   const writable =
     session?.platform_permissions.includes('platform.workload_identities.read') &&
     session.platform_permissions.includes('platform.workload_identities.write')
-  const [detailId, setDetailId] = useState<string>()
-  const [operationTarget, setOperationTarget] = useState<string>()
-  const trigger = useRef<HTMLButtonElement | null>(null)
-  const version = useKeylo((state) => state.scopeVersion)
-  const [page, setPage] = useState(1)
-  const [status, setStatus] = useState<WorkloadIdentityStatus>()
-  const params = { page, page_size: 20, status }
-  const query = useQuery({
-    queryKey: ['keylo', 'platform', 'workload-identities', version, params],
-    queryFn: ({ signal }) =>
-      readBusinessScope(
-        () => keyloClient.listPlatformWorkloadIdentities(params, signal),
-        version,
-        path,
-      ),
-    retry: false,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
+  const creatable =
+    writable && session?.platform_permissions.includes('platform.private_ca.trust_domains.read')
+  const directory = usePlatformCaDirectory<WorkloadIdentityStatus, PlatformWorkloadIdentity>({
+    resource: 'workload-identities',
+    path,
+    createResource: 'workload-identity-create',
+    changeResource: 'workload-identity-status',
+    list: (params, signal) => keyloClient.listPlatformWorkloadIdentities(params, signal),
   })
-  const seconds = useRetrySeconds(query.error, query.errorUpdatedAt)
-  const refreshing = query.isFetching || Boolean(seconds)
-
-  function closeDetail() {
-    if (writer.feedback.busy) {
-      return
-    }
-    writer.clear()
-    setDetailId(undefined)
-    const button = trigger.current
-    requestAnimationFrame(() => {
-      if (button?.isConnected) {
-        button.focus()
-      }
-    })
-  }
+  const {
+    writer,
+    createWriter,
+    detailId,
+    creating,
+    filterKey,
+    q,
+    status,
+    query,
+    seconds,
+    refreshing,
+    operationTarget,
+    setOperationTarget,
+    setPage,
+    closeDetail,
+    openDetail,
+    openCreate,
+    closeCreate,
+    filter,
+    created,
+  } = directory
 
   return (
     <div className="flex min-w-0 flex-1 flex-col">
       {!detailId && <BusinessWriteNotice writer={writer} />}
       <ListPanel fill>
-        <ListPanelToolbar>
-          <PageHeader
-            compact
-            title={m.keylo_workload_identities_page()}
-            description={m.keylo_workload_identities_description()}
-            actions={
-              <Button variant="outline" disabled={refreshing} onClick={() => void query.refetch()}>
-                <RefreshCw aria-hidden="true" />
-                {m.keylo_data_refresh()}
-              </Button>
-            }
-          />
-        </ListPanelToolbar>
-        <WorkloadIdentityFilters
-          status={status}
-          onChange={(value) => {
-            setStatus(value)
-            setPage(1)
-          }}
+        <PlatformCaDirectoryHeader
+          title={m.keylo_workload_identities_page()}
+          description={m.keylo_workload_identities_description()}
+          refreshing={refreshing}
+          onRefresh={() => void query.refetch()}
+          createLabel={m.keylo_workload_identities_create()}
+          onCreate={creatable ? openCreate : undefined}
+          createBlocked={createWriter.blocked}
+        />
+        {!creating && <BusinessWriteNotice writer={createWriter} />}
+        <DirectoryListFilter<WorkloadIdentityStatus>
+          key={filterKey}
+          label={m.keylo_workload_identities_search()}
+          value={{ q, status }}
+          options={workloadIdentityStatusSchema.options.map((value) => ({
+            value,
+            label: statuses[value](),
+          }))}
+          onApply={filter}
         />
         {query.isPending ? (
           <PageLoading />
@@ -285,19 +252,10 @@ function PlatformWorkloadIdentitiesContent() {
             {query.data.items.length > 0 ? (
               <WorkloadIdentityList
                 items={query.data.items}
-                onDetail={
-                  writable
-                    ? (id, button) => {
-                        trigger.current = button
-                        setDetailId(id)
-                      }
-                    : undefined
-                }
+                onDetail={writable ? openDetail : undefined}
               />
             ) : (
-              <p className="text-muted-foreground py-16 text-center text-sm">
-                {m.keylo_workload_identities_empty()}
-              </p>
+              <ListEmptyState>{m.keylo_workload_identities_empty()}</ListEmptyState>
             )}
             <ListPanelFooter>
               <Pagination
@@ -309,6 +267,13 @@ function PlatformWorkloadIdentitiesContent() {
           </>
         )}
       </ListPanel>
+      {creating && creatable && (
+        <CreateWorkloadIdentityDialog
+          writer={createWriter}
+          onCreated={created}
+          onClose={closeCreate}
+        />
+      )}
       <PlatformWorkloadIdentityDrawer
         id={detailId}
         writer={writer}

@@ -15,14 +15,14 @@ import {
   strongEtag,
   writeHeaders,
 } from './business-client-support'
-import { PlatformCaCreationClient } from './platform-ca-creation-client'
+import { PlatformWorkloadCreateClient } from './platform-workload-create-client'
 
 function path(org: string, application: string) {
   return `${organizationPath(org)}/applications/${segment(application)}/oidc-client`
 }
 
 /** 秘密只随创建或轮换响应返回。读取和更新接口不接受秘密字段。 */
-export abstract class ApplicationOidcClient extends PlatformCaCreationClient {
+export abstract class ApplicationOidcClient extends PlatformWorkloadCreateClient {
   async getApplicationOidc(org: string, app: string, signal?: AbortSignal) {
     const { data, headers } = await this.request(
       path(org, app),

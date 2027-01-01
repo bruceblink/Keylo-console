@@ -55,6 +55,7 @@ const actionLabels: Record<DashboardAction, () => string> = {
   'certificate_profile.create': m.keylo_certificate_profiles_action_create,
   'workload_identity.disable': m.keylo_workload_identities_action_disable,
   'workload_identity.revoke': m.keylo_workload_identities_action_revoke,
+  'workload_identity.create': m.keylo_workload_identities_action_create,
   'approval.workflow.draft': m.keylo_insights_workflow_draft,
   'approval.workflow.publish': m.keylo_insights_workflow_publish,
   'approval.workflow.deactivate': m.keylo_insights_workflow_deactivate,

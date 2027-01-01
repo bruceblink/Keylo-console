@@ -22,6 +22,8 @@ function businessCodeHint(code: string) {
       return m.keylo_certificate_profiles_version_conflict()
     case 'trust_domain_inactive':
       return m.keylo_certificate_profiles_domain_inactive()
+    case 'workload_identity_conflict':
+      return m.keylo_workload_identities_conflict()
     case 'dictionary_exists':
       return m.business_dictionary_exists()
     case 'duplicate_code':
@@ -222,7 +224,8 @@ export function BusinessWriteNotice({ writer }: BusinessWriteNoticeProps) {
       : undefined
   const creationReceiptMessage =
     (writer.resource === 'trust-domain-create' ||
-      writer.resource === 'certificate-profile-create') &&
+      writer.resource === 'certificate-profile-create' ||
+      writer.resource === 'workload-identity-create') &&
     notice?.result.status === 'failed'
       ? businessCodeHint(notice.result.operation.error.code)
       : undefined

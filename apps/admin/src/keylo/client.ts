@@ -557,6 +557,7 @@ export class KeyloClient extends OrganizationApplicationClient {
             'certificate_profile.activate',
             'workload_identity.disable',
             'workload_identity.revoke',
+            'workload_identity.create',
           ].includes(event.action),
       )
     ) {

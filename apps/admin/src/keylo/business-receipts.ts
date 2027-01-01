@@ -48,7 +48,7 @@ function platformStatusReceipt(
 ) {
   const prefix = platformChangeResources[resource].permissionPrefix
   const permissions = [`${prefix}.read`, `${prefix}.write`]
-  if (resource === 'certificate-profile-create') {
+  if (resource === 'certificate-profile-create' || resource === 'workload-identity-create') {
     permissions.push('platform.private_ca.trust_domains.read')
   }
   return scope.type === 'platform' &&

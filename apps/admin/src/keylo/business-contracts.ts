@@ -188,6 +188,7 @@ const activity = z.strictObject({
     'certificate_profile.create',
     'workload_identity.disable',
     'workload_identity.revoke',
+    'workload_identity.create',
     'dictionary.create',
     'dictionary.replace',
     'dictionary.delete',
@@ -274,9 +275,11 @@ export const workbenchSchema = z
           'certificate_profile.create',
           'certificate_profile.activate',
         ].includes(item.action)
-        const workloadAction = ['workload_identity.disable', 'workload_identity.revoke'].includes(
-          item.action,
-        )
+        const workloadAction = [
+          'workload_identity.create',
+          'workload_identity.disable',
+          'workload_identity.revoke',
+        ].includes(item.action)
         return (
           accountAction === (item.target_type === 'account') &&
           sourceAction === (item.target_type === 'identity_source') &&

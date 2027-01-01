@@ -8,6 +8,7 @@ export type PlatformChangeResource =
   | 'certificate-profile-create'
   | 'certificate-profile-activation'
   | 'workload-identity-status'
+  | 'workload-identity-create'
 
 export const platformChangeResources: Record<
   PlatformChangeResource,
@@ -67,6 +68,12 @@ export const platformChangeResources: Record<
     refreshSessionOnForbidden: true,
   },
   'workload-identity-status': {
+    permissionPrefix: 'platform.workload_identities',
+    queryKeys: ['workload-identities', 'audit-events'],
+    refreshOnInvalidTransition: true,
+    refreshSessionOnForbidden: true,
+  },
+  'workload-identity-create': {
     permissionPrefix: 'platform.workload_identities',
     queryKeys: ['workload-identities', 'audit-events'],
     refreshOnInvalidTransition: true,

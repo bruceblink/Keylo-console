@@ -22,8 +22,11 @@ export function usePlatformCaDirectory<S extends string, T>({
 }: {
   resource: string
   path: string
-  createResource: 'trust-domain-create' | 'certificate-profile-create'
-  changeResource: 'trust-domain-disable' | 'certificate-profile-activation'
+  createResource: 'trust-domain-create' | 'certificate-profile-create' | 'workload-identity-create'
+  changeResource:
+    | 'trust-domain-disable'
+    | 'certificate-profile-activation'
+    | 'workload-identity-status'
   list: (params: Params<S>, signal: AbortSignal) => Promise<Page<T>>
 }) {
   const version = useKeylo((state) => state.scopeVersion)

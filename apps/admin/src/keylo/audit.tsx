@@ -88,6 +88,8 @@ function actionLabel(action: string) {
       return m.keylo_certificate_profiles_action_activate()
     case 'certificate_profile.create':
       return m.keylo_certificate_profiles_action_create()
+    case 'workload_identity.create':
+      return m.keylo_workload_identities_action_create()
     case 'workload_identity.disable':
       return m.keylo_workload_identities_action_disable()
     case 'workload_identity.revoke':

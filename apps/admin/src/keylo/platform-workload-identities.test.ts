@@ -15,6 +15,7 @@ describe.skipIf(!specification)('平台工作负载身份目录配对规格', ()
     expect(operation.parameters?.map(dereference).map((parameter) => parameter.name)).toEqual([
       'page',
       'page_size',
+      'q',
       'status',
     ])
     expect(spec().components.schemas.PlatformWorkloadIdentityStatus.enum).toEqual([
@@ -23,8 +24,8 @@ describe.skipIf(!specification)('平台工作负载身份目录配对规格', ()
       'disabled',
     ])
     const expected = example(operation.responses['200']!)
-    const params = { page: 2, page_size: 10, status: 'revoked' } as const
-    const query = { page: '2', page_size: '10', status: 'revoked' }
+    const params = { page: 2, page_size: 10, q: 'example.test', status: 'revoked' } as const
+    const query = { page: '2', page_size: '10', q: 'example.test', status: 'revoked' }
     const { client, verifyCalls } = scenario([
       { id, status: 200, query },
       { id, status: 403, query },
