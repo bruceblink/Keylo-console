@@ -48,6 +48,7 @@ import './real-platform-workload-creation'
 import './real-dashboard-permission-revocation'
 import './real-dashboard-platform-permission-revocation'
 import './real-installation-mfa'
+import './real-installation-role-permissions'
 
 import { test, type Browser, type Page } from '@playwright/test'
 

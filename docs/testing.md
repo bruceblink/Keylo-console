@@ -452,3 +452,19 @@ KEYLO_E2E_REAL=1 KEYLO_E2E_WORKLOAD_CREATION=1 pnpm --filter @likanug-console/ad
 KEYLO_E2E_REAL=1 KEYLO_E2E_IDENTITY_MANAGEMENT=1 pnpm --filter @likanug-console/admin exec playwright \
   test -c playwright.keylo.config.ts --project=real --grep 'real platform identity source creation and management'
 ```
+
+### 全新安装后的组织角色权限编辑
+
+准备独立空 PostgreSQL 测试库和本机 `saas-platform` 实例。启用管理员双因素认证并配置
+`MFA_SECRET_KEY`。启动 Keylo 和 Console 同源代理，将 `KEYLO_E2E_BASE_URL` 指向该本机代理。
+仅向测试进程安全提供 `KEYLO_E2E_INSTALLATION_CREDENTIAL`。每次运行使用新的空库。
+
+测试通过安装向导创建合成管理员和组织，绑定验证器并登录。测试从组织角色页面创建角色，
+刷新列表后从该行点击“编辑权限”，移除“查看参数”并增加“查看字典”。两次写入均核对 428
+验证请求、相同操作 ID 和正文的 TOTP 重试、成功响应、操作回执和审计。测试再次刷新，核对
+角色详情和编辑表单中的权限。浏览器仅允许本机同源请求，不保存验证码、密钥或跟踪。
+
+```bash
+KEYLO_E2E_REAL=1 KEYLO_E2E_INSTALLATION_ROLE_PERMISSIONS=1 pnpm --filter @likanug-console/admin exec playwright \
+  test -c playwright.keylo.config.ts --project=real --grep 'real installed administrator creates and edits organization role permissions'
+```
