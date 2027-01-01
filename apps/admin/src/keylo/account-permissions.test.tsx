@@ -3,7 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it } from 'vitest'
 
 import { AccountPermissions } from './account'
-import { type Session } from './contracts'
+import { groupAccountPermissions } from './account-permission-groups'
+import { organizationPermissionSchema, sessionSchema, type Session } from './contracts'
 
 const platformSession: Session = {
   user: { id: 'user', name: 'Example' },
@@ -33,4 +34,53 @@ it('同时显示组织和平台权限，并在会话锁定时隐藏权限', () =
   const locked = renderToStaticMarkup(<AccountPermissions session={session} locked />)
   expect(locked).not.toContain(m.keylo_perm_members())
   expect(locked).not.toContain(m.keylo_perm_parameters_read())
+})
+
+it('按业务领域收纳每项权限，分组保留原始权限且不混合范围', () => {
+  const permissions = organizationPermissionSchema.options
+  const groups = groupAccountPermissions(permissions)
+  expect(groups.every((group) => group.id !== 'other')).toBe(true)
+  expect(groups.flatMap((group) => group.permissions).sort()).toEqual([...permissions].sort())
+  expect(groups.find((group) => group.id === 'members')?.permissions).toEqual([
+    'organization.invitations.create',
+    'organization.members.read',
+    'organization.members.roles.read',
+    'organization.members.roles.write',
+  ])
+  expect(groupAccountPermissions(['platform.parameters.read'])[0].permissions).toEqual([
+    'platform.parameters.read',
+  ])
+  expect(groupAccountPermissions([])).toEqual([])
+  const platform = sessionSchema.shape.platform_permissions.element.options
+  expect(groupAccountPermissions(platform).every((group) => group.id !== 'other')).toBe(true)
+  expect(
+    groupAccountPermissions(platform)
+      .flatMap((group) => group.permissions)
+      .sort(),
+  ).toEqual([...platform].sort())
+  const shared = groupAccountPermissions([
+    'organization.parameters.read',
+    'platform.parameters.read',
+  ])
+  expect(shared.map(({ scope, id }) => [scope, id])).toEqual([
+    ['organization', 'parameters'],
+    ['platform', 'parameters'],
+  ])
+})
+
+it('默认折叠权限组，展示数量并在锁定时隐藏分组', () => {
+  const session: Session = {
+    ...platformSession,
+    organizations: [{ id: 'org', name: 'Organization' }],
+    active_organization_id: 'org',
+    permissions: ['organization.members.read', 'organization.invitations.create'],
+  }
+  const html = renderToStaticMarkup(<AccountPermissions session={session} locked={false} />)
+  expect(html.match(/<details/g)).toHaveLength(2)
+  expect(html).not.toMatch(/<details[^>]*\bopen/)
+  expect(html).toContain(m.keylo_members_page())
+  expect(html).toContain(m.keylo_permission_group_count({ count: 2 }))
+  expect(renderToStaticMarkup(<AccountPermissions session={session} locked />)).not.toContain(
+    '<details',
+  )
 })

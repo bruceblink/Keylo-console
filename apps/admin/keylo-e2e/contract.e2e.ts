@@ -37,6 +37,7 @@ import './setup-contract-cases'
 
 import { expect, test as base, type Page } from '@playwright/test'
 
+import { showAccountPermission } from './account-permissions'
 import { ContractServer, failure } from './contract-server'
 
 const test = base.extend<{ api: ContractServer }>({
@@ -253,6 +254,7 @@ test('failed organization selection retains the previous organization and permis
   await page.getByRole('button', { name: '切换组织' }).click()
   await expect(page.getByRole('alert')).toBeVisible()
   await expect(page.getByLabel('当前组织')).toHaveValue('org-first')
+  await showAccountPermission(page, '修改成员角色')
   await expect(page.getByText('修改成员角色', { exact: true })).toBeVisible()
   expect(api.selected).toBe('org-first')
 })
@@ -366,6 +368,7 @@ for (const outcome of ['revoked', 'valid'] as const) {
         return failureKind === 'timeout' ? undefined : failure(503, 'unavailable')
       })
       await login(page)
+      await showAccountPermission(page, '修改成员角色')
       await expect(page.getByText('修改成员角色', { exact: true })).toBeVisible()
       await page.getByRole('button', { name: '退出登录' }).click()
       await expect
@@ -384,6 +387,7 @@ for (const outcome of ['revoked', 'valid'] as const) {
         await expect(page.getByRole('button', { name: '登录' })).toBeVisible()
       } else {
         await expect(page.getByRole('alert')).toBeVisible()
+        await showAccountPermission(page, '修改成员角色')
         await expect(page.getByText('修改成员角色', { exact: true })).toBeVisible()
         await expect(page.getByRole('button', { name: '退出登录' })).toBeEnabled()
       }
@@ -415,6 +419,7 @@ test('multiple organizations require an explicit selection before showing permis
   expect(api.calls).not.toContain('PUT /api/v1/session/organization')
   await page.getByLabel('当前组织').selectOption('org-first')
   await page.getByRole('button', { name: '切换组织' }).click()
+  await showAccountPermission(page, '修改成员角色')
   await expect(page.getByText('修改成员角色', { exact: true })).toBeVisible()
   await page.getByLabel('当前组织').selectOption('org-second')
   await page.getByRole('button', { name: '切换组织' }).click()

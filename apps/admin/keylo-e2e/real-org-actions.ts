@@ -1,5 +1,6 @@
 import { type Page } from '@playwright/test'
 
+import { showAccountPermission } from './account-permissions'
 import { isOrganizationPath, readJson } from './organization-response'
 import {
   operationId,
@@ -212,11 +213,11 @@ export async function checkOwnPermissions(page: Page, admin: boolean) {
     async () => {
       await openConsolePage(page, '/setup/account')
       await page.getByRole('heading', { name: '个人账户' }).waitFor()
-      await page.getByRole('heading', { name: '当前权限' }).waitFor()
+      await page.getByRole('heading', { name: '组织权限' }).waitFor()
       const permission = page.getByText('修改成员角色', { exact: true })
       if (admin) {
-        await permission.waitFor()
-      } else if (await permission.isVisible()) {
+        await showAccountPermission(page, '修改成员角色')
+      } else if ((await permission.count()) > 0) {
         throw new Error('成员仍具有管理权限')
       }
     },
@@ -232,7 +233,7 @@ export async function refreshOwnPermissions(page: Page, admin: boolean) {
     throw new Error('会话刷新失败')
   }
   await page.getByRole('status').filter({ hasText: '会话已刷新' }).waitFor()
-  if ((await page.getByText('修改成员角色', { exact: true }).isVisible()) !== admin) {
+  if ((await page.getByText('修改成员角色', { exact: true }).count()) > 0 !== admin) {
     throw new Error('权限状态不符合预期')
   }
 }

@@ -240,7 +240,7 @@ function registerRoleTests() {
             await signIn(member.page, true)
             await member.page.goto('/setup/account')
             await member.page.getByRole('heading', { name: '个人账户' }).waitFor()
-            wasAdmin = await member.page.getByText('修改成员角色', { exact: true }).isVisible()
+            wasAdmin = (await member.page.getByText('修改成员角色', { exact: true }).count()) > 0
           },
           member.page,
         )

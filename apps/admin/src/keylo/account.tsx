@@ -1,7 +1,8 @@
 import { Button } from '@/components/ui/button'
 import { m } from '@/paraglide/messages.js'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 
+import { AccountPermissionGroups } from './account-permission-groups'
 import { type PlatformPermission, type Session } from './contracts'
 import { ErrorNotice, useFeedback, useFieldFocus } from './feedback'
 import { PageHeader, permissionLabel } from './org-ui'
@@ -40,36 +41,47 @@ function platformPermissionLabel(permission: PlatformPermission) {
 }
 
 export function AccountPermissions({ session, locked }: { session: Session; locked: boolean }) {
+  const organizationHeading = useId()
+  const platformHeading = useId()
   const active = session.organizations.some((org) => org.id === session.active_organization_id)
+  const showPlatform = !locked && session.platform_permissions.length > 0
+  const showOrganizationPermissions = !locked && active && session.permissions.length > 0
   return (
-    <>
-      <section className="bg-card text-card-foreground grid content-start gap-3 rounded-xl border p-4">
-        <h2 className="text-sm font-semibold">{m.keylo_permissions()}</h2>
-        {!locked && active && session.permissions.length ? (
-          <ul className="flex flex-wrap gap-1.5 text-xs">
-            {session.permissions.map((permission) => (
-              <li key={permission} className="bg-muted rounded-md px-2 py-1 wrap-anywhere">
-                {permissionLabel(permission)}
-              </li>
-            ))}
-          </ul>
+    <div
+      className={
+        showPlatform && showOrganizationPermissions
+          ? 'grid min-w-0 items-start gap-3 @3xl/content:grid-cols-2'
+          : 'grid min-w-0 gap-3'
+      }
+    >
+      <section
+        aria-labelledby={organizationHeading}
+        className="bg-card text-card-foreground grid min-w-0 content-start gap-3 rounded-xl border p-4"
+      >
+        <h2 id={organizationHeading} className="text-sm font-semibold">
+          {m.keylo_permissions()}
+        </h2>
+        {showOrganizationPermissions ? (
+          <AccountPermissionGroups permissions={session.permissions} label={permissionLabel} />
         ) : (
           <p className="text-muted-foreground text-sm">{m.keylo_no_permissions()}</p>
         )}
       </section>
-      {!locked && session.platform_permissions.length > 0 && (
-        <section className="bg-card text-card-foreground grid content-start gap-3 rounded-xl border p-4">
-          <h2 className="text-sm font-semibold">{m.keylo_platform_permissions()}</h2>
-          <ul className="flex flex-wrap gap-1.5 text-xs">
-            {session.platform_permissions.map((permission) => (
-              <li key={permission} className="bg-muted rounded-md px-2 py-1 wrap-anywhere">
-                {platformPermissionLabel(permission)}
-              </li>
-            ))}
-          </ul>
+      {showPlatform && (
+        <section
+          aria-labelledby={platformHeading}
+          className="bg-card text-card-foreground grid min-w-0 content-start gap-3 rounded-xl border p-4"
+        >
+          <h2 id={platformHeading} className="text-sm font-semibold">
+            {m.keylo_platform_permissions()}
+          </h2>
+          <AccountPermissionGroups
+            permissions={session.platform_permissions}
+            label={platformPermissionLabel}
+          />
         </section>
       )}
-    </>
+    </div>
   )
 }
 
@@ -129,7 +141,7 @@ function AccountOrganization({
         <Button
           type="submit"
           variant="outline"
-          className="justify-self-start"
+          className="h-11 justify-self-start px-4"
           disabled={disabled || !selected || selected === session.active_organization_id}
         >
           {m.keylo_switch_org()}
@@ -215,7 +227,7 @@ function AccountContent({ account }: { account: boolean }) {
           locked={locked}
         />
       )}
-      <div className="grid min-w-0 items-start gap-3 @3xl/content:grid-cols-2">
+      <div className="grid min-w-0 gap-3">
         {transitioning ? (
           <p role="status">{m.keylo_session_transition()}</p>
         ) : (
@@ -233,6 +245,7 @@ function AccountContent({ account }: { account: boolean }) {
       <div className="flex flex-wrap gap-2">
         <Button
           variant="outline"
+          className="h-11 px-4"
           disabled={feedback.busy || transitioning || Boolean(feedback.seconds)}
           onClick={refresh}
         >
@@ -240,6 +253,7 @@ function AccountContent({ account }: { account: boolean }) {
         </Button>
         <Button
           variant="destructive"
+          className="h-11 px-4"
           disabled={feedback.busy || locked || Boolean(feedback.seconds)}
           onClick={logout}
         >

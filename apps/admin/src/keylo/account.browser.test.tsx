@@ -3,11 +3,47 @@ import '@/styles/index.css'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 import { expect, onTestFinished, test, vi } from 'vitest'
-import { page } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 
-import { AccountArea } from './account'
+import { AccountArea, AccountPermissions } from './account'
 import { KeyloError, keyloClient } from './client'
 import { keyloQueries, useKeylo } from './store'
+
+test('窄屏权限按范围分组并支持键盘展开和收起', async () => {
+  const host = document.createElement('div')
+  host.style.cssText = 'width:320px;max-width:100%;'
+  document.body.append(host)
+  const root = createRoot(host)
+  root.render(
+    <AccountPermissions
+      locked={false}
+      session={{
+        user: { id: 'test', name: 'Example' },
+        organizations: [{ id: 'org', name: 'Example organization' }],
+        active_organization_id: 'org',
+        permissions: ['organization.members.read', 'organization.invitations.create'],
+        platform_permissions: ['platform.accounts.read'],
+        csrf_token: 'test',
+      }}
+    />,
+  )
+  onTestFinished(() => {
+    root.unmount()
+    host.remove()
+  })
+  await expect.element(page.getByText('2 项权限')).toBeVisible()
+  const groups = host.querySelectorAll('details')
+  expect(groups).toHaveLength(2)
+  expect(groups[0].open).toBe(false)
+  groups[0].querySelector('summary')!.focus()
+  await userEvent.keyboard('{Enter}')
+  expect(groups[0].open).toBe(true)
+  expect(groups[1].open).toBe(false)
+  await expect.element(page.getByText('查看组织成员')).toBeVisible()
+  expect(host.scrollWidth).toBeLessThanOrEqual(host.clientWidth)
+  await userEvent.keyboard('{Space}')
+  expect(groups[0].open).toBe(false)
+})
 
 test('窄屏账户页仅显示一次登录用户名，资料失败后仍可切换组织和重试', async () => {
   const previous = useKeylo.getState()

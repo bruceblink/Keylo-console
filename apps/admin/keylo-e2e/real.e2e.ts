@@ -48,6 +48,7 @@ import './real-installation-mfa'
 
 import { test, type Browser, type Page } from '@playwright/test'
 
+import { showAccountPermission } from './account-permissions'
 import { registerRealBusinessFilesJobs } from './real-business-files-jobs'
 import { realViewport } from './real-viewport'
 
@@ -137,7 +138,7 @@ async function checkMemberOrganization(page: Page) {
     .filter({ hasText: memberOrganization })
     .waitFor({ state: 'attached' })
   await page.getByText('当前组织没有可显示的权限。', { exact: true }).waitFor({ state: 'visible' })
-  if (await page.getByText(writePermission, { exact: true }).isVisible()) {
+  if ((await page.getByText(writePermission, { exact: true }).count()) > 0) {
     throw new Error('普通成员不应具有管理员权限')
   }
 }
@@ -243,8 +244,8 @@ test('real installation and session', async ({ browser, baseURL }) => {
     await step('登录并查看管理概览', async () => {
       await signIn(page, 200)
       await visible(page, 'heading', '管理概览')
-      await visible(page, 'heading', '当前权限')
-      await page.getByText(writePermission, { exact: true }).waitFor({ state: 'visible' })
+      await visible(page, 'heading', '组织权限')
+      await showAccountPermission(page, writePermission)
     })
     await step('刷新会话并查看个人账户', async () => {
       await requestResult(page, 'GET', '/session', 200, async () => {
@@ -294,7 +295,7 @@ test('real multi-organization verification', async ({ browser, baseURL }) => {
       const organization = page.getByLabel('当前组织', { exact: true })
       if (
         (await organization.inputValue()) !== '' ||
-        (await page.getByText(writePermission, { exact: true }).isVisible()) ||
+        (await page.getByText(writePermission, { exact: true }).count()) > 0 ||
         !(await page.getByRole('button', { name: '切换组织', exact: true }).isDisabled())
       ) {
         throw new Error('选择组织前不得显示组织权限')
@@ -303,7 +304,7 @@ test('real multi-organization verification', async ({ browser, baseURL }) => {
     await step('选择管理员组织并核对权限', async () => {
       await selectOrganization(page, required('KEYLO_E2E_ORGANIZATION'))
       await visible(page, 'heading', '管理概览')
-      await page.getByText(writePermission, { exact: true }).waitFor({ state: 'visible' })
+      await showAccountPermission(page, writePermission)
     })
     await step('切换到普通成员组织并核对权限', async () => {
       await selectOrganization(page, memberOrganization)
