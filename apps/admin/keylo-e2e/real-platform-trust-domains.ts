@@ -25,6 +25,7 @@ test('real platform trust domain status and permissions', async ({ browser, base
       const status = page.getByRole('combobox', { name: '状态', exact: true })
       const filtered = await responseFor(page, 'GET', path, async () => {
         await status.selectOption('disabled')
+        await page.getByRole('button', { name: '查询', exact: true }).click()
       })
       requireStatus(filtered, 200)
       const payload = await readJson<{

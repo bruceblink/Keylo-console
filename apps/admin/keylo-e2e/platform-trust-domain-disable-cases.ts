@@ -88,8 +88,10 @@ test('platform trust domain disable requires read and write permissions', async 
   orgApi.platformPermissions = ['platform.private_ca.trust_domains.read']
   await orgLogin(page)
   await page.goto('/platform/certificates/trust-domains')
-  await expect(page.getByRole('cell', { name: 'example.test' })).toBeVisible()
-  await expect(page.getByRole('button', { name: /查看信任域详情/ })).toHaveCount(0)
+  await page.getByRole('button', { name: `查看信任域详情 ${target}` }).click()
+  const drawer = page.getByRole('dialog', { name: '信任域详情' })
+  await expect(drawer.getByText('example.test')).toBeVisible()
+  await expect(drawer.getByRole('button', { name: '停用信任域' })).toHaveCount(0)
   expect(orgApi.writes).toHaveLength(0)
 })
 
@@ -171,7 +173,7 @@ test('platform trust domain disable clears confirmation when permission is revok
   orgApi.platformPermissions = ['platform.private_ca.trust_domains.read']
   state.fail({ status: 403, code: 'permission_denied' })
   await drawer.getByRole('button', { name: '确认停用' }).click()
-  await expect(page.getByRole('cell', { name: 'example.test' })).toBeVisible()
+  await expect(page.getByRole('button', { name: `查看信任域详情 ${target}` })).toBeVisible()
   await expect(drawer).toHaveCount(0)
   expect(orgApi.writes).toHaveLength(1)
 })

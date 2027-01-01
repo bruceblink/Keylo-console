@@ -69,9 +69,14 @@ import {
   type PlatformWorkloadIdentityStatusUpdate,
 } from './platform-workload-identity-contracts'
 
-function directoryQuery(params: { page?: number; page_size?: number; status?: string }) {
+function directoryQuery(params: {
+  page?: number
+  page_size?: number
+  q?: string
+  status?: string
+}) {
   const query = new URLSearchParams()
-  for (const key of ['page', 'page_size', 'status'] as const) {
+  for (const key of ['page', 'page_size', 'q', 'status'] as const) {
     if (params[key] !== undefined) {
       query.set(key, String(params[key]))
     }

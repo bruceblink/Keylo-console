@@ -14,6 +14,23 @@ const platformSession: Session = {
   csrf_token: 'test',
 }
 
+it('平台 CA 写权限说明同时列出允许的创建和状态操作', () => {
+  const html = renderToStaticMarkup(
+    <AccountPermissions
+      session={{
+        ...platformSession,
+        platform_permissions: [
+          'platform.private_ca.trust_domains.write',
+          'platform.private_ca.profiles.write',
+        ],
+      }}
+      locked={false}
+    />,
+  )
+  expect(html).toContain('创建和停用平台信任域')
+  expect(html).toContain('创建和激活平台证书签发策略')
+})
+
 it('无组织的平台账号单独显示平台权限', () => {
   const html = renderToStaticMarkup(<AccountPermissions session={platformSession} locked={false} />)
   expect(html).toContain(m.keylo_platform_permissions())

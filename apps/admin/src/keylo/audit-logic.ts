@@ -69,7 +69,9 @@ export function buildAuditFilters(
         'certificate.revoke',
         'certificate.renewal_recover',
         'trust_domain.disable',
+        'trust_domain.create',
         'certificate_profile.activate',
+        'certificate_profile.create',
         'workload_identity.disable',
         'workload_identity.revoke',
       ].includes(action))

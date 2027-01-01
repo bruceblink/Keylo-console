@@ -30,7 +30,7 @@ export function ListPanelToolbar({ children }: { children: ReactNode }) {
 export function ListFilterBar({ children, actions }: { children: ReactNode; actions?: ReactNode }) {
   return (
     <div className="border-border flex min-w-0 flex-wrap items-end gap-3 border-b px-4 py-3 sm:px-5">
-      <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3">
+      <div className="flex min-w-0 grow basis-full flex-wrap items-center justify-between gap-3 sm:basis-0">
         {children}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

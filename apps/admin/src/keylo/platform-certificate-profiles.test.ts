@@ -8,7 +8,7 @@ describe.skipIf(!specification)('平台证书签发策略目录配对规格', ()
     const id = 'listPlatformCertificateProfiles'
     const { path, method, operation } = located(id)
     expect({ path, method }).toEqual({ path: '/platform/certificate-profiles', method: 'get' })
-    expect(Object.keys(spec().paths[path]!)).toEqual(['get'])
+    expect(Object.keys(spec().paths[path]!).sort()).toEqual(['get', 'post'])
     expect(operation).toMatchObject({
       'x-access-scope': 'platform',
       'x-required-permission': 'platform.private_ca.profiles.read',
@@ -16,6 +16,7 @@ describe.skipIf(!specification)('平台证书签发策略目录配对规格', ()
     expect(operation.parameters?.map(dereference).map((parameter) => parameter.name)).toEqual([
       'page',
       'page_size',
+      'q',
       'status',
     ])
     expect(spec().components.schemas.PlatformCertificateProfileStatus.enum).toEqual([
@@ -25,8 +26,8 @@ describe.skipIf(!specification)('平台证书签发策略目录配对规格', ()
       'revoked',
     ])
     const expected = example(operation.responses['200']!)
-    const params = { page: 2, page_size: 10, status: 'revoked' } as const
-    const query = { page: '2', page_size: '10', status: 'revoked' }
+    const params = { page: 2, page_size: 10, q: 'example', status: 'revoked' } as const
+    const query = { page: '2', page_size: '10', q: 'example', status: 'revoked' }
     const { client, verifyCalls } = scenario([
       { id, status: 200, query },
       { id, status: 403, query },

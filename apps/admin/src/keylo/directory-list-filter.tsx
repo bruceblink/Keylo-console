@@ -3,11 +3,11 @@ import { Input } from '@/components/ui/input'
 import { m } from '@/paraglide/messages.js'
 import { useId, useState } from 'react'
 
-import { directoryTextSchema, type DirectoryStatus } from './directory-query'
+import { directoryTextSchema } from './directory-query'
 import { ListFilterBar, ListFilterSelect } from './list-panel'
 
-type Filters<S extends DirectoryStatus> = { q?: string; status?: S }
-type StatusOption<S extends DirectoryStatus> = { value: S; label: string }
+type Filters<S extends string> = { q?: string; status?: S }
+type StatusOption<S extends string> = { value: S; label: string }
 
 export function memberStatusOptions() {
   return [
@@ -26,7 +26,7 @@ export function announcementStatusOptions() {
 }
 
 /** 输入只在提交时生效，避免每次键入都请求服务。 */
-export function DirectoryListFilter<S extends DirectoryStatus>({
+export function DirectoryListFilter<S extends string>({
   label,
   value,
   options,

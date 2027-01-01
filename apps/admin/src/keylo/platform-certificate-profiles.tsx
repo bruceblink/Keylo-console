@@ -1,20 +1,21 @@
 import { Button } from '@/components/ui/button'
 import { m } from '@/paraglide/messages.js'
-import { useQuery } from '@tanstack/react-query'
-import { RefreshCw } from 'lucide-react'
-import { useRef, useState } from 'react'
 
-import { readBusinessScope } from './business-read'
-import { BusinessWriteNotice, useBusinessWrite } from './business-write'
+import { BusinessWriteNotice } from './business-write'
 import { keyloClient } from './client'
-import { ErrorNotice, useRetrySeconds } from './feedback'
-import { ListPanel, ListPanelFooter, ListPanelToolbar } from './list-panel'
-import { PageHeader, Pagination } from './org-ui'
+import { DirectoryListFilter } from './directory-list-filter'
+import { ErrorNotice } from './feedback'
+import { ListEmptyState, ListPanel, ListPanelFooter } from './list-panel'
+import { Pagination } from './org-ui'
 import { PageLoading } from './page-loading'
+import { CreateCertificateProfileDialog } from './platform-ca-create-dialog'
+import { PlatformCaDirectoryHeader } from './platform-ca-directory-header'
+import { usePlatformCaDirectory } from './platform-ca-directory-state'
 import { PlatformCertificateProfileDrawer } from './platform-certificate-profile-activation'
 import {
   certificateProfileStatusSchema,
   type CertificateProfileStatus,
+  type PlatformCertificateProfile,
 } from './platform-certificate-profile-contracts'
 import { certificateProfileStatusLabels } from './platform-certificate-profile-labels'
 import { CertificateProfileTable } from './platform-certificate-profile-table'
@@ -23,100 +24,65 @@ import { usePageTitle } from './title'
 
 const path = '/platform/certificates/profiles'
 
-function CertificateProfileFilters({
-  status,
-  onChange,
-}: {
-  status?: CertificateProfileStatus
-  onChange: (status: CertificateProfileStatus | undefined) => void
-}) {
-  return (
-    <div className="border-border flex flex-wrap items-center gap-2 border-b px-4 py-3">
-      <label htmlFor="platform-certificate-profile-status">{m.keylo_member_status()}</label>
-      <select
-        id="platform-certificate-profile-status"
-        className="border-input bg-background h-8 rounded-md border px-3 text-sm"
-        value={status ?? ''}
-        onChange={(event) =>
-          onChange(certificateProfileStatusSchema.optional().parse(event.target.value || undefined))
-        }
-      >
-        <option value="">{m.keylo_platform_accounts_all()}</option>
-        {certificateProfileStatusSchema.options.map((value) => (
-          <option key={value} value={value}>
-            {certificateProfileStatusLabels[value]()}
-          </option>
-        ))}
-      </select>
-    </div>
-  )
-}
-
 function PlatformCertificateProfilesContent() {
-  const writer = useBusinessWrite({ type: 'platform' }, 'certificate-profile-activation')
   const session = useKeylo((state) => state.session)
   const writable =
     session?.platform_permissions.includes('platform.private_ca.profiles.read') &&
     session.platform_permissions.includes('platform.private_ca.profiles.write')
-  const [detailId, setDetailId] = useState<string>()
-  const [operationTarget, setOperationTarget] = useState<string>()
-  const trigger = useRef<HTMLButtonElement | null>(null)
-  const version = useKeylo((state) => state.scopeVersion)
-  const [page, setPage] = useState(1)
-  const [status, setStatus] = useState<CertificateProfileStatus>()
-  const params = { page, page_size: 20, status }
-  const query = useQuery({
-    queryKey: ['keylo', 'platform', 'certificate-profiles', version, params],
-    queryFn: ({ signal }) =>
-      readBusinessScope(
-        () => keyloClient.listPlatformCertificateProfiles(params, signal),
-        version,
-        path,
-      ),
-    retry: false,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
+  const creatable =
+    writable && session?.platform_permissions.includes('platform.private_ca.trust_domains.read')
+  const directory = usePlatformCaDirectory<CertificateProfileStatus, PlatformCertificateProfile>({
+    resource: 'certificate-profiles',
+    path,
+    createResource: 'certificate-profile-create',
+    changeResource: 'certificate-profile-activation',
+    list: (params, signal) => keyloClient.listPlatformCertificateProfiles(params, signal),
   })
-  const seconds = useRetrySeconds(query.error, query.errorUpdatedAt)
-  const refreshing = query.isFetching || Boolean(seconds)
-
-  function closeDetail() {
-    if (writer.feedback.busy) {
-      return
-    }
-    writer.clear()
-    setDetailId(undefined)
-    const button = trigger.current
-    requestAnimationFrame(() => {
-      if (button?.isConnected) {
-        button.focus()
-      }
-    })
-  }
+  const {
+    writer,
+    createWriter,
+    detailId,
+    creating,
+    filterKey,
+    q,
+    status,
+    query,
+    seconds,
+    refreshing,
+    operationTarget,
+    setOperationTarget,
+    setPage,
+    closeDetail,
+    openDetail,
+    openCreate,
+    closeCreate,
+    filter,
+    created,
+  } = directory
 
   return (
     <div className="flex min-w-0 flex-1 flex-col">
       {!detailId && <BusinessWriteNotice writer={writer} />}
       <ListPanel fill>
-        <ListPanelToolbar>
-          <PageHeader
-            compact
-            title={m.keylo_certificate_profiles_page()}
-            description={m.keylo_certificate_profiles_description()}
-            actions={
-              <Button variant="outline" disabled={refreshing} onClick={() => void query.refetch()}>
-                <RefreshCw aria-hidden="true" />
-                {m.keylo_data_refresh()}
-              </Button>
-            }
-          />
-        </ListPanelToolbar>
-        <CertificateProfileFilters
-          status={status}
-          onChange={(value) => {
-            setStatus(value)
-            setPage(1)
-          }}
+        <PlatformCaDirectoryHeader
+          title={m.keylo_certificate_profiles_page()}
+          description={m.keylo_certificate_profiles_description()}
+          refreshing={refreshing}
+          onRefresh={() => void query.refetch()}
+          createLabel={m.keylo_certificate_profiles_create()}
+          onCreate={creatable ? openCreate : undefined}
+          createBlocked={createWriter.blocked}
+        />
+        {!creating && <BusinessWriteNotice writer={createWriter} />}
+        <DirectoryListFilter<CertificateProfileStatus>
+          key={filterKey}
+          label={m.keylo_certificate_profiles_search()}
+          value={{ q, status }}
+          options={certificateProfileStatusSchema.options.map((value) => ({
+            value,
+            label: certificateProfileStatusLabels[value](),
+          }))}
+          onApply={filter}
         />
         {query.isPending ? (
           <PageLoading />
@@ -130,21 +96,9 @@ function PlatformCertificateProfilesContent() {
         ) : (
           <>
             {query.data.items.length > 0 ? (
-              <CertificateProfileTable
-                items={query.data.items}
-                onDetail={
-                  writable
-                    ? (id, button) => {
-                        trigger.current = button
-                        setDetailId(id)
-                      }
-                    : undefined
-                }
-              />
+              <CertificateProfileTable items={query.data.items} onDetail={openDetail} />
             ) : (
-              <p className="text-muted-foreground py-16 text-center text-sm">
-                {m.keylo_certificate_profiles_empty()}
-              </p>
+              <ListEmptyState>{m.keylo_certificate_profiles_empty()}</ListEmptyState>
             )}
             <ListPanelFooter>
               <Pagination
@@ -156,6 +110,13 @@ function PlatformCertificateProfilesContent() {
           </>
         )}
       </ListPanel>
+      {creating && creatable && (
+        <CreateCertificateProfileDialog
+          writer={createWriter}
+          onCreated={created}
+          onClose={closeCreate}
+        />
+      )}
       <PlatformCertificateProfileDrawer
         id={detailId}
         writer={writer}

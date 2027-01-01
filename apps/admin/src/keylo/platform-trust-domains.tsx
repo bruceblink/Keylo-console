@@ -1,27 +1,28 @@
 import { Button } from '@/components/ui/button'
 import { m } from '@/paraglide/messages.js'
-import { useQuery } from '@tanstack/react-query'
-import { Eye, RefreshCw } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { Eye } from 'lucide-react'
 
-import { readBusinessScope } from './business-read'
-import { BusinessWriteNotice, useBusinessWrite } from './business-write'
+import { BusinessWriteNotice } from './business-write'
 import { keyloClient } from './client'
-import { ErrorNotice, useRetrySeconds } from './feedback'
+import { DirectoryListFilter } from './directory-list-filter'
+import { ErrorNotice } from './feedback'
 import {
   ListBody,
   ListCell,
+  ListEmptyState,
   ListHead,
   ListHeader,
   ListPanel,
   ListPanelFooter,
-  ListPanelToolbar,
   ListRow,
   ListStatus,
   ListTable,
 } from './list-panel'
-import { PageHeader, Pagination } from './org-ui'
+import { Pagination } from './org-ui'
 import { PageLoading } from './page-loading'
+import { CreateTrustDomainDialog } from './platform-ca-create-dialog'
+import { PlatformCaDirectoryHeader } from './platform-ca-directory-header'
+import { usePlatformCaDirectory } from './platform-ca-directory-state'
 import {
   trustDomainStatusSchema,
   type PlatformTrustDomain,
@@ -46,32 +47,32 @@ function TrustDomainTable({
         <ListRow>
           <ListHead>{m.keylo_certificates_domain()}</ListHead>
           <ListHead>{m.keylo_member_status()}</ListHead>
+          {onDetail && <ListHead className="text-end">{m.business_details()}</ListHead>}
         </ListRow>
       </ListHeader>
       <ListBody>
         {items.map((item) => (
           <ListRow key={item.id}>
-            <ListCell className="font-medium wrap-anywhere whitespace-normal">
-              {onDetail ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="text-primary h-auto max-w-full justify-start px-0 text-start wrap-anywhere whitespace-normal hover:underline"
-                  aria-label={m.keylo_trust_domains_view({ id: item.id })}
-                  onClick={(event) => onDetail(item.id, event.currentTarget)}
-                >
-                  <span className="min-w-0 wrap-anywhere">{item.name}</span>
-                  <Eye aria-hidden="true" className="size-3.5 shrink-0" />
-                </Button>
-              ) : (
-                item.name
-              )}
-            </ListCell>
+            <ListCell className="font-medium wrap-anywhere whitespace-normal">{item.name}</ListCell>
             <ListCell>
               <ListStatus tone={item.status === 'active' ? 'success' : 'neutral'}>
                 {trustDomainStatusLabels[item.status]()}
               </ListStatus>
             </ListCell>
+            {onDetail && (
+              <ListCell className="text-end">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-9 pointer-coarse:size-11"
+                  aria-label={m.keylo_trust_domains_view({ id: item.id })}
+                  onClick={(event) => onDetail(item.id, event.currentTarget)}
+                >
+                  <Eye aria-hidden="true" />
+                </Button>
+              </ListCell>
+            )}
           </ListRow>
         ))}
       </ListBody>
@@ -79,96 +80,63 @@ function TrustDomainTable({
   )
 }
 
-function TrustDomainFilters({
-  status,
-  onChange,
-}: {
-  status?: TrustDomainStatus
-  onChange: (status: TrustDomainStatus | undefined) => void
-}) {
-  return (
-    <div className="border-border flex flex-wrap items-center gap-2 border-b px-4 py-3">
-      <label htmlFor="platform-trust-domain-status">{m.keylo_member_status()}</label>
-      <select
-        id="platform-trust-domain-status"
-        className="border-input bg-background h-8 rounded-md border px-3 text-sm"
-        value={status ?? ''}
-        onChange={(event) =>
-          onChange(trustDomainStatusSchema.optional().parse(event.target.value || undefined))
-        }
-      >
-        <option value="">{m.keylo_platform_accounts_all()}</option>
-        {trustDomainStatusSchema.options.map((value) => (
-          <option key={value} value={value}>
-            {trustDomainStatusLabels[value]()}
-          </option>
-        ))}
-      </select>
-    </div>
-  )
-}
-
 function PlatformTrustDomainsContent() {
-  const writer = useBusinessWrite({ type: 'platform' }, 'trust-domain-disable')
   const session = useKeylo((state) => state.session)
   const writable =
     session?.platform_permissions.includes('platform.private_ca.trust_domains.read') &&
     session.platform_permissions.includes('platform.private_ca.trust_domains.write')
-  const [detailId, setDetailId] = useState<string>()
-  const [operationTarget, setOperationTarget] = useState<string>()
-  const trigger = useRef<HTMLButtonElement | null>(null)
-  const version = useKeylo((state) => state.scopeVersion)
-  const [page, setPage] = useState(1)
-  const [status, setStatus] = useState<TrustDomainStatus>()
-  const params = { page, page_size: 20, status }
-  const query = useQuery({
-    queryKey: ['keylo', 'platform', 'trust-domains', version, params],
-    queryFn: ({ signal }) =>
-      readBusinessScope(() => keyloClient.listPlatformTrustDomains(params, signal), version, path),
-    retry: false,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
+  const directory = usePlatformCaDirectory<TrustDomainStatus, PlatformTrustDomain>({
+    resource: 'trust-domains',
+    path,
+    createResource: 'trust-domain-create',
+    changeResource: 'trust-domain-disable',
+    list: (params, signal) => keyloClient.listPlatformTrustDomains(params, signal),
   })
-  const seconds = useRetrySeconds(query.error, query.errorUpdatedAt)
-  const refreshing = query.isFetching || Boolean(seconds)
-
-  function closeDetail() {
-    if (writer.feedback.busy) {
-      return
-    }
-    writer.clear()
-    setDetailId(undefined)
-    const button = trigger.current
-    requestAnimationFrame(() => {
-      if (button?.isConnected) {
-        button.focus()
-      }
-    })
-  }
+  const {
+    writer,
+    createWriter,
+    detailId,
+    creating,
+    filterKey,
+    q,
+    status,
+    query,
+    seconds,
+    refreshing,
+    operationTarget,
+    setOperationTarget,
+    setPage,
+    closeDetail,
+    openDetail,
+    openCreate,
+    closeCreate,
+    filter,
+    created,
+  } = directory
 
   return (
     <div className="flex min-w-0 flex-1 flex-col">
       {!detailId && <BusinessWriteNotice writer={writer} />}
       <ListPanel fill>
-        <ListPanelToolbar>
-          <PageHeader
-            compact
-            title={m.keylo_trust_domains_page()}
-            description={m.keylo_trust_domains_description()}
-            actions={
-              <Button variant="outline" disabled={refreshing} onClick={() => void query.refetch()}>
-                <RefreshCw aria-hidden="true" />
-                {m.keylo_data_refresh()}
-              </Button>
-            }
-          />
-        </ListPanelToolbar>
-        <TrustDomainFilters
-          status={status}
-          onChange={(value) => {
-            setStatus(value)
-            setPage(1)
-          }}
+        <PlatformCaDirectoryHeader
+          title={m.keylo_trust_domains_page()}
+          description={m.keylo_trust_domains_description()}
+          refreshing={refreshing}
+          onRefresh={() => void query.refetch()}
+          createLabel={m.keylo_trust_domains_create()}
+          onCreate={writable ? openCreate : undefined}
+          createBlocked={createWriter.blocked}
+        />
+        {!creating && <BusinessWriteNotice writer={createWriter} />}
+        <DirectoryListFilter<TrustDomainStatus>
+          key={filterKey}
+          label={m.keylo_trust_domains_search()}
+          value={{ q, status }}
+          options={trustDomainStatusSchema.options.map((value) => ({
+            value,
+            label: trustDomainStatusLabels[value](),
+          }))}
+          onApply={filter}
         />
         {query.isPending ? (
           <PageLoading />
@@ -182,21 +150,9 @@ function PlatformTrustDomainsContent() {
         ) : (
           <>
             {query.data.items.length > 0 ? (
-              <TrustDomainTable
-                items={query.data.items}
-                onDetail={
-                  writable
-                    ? (id, button) => {
-                        trigger.current = button
-                        setDetailId(id)
-                      }
-                    : undefined
-                }
-              />
+              <TrustDomainTable items={query.data.items} onDetail={openDetail} />
             ) : (
-              <p className="text-muted-foreground py-16 text-center text-sm">
-                {m.keylo_trust_domains_empty()}
-              </p>
+              <ListEmptyState>{m.keylo_trust_domains_empty()}</ListEmptyState>
             )}
             <ListPanelFooter>
               <Pagination
@@ -208,6 +164,9 @@ function PlatformTrustDomainsContent() {
           </>
         )}
       </ListPanel>
+      {creating && writable && (
+        <CreateTrustDomainDialog writer={createWriter} onCreated={created} onClose={closeCreate} />
+      )}
       <PlatformTrustDomainDrawer
         id={detailId}
         writer={writer}

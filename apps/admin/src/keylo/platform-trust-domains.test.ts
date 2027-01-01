@@ -8,7 +8,7 @@ describe.skipIf(!specification)('平台信任域目录配对规格', () => {
     const id = 'listPlatformTrustDomains'
     const { path, method, operation } = located(id)
     expect({ path, method }).toEqual({ path: '/platform/trust-domains', method: 'get' })
-    expect(Object.keys(spec().paths[path]!)).toEqual(['get'])
+    expect(Object.keys(spec().paths[path]!).sort()).toEqual(['get', 'post'])
     expect(operation).toMatchObject({
       'x-access-scope': 'platform',
       'x-required-permission': 'platform.private_ca.trust_domains.read',
@@ -16,6 +16,7 @@ describe.skipIf(!specification)('平台信任域目录配对规格', () => {
     expect(operation.parameters?.map(dereference).map((parameter) => parameter.name)).toEqual([
       'page',
       'page_size',
+      'q',
       'status',
     ])
     expect(spec().components.schemas.PlatformTrustDomainStatus.enum).toEqual([
@@ -24,8 +25,8 @@ describe.skipIf(!specification)('平台信任域目录配对规格', () => {
       'retired',
     ])
     const expected = example(operation.responses['200']!)
-    const params = { page: 2, page_size: 10, status: 'disabled' } as const
-    const query = { page: '2', page_size: '10', status: 'disabled' }
+    const params = { page: 2, page_size: 10, q: 'example.test', status: 'disabled' } as const
+    const query = { page: '2', page_size: '10', q: 'example.test', status: 'disabled' }
     const { client, verifyCalls } = scenario([
       { id, status: 200, query },
       { id, status: 403, query },

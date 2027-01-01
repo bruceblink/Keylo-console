@@ -24,10 +24,6 @@ export const directoryAnnouncementSchema = directoryPageSchema.extend({
 export type DirectoryPage = z.input<typeof directoryPageSchema>
 export type DirectoryMember = z.input<typeof directoryMemberSchema>
 export type DirectoryAnnouncement = z.input<typeof directoryAnnouncementSchema>
-export type DirectoryStatus =
-  | NonNullable<DirectoryMember['status']>
-  | NonNullable<DirectoryAnnouncement['status']>
-
 /** 只发送该接口允许的参数，避免把其他列表的筛选条件传给服务端。 */
 export function directoryQuery(
   params: DirectoryMember | DirectoryAnnouncement,

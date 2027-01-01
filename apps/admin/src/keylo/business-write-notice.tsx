@@ -16,6 +16,12 @@ function businessErrorHint(error: unknown) {
 
 function businessCodeHint(code: string) {
   switch (code) {
+    case 'trust_domain_name_conflict':
+      return m.keylo_trust_domains_name_conflict()
+    case 'certificate_profile_version_conflict':
+      return m.keylo_certificate_profiles_version_conflict()
+    case 'trust_domain_inactive':
+      return m.keylo_certificate_profiles_domain_inactive()
     case 'dictionary_exists':
       return m.business_dictionary_exists()
     case 'duplicate_code':
@@ -214,6 +220,12 @@ export function BusinessWriteNotice({ writer }: BusinessWriteNoticeProps) {
     writer.resource === 'dictionary-delete' && notice?.result.status === 'failed'
       ? businessCodeHint(notice.result.operation.error.code)
       : undefined
+  const creationReceiptMessage =
+    (writer.resource === 'trust-domain-create' ||
+      writer.resource === 'certificate-profile-create') &&
+    notice?.result.status === 'failed'
+      ? businessCodeHint(notice.result.operation.error.code)
+      : undefined
   const hint =
     accountError === 'invalid_transition' || departmentMessage
       ? undefined
@@ -245,7 +257,7 @@ export function BusinessWriteNotice({ writer }: BusinessWriteNoticeProps) {
           writer={writer}
           notice={notice}
           auditAllowed={auditAllowed}
-          message={departmentReceiptMessage ?? dictionaryReceiptMessage}
+          message={departmentReceiptMessage ?? dictionaryReceiptMessage ?? creationReceiptMessage}
         />
       )}
     </>

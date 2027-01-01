@@ -76,6 +76,7 @@ test('platform certificate profiles filter and paginate with separately revocabl
     return url.pathname === `/api/v1${path}` && url.searchParams.get('status') === 'retired'
   })
   await page.getByRole('combobox', { name: '状态', exact: true }).selectOption('retired')
+  await page.getByRole('button', { name: '查询', exact: true }).click()
   expect(new URL((await filtered).url()).searchParams.get('page')).toBe('1')
   await expect(retired).toBeVisible()
   await expect(disabled).toHaveCount(0)

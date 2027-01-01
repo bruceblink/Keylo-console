@@ -101,8 +101,10 @@ test('platform certificate profile activation requires read and write permission
   orgApi.platformPermissions = ['platform.private_ca.profiles.read']
   await orgLogin(page)
   await page.goto('/platform/certificates/profiles')
-  await expect(page.getByRole('cell', { name: 'Example', exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: /查看证书签发策略详情/ })).toHaveCount(0)
+  await page.getByRole('button', { name: `查看证书签发策略详情 ${target}` }).click()
+  const drawer = page.getByRole('dialog', { name: '证书签发策略详情' })
+  await expect(drawer.getByText('Example', { exact: true })).toBeVisible()
+  await expect(drawer.getByRole('button', { name: '激活策略' })).toHaveCount(0)
   expect(orgApi.writes).toHaveLength(0)
 })
 
@@ -188,7 +190,7 @@ test('platform certificate profile activation clears confirmation after permissi
   orgApi.platformPermissions = ['platform.private_ca.profiles.read']
   state.fail({ status: 403, code: 'permission_denied' })
   await drawer.getByRole('button', { name: '确认激活' }).click()
-  await expect(page.getByRole('cell', { name: 'Example', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: `查看证书签发策略详情 ${target}` })).toBeVisible()
   await expect(drawer).toHaveCount(0)
   expect(orgApi.writes).toHaveLength(1)
 })

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
-import { pageParamsSchema, paginationSchema } from './contracts'
+import { paginationSchema } from './contracts'
+import { directoryPageSchema } from './directory-query'
 
 export const trustDomainStatusSchema = z.enum(['active', 'disabled', 'retired'])
 
@@ -16,14 +17,26 @@ export const platformTrustDomainSchema = z.strictObject({
 export const platformTrustDomainStatusUpdateSchema = z.strictObject({
   status: z.literal('disabled'),
 })
+export const createPlatformTrustDomainSchema = z.strictObject({
+  name: z
+    .string()
+    .refine((name) => !/[\p{Cc}\uD800-\uDFFF]/u.test(name))
+    .transform((name) => name.trim().replace(/[A-Z]/g, (c) => c.toLowerCase()))
+    .refine(
+      (name) =>
+        name.length <= 253 &&
+        name.split('.').every((label) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label)),
+    ),
+})
 
 export const platformTrustDomainPageSchema = z.strictObject({
   items: z.array(platformTrustDomainSchema),
   pagination: paginationSchema,
 })
-export const platformTrustDomainParamsSchema = pageParamsSchema.extend({
+export const platformTrustDomainParamsSchema = directoryPageSchema.extend({
   status: trustDomainStatusSchema.optional(),
 })
+export type CreatePlatformTrustDomain = z.input<typeof createPlatformTrustDomainSchema>
 export type TrustDomainStatus = z.infer<typeof trustDomainStatusSchema>
 export type PlatformTrustDomain = z.infer<typeof platformTrustDomainSchema>
 export type PlatformTrustDomainStatusUpdate = z.infer<typeof platformTrustDomainStatusUpdateSchema>

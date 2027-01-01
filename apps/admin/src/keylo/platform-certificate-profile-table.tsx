@@ -33,27 +33,17 @@ export function CertificateProfileTable({
           <ListHead scope="col">{m.keylo_certificate_profiles_version()}</ListHead>
           <ListHead scope="col">{m.keylo_certificate_profiles_type()}</ListHead>
           <ListHead scope="col">{m.keylo_member_status()}</ListHead>
+          {onDetail && (
+            <ListHead scope="col" className="text-end">
+              {m.business_details()}
+            </ListHead>
+          )}
         </ListRow>
       </ListHeader>
       <ListBody>
         {items.map((item) => (
           <ListRow key={item.id}>
-            <ListCell className="font-medium wrap-anywhere whitespace-normal">
-              {onDetail ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="text-primary h-auto max-w-full justify-start px-0 text-start wrap-anywhere whitespace-normal hover:underline"
-                  aria-label={m.keylo_certificate_profiles_view({ id: item.id })}
-                  onClick={(event) => onDetail(item.id, event.currentTarget)}
-                >
-                  <span className="min-w-0 wrap-anywhere">{item.name}</span>
-                  <Eye aria-hidden="true" className="size-3.5 shrink-0" />
-                </Button>
-              ) : (
-                item.name
-              )}
-            </ListCell>
+            <ListCell className="font-medium wrap-anywhere whitespace-normal">{item.name}</ListCell>
             <ListCell className="wrap-anywhere whitespace-normal">{item.trust_domain}</ListCell>
             <ListCell className="tabular-nums">{item.version}</ListCell>
             <ListCell>{certificateProfileTypeLabels[item.profile_type]()}</ListCell>
@@ -62,6 +52,20 @@ export function CertificateProfileTable({
                 {certificateProfileStatusLabels[item.status]()}
               </ListStatus>
             </ListCell>
+            {onDetail && (
+              <ListCell className="text-end">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-9 pointer-coarse:size-11"
+                  aria-label={m.keylo_certificate_profiles_view({ id: item.id })}
+                  onClick={(event) => onDetail(item.id, event.currentTarget)}
+                >
+                  <Eye aria-hidden="true" />
+                </Button>
+              </ListCell>
+            )}
           </ListRow>
         ))}
       </ListBody>
