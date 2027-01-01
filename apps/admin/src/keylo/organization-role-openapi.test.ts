@@ -51,6 +51,8 @@ describe.skipIf(!specification)('组织角色详情与关联成员规格', () =>
     expect(members.operation.parameters?.map((p) => p.$ref)).toEqual([
       '#/components/parameters/Page',
       '#/components/parameters/PageSize',
+      '#/components/parameters/DirectoryQ',
+      '#/components/parameters/MemberStatus',
     ])
     for (const { operation } of [detail, members]) {
       for (const status of ['200', '400', '401', '403', '404', '429', '503']) {

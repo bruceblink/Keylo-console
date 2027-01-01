@@ -17,8 +17,11 @@ import {
 } from './business-ui'
 import { BusinessWriteNotice, useBusinessWrite } from './business-write'
 import { keyloClient } from './client'
+import { DirectoryListFilter } from './directory-list-filter'
+import type { DirectoryPage } from './directory-query'
 import { ErrorNotice } from './feedback'
 import { ListStatus } from './list-panel'
+import { parameterLabel } from './parameter-labels'
 import { parameterInput, platformParameterInput } from './parameters-logic'
 
 type VersionedParameter = { data: Parameter; etag: string }
@@ -93,6 +96,10 @@ function displayValue(value: string | number | boolean) {
 function ParameterContents({ value, platform }: { value: Parameter; platform: boolean }) {
   return (
     <dl className="grid min-w-0 gap-2 text-sm wrap-anywhere">
+      <div>
+        <dt className="font-medium">{m.business_name()}</dt>
+        <dd>{parameterLabel(value.key)}</dd>
+      </div>
       <div>
         <dt className="font-medium">{m.business_code()}</dt>
         <dd>{value.key}</dd>
@@ -172,21 +179,30 @@ function ParameterEditor({
 }
 
 function useParameterQueries(scope: BusinessScope, key: string | undefined) {
-  const list = useBusinessList(scope, 'parameters', (page, signal) =>
-    scope.type === 'platform'
-      ? keyloClient.listPlatformParameters({ page, page_size: 20 }, signal)
-      : keyloClient.listOrganizationParameters(
-          scope.organizationId,
-          { page, page_size: 20 },
-          signal,
-        ),
+  const [filters, setFilters] = useState<DirectoryPage>({})
+  const list = useBusinessList(
+    scope,
+    'parameters',
+    (page, signal) =>
+      scope.type === 'platform'
+        ? keyloClient.listPlatformParameters({ ...filters, page, page_size: 20 }, signal)
+        : keyloClient.listOrganizationParameters(
+            scope.organizationId,
+            { ...filters, page, page_size: 20 },
+            signal,
+          ),
+    [filters],
   )
   const detail = useBusinessDetail(scope, 'parameters', key, (id, signal) =>
     scope.type === 'platform'
       ? keyloClient.getPlatformParameter(id, signal)
       : keyloClient.getOrganizationParameter(scope.organizationId, id, signal),
   )
-  return { list, detail }
+  function applyFilters(next: DirectoryPage) {
+    setFilters(next)
+    list.setPage(1)
+  }
+  return { list, detail, filters, applyFilters }
 }
 
 function useParametersPage(scope: BusinessScope) {
@@ -201,7 +217,7 @@ function useParametersPage(scope: BusinessScope) {
   const [latest, setLatest] = useState<VersionedParameter>()
   const [invalid, setInvalid] = useState(false)
   const [confirm, setConfirm] = useState(false)
-  const { list, detail } = useParameterQueries(scope, key)
+  const { list, detail, filters, applyFilters } = useParameterQueries(scope, key)
   const parameter = detail.data?.data
   const writable =
     access.can('write') && (scope.type === 'platform' || Boolean(parameter?.overridable))
@@ -294,6 +310,8 @@ function useParametersPage(scope: BusinessScope) {
     confirm,
     setConfirm,
     list,
+    filters,
+    applyFilters,
     detail,
     parameter,
     writable,
@@ -312,10 +330,23 @@ export function ParametersPage({ scope }: { scope: BusinessScope }) {
   return (
     <BusinessPage title={m.business_parameters()} description={m.business_parameter_intro()}>
       {!mode && <BusinessWriteNotice writer={writer} />}
+      <DirectoryListFilter
+        label={m.keylo_directory_parameter_search()}
+        value={page.filters}
+        onApply={page.applyFilters}
+      />
       <BusinessTable
         list={page.list}
         columns={[
-          { title: m.business_code(), render: (item) => item.key },
+          {
+            title: m.business_name(),
+            render: (item) => (
+              <div className="grid gap-1">
+                <span>{parameterLabel(item.key)}</span>
+                <span className="text-muted-foreground font-mono text-xs">{item.key}</span>
+              </div>
+            ),
+          },
           { title: m.business_value(), render: (item) => displayValue(item.value) },
           {
             title: platform ? m.business_overridable() : m.business_status(),

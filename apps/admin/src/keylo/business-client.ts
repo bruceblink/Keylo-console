@@ -29,7 +29,7 @@ import {
   type OrganizationParameterUpdate,
   type PlatformParameterUpdate,
 } from './business-contracts'
-import { type AuditParams, type PageParams } from './contracts'
+import { type AuditParams } from './contracts'
 import {
   dashboardMetricsSchema,
   dashboardRangeSchema,
@@ -47,6 +47,7 @@ import {
   platformDashboardLoginStatisticsSchema,
 } from './dashboard-login-contracts'
 import { DictionaryClient } from './dictionary-client'
+import { directoryQuery, type DirectoryAnnouncement, type DirectoryPage } from './directory-query'
 
 /** 产品业务接口共享会话传输，资源路径和响应范围按各操作核验。 */
 export abstract class BusinessClient extends DictionaryClient {
@@ -192,13 +193,17 @@ export abstract class BusinessClient extends DictionaryClient {
     return data
   }
 
-  async listPlatformParameters(params: PageParams, signal?: AbortSignal) {
-    return this.read(`/platform/parameters${queryString(params)}`, parameterPageSchema, signal)
+  async listPlatformParameters(params: DirectoryPage, signal?: AbortSignal) {
+    return this.read(
+      `/platform/parameters${directoryQuery(params, 'page')}`,
+      parameterPageSchema,
+      signal,
+    )
   }
 
-  async listOrganizationParameters(org: string, params: PageParams, signal?: AbortSignal) {
+  async listOrganizationParameters(org: string, params: DirectoryPage, signal?: AbortSignal) {
     return this.read(
-      `${organizationPath(org)}/parameters${queryString(params)}`,
+      `${organizationPath(org)}/parameters${directoryQuery(params, 'page')}`,
       parameterPageSchema,
       signal,
     )
@@ -269,9 +274,9 @@ export abstract class BusinessClient extends DictionaryClient {
     return result
   }
 
-  async listPlatformAnnouncements(params: PageParams, signal?: AbortSignal) {
+  async listPlatformAnnouncements(params: DirectoryAnnouncement, signal?: AbortSignal) {
     const data = await this.read(
-      `/platform/announcements${queryString(params)}`,
+      `/platform/announcements${directoryQuery(params, 'announcement')}`,
       announcementPageSchema,
       signal,
     )
@@ -279,9 +284,13 @@ export abstract class BusinessClient extends DictionaryClient {
     return data
   }
 
-  async listOrganizationAnnouncements(org: string, params: PageParams, signal?: AbortSignal) {
+  async listOrganizationAnnouncements(
+    org: string,
+    params: DirectoryAnnouncement,
+    signal?: AbortSignal,
+  ) {
     const data = await this.read(
-      `${organizationPath(org)}/announcements${queryString(params)}`,
+      `${organizationPath(org)}/announcements${directoryQuery(params, 'announcement')}`,
       announcementPageSchema,
       signal,
     )
@@ -428,9 +437,9 @@ export abstract class BusinessClient extends DictionaryClient {
     requireValue(data.id === id && data.scope === scope)
   }
 
-  async listPublishedAnnouncements(params: PageParams, signal?: AbortSignal) {
+  async listPublishedAnnouncements(params: DirectoryPage, signal?: AbortSignal) {
     const data = await this.read(
-      `/published-announcements${queryString(params)}`,
+      `/published-announcements${directoryQuery(params, 'page')}`,
       publishedAnnouncementPageSchema,
       signal,
     )
@@ -440,11 +449,11 @@ export abstract class BusinessClient extends DictionaryClient {
 
   async listPublishedOrganizationAnnouncements(
     org: string,
-    params: PageParams,
+    params: DirectoryPage,
     signal?: AbortSignal,
   ) {
     return this.read(
-      `${organizationPath(org)}/published-announcements${queryString(params)}`,
+      `${organizationPath(org)}/published-announcements${directoryQuery(params, 'page')}`,
       publishedAnnouncementPageSchema,
       signal,
     )

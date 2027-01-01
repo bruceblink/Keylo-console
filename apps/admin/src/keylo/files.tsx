@@ -16,6 +16,8 @@ import {
 } from './business-ui'
 import { BusinessWriteNotice, useBusinessWrite } from './business-write'
 import { keyloClient } from './client'
+import { DirectoryListFilter } from './directory-list-filter'
+import type { DirectoryPage } from './directory-query'
 import { ErrorNotice, useFeedback } from './feedback'
 import { useFileDeletion, type FileDetail } from './file-deletion'
 import { useOperationScope } from './member-write'
@@ -207,6 +209,25 @@ function FileList({
   )
 }
 
+function useFileDirectory(scope: BusinessScope, org: string, id: string | undefined) {
+  const [filters, setFilters] = useState<DirectoryPage>({})
+  const list = useBusinessList(
+    scope,
+    'files',
+    (page, signal) =>
+      keyloClient.listOrganizationFiles(org, { ...filters, page, page_size: 20 }, signal),
+    [filters],
+  )
+  const detail = useBusinessDetail(scope, 'files', id, (fileId, signal) =>
+    keyloClient.getOrganizationFile(org, fileId, signal),
+  )
+  function applyFilters(next: DirectoryPage) {
+    setFilters(next)
+    list.setPage(1)
+  }
+  return { list, detail, filters, applyFilters }
+}
+
 function OrganizationFiles({ scope, org }: { scope: BusinessScope; org: string }) {
   const access = useTransferAccess(scope)
   const writer = useBusinessWrite(scope, 'files')
@@ -217,12 +238,7 @@ function OrganizationFiles({ scope, org }: { scope: BusinessScope; org: string }
   const preparation = useFeedback()
   const begin = useOperationScope()
   const download = useTransferDownload()
-  const list = useBusinessList(scope, 'files', (page, signal) =>
-    keyloClient.listOrganizationFiles(org, { page, page_size: 20 }, signal),
-  )
-  const detail = useBusinessDetail(scope, 'files', id, (fileId, signal) =>
-    keyloClient.getOrganizationFile(org, fileId, signal),
-  )
+  const { list, detail, filters, applyFilters } = useFileDirectory(scope, org, id)
   const deletion = useFileDeletion({ scope, org, id, setId, list, detail })
 
   function close() {
@@ -286,6 +302,11 @@ function OrganizationFiles({ scope, org }: { scope: BusinessScope; org: string }
     >
       {!upload && <BusinessWriteNotice writer={writer} />}
       {!id && <BusinessWriteNotice writer={deletion.writer} />}
+      <DirectoryListFilter
+        label={m.keylo_directory_file_search()}
+        value={filters}
+        onApply={applyFilters}
+      />
       <FileList list={list} select={setId} />
       <FileDetailsDialog
         open={Boolean(id)}

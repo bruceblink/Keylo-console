@@ -1,4 +1,12 @@
 {
+  "keylo_directory_member_search": "搜索成员用户名",
+  "keylo_directory_role_search": "搜索角色名称",
+  "keylo_directory_file_search": "搜索文件名",
+  "keylo_directory_announcement_search": "搜索公告标题",
+  "keylo_directory_parameter_search": "搜索参数键",
+  "keylo_parameter_welcome_message": "工作台欢迎语",
+  "keylo_parameter_announcement_limit": "工作台公告数量上限",
+  "keylo_parameter_show_activity": "工作台显示活动",
   "keylo_navigation_audit": "审计日志",
   "keylo_navigation_certificates": "证书与身份",
   "keylo_navigation_published": "已发布公告",

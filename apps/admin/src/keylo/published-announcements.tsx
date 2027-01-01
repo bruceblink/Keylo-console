@@ -6,7 +6,10 @@ import { useState } from 'react'
 import { currentBusinessScope, resourcesEnabled } from './business-access'
 import { readBusinessScope } from './business-read'
 import { keyloClient } from './client'
+import { DirectoryListFilter } from './directory-list-filter'
+import type { DirectoryPage } from './directory-query'
 import { ErrorNotice, useRetrySeconds } from './feedback'
+import { ListEmptyState, ListPanel } from './list-panel'
 import { AccessNotice } from './org-route'
 import { PageHeader, Pagination } from './org-ui'
 import { PageLoading } from './page-loading'
@@ -36,6 +39,7 @@ function PublishedAnnouncementsContent() {
       ? `${m.keylo_current_org()}: ${session?.organizations.find((org) => org.id === organizationId)?.name ?? organizationId}`
       : m.keylo_scope_platform()
   const [page, setPage] = useState(1)
+  const [filters, setFilters] = useState<DirectoryPage>({})
   usePageTitle(m.keylo_published_page())
   const enabled =
     resourcesEnabled(bootstrap) &&
@@ -44,17 +48,25 @@ function PublishedAnnouncementsContent() {
     !organizationUncertain &&
     !deniedPaths.includes('/inbox/announcements')
   const query = useQuery({
-    queryKey: ['keylo', 'published-announcements', scope.type, organizationId, scopeVersion, page],
+    queryKey: [
+      'keylo',
+      'published-announcements',
+      scope.type,
+      organizationId,
+      scopeVersion,
+      filters,
+      page,
+    ],
     queryFn: ({ signal }) =>
       readBusinessScope(
         () =>
           scope.type === 'organization'
             ? keyloClient.listPublishedOrganizationAnnouncements(
                 organizationId,
-                { page, page_size: 20 },
+                { ...filters, page, page_size: 20 },
                 signal,
               )
-            : keyloClient.listPublishedAnnouncements({ page, page_size: 20 }, signal),
+            : keyloClient.listPublishedAnnouncements({ ...filters, page, page_size: 20 }, signal),
         scopeVersion,
         '/inbox/announcements',
       ),
@@ -82,37 +94,47 @@ function PublishedAnnouncementsContent() {
     <div className="flex min-w-0 flex-1 flex-col gap-6">
       <PageHeader title={m.keylo_published_page()} description={m.keylo_published_description()} />
       <p className="text-muted-foreground text-sm wrap-anywhere">{scopeLabel}</p>
-      {query.isPending && <PageLoading />}
-      {query.isError && (
-        <div className="grid justify-items-start gap-3">
-          <ErrorNotice error={query.error} seconds={seconds} />
-          <Button
-            variant="outline"
-            disabled={Boolean(seconds)}
-            onClick={() => void query.refetch()}
-          >
-            {m.keylo_retry()}
-          </Button>
-        </div>
-      )}
-      {!query.isError &&
-        query.data &&
-        (query.data.items.length ? (
-          <>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {query.data.items.map((item) => (
-                <PublishedAnnouncementCard key={`${item.scope}:${item.id}`} announcement={item} />
-              ))}
-            </div>
-            <Pagination
-              pagination={query.data.pagination}
-              onPageChange={setPage}
-              disabled={query.isFetching || Boolean(seconds)}
-            />
-          </>
-        ) : (
-          <p className="text-muted-foreground">{m.keylo_published_empty()}</p>
-        ))}
+      <ListPanel>
+        <DirectoryListFilter
+          label={m.keylo_directory_announcement_search()}
+          value={filters}
+          onApply={(next) => {
+            setFilters(next)
+            setPage(1)
+          }}
+        />
+        {query.isPending && <PageLoading />}
+        {query.isError && (
+          <div className="grid justify-items-start gap-3">
+            <ErrorNotice error={query.error} seconds={seconds} />
+            <Button
+              variant="outline"
+              disabled={Boolean(seconds)}
+              onClick={() => void query.refetch()}
+            >
+              {m.keylo_retry()}
+            </Button>
+          </div>
+        )}
+        {!query.isError &&
+          query.data &&
+          (query.data.items.length ? (
+            <>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {query.data.items.map((item) => (
+                  <PublishedAnnouncementCard key={`${item.scope}:${item.id}`} announcement={item} />
+                ))}
+              </div>
+              <Pagination
+                pagination={query.data.pagination}
+                onPageChange={setPage}
+                disabled={query.isFetching || Boolean(seconds)}
+              />
+            </>
+          ) : (
+            <ListEmptyState>{m.keylo_published_empty()}</ListEmptyState>
+          ))}
+      </ListPanel>
     </div>
   )
 }

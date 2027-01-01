@@ -79,9 +79,12 @@ describe('组织角色详情与关联成员', () => {
       expect(result).toMatchObject({ status: 'rejected', reason: { code: 'invalid_path' } })
     }
     const invalidPages = await Promise.allSettled(
-      [{ page: 0 }, { page_size: 101 }, { page: 1, q: 'member' }].map((params) =>
-        client.listOrganizationRoleMembers('org', role.id, params),
-      ),
+      [
+        { page: 0 },
+        { page_size: 101 },
+        { page: 1, q: 'member\n' },
+        { page: 1, extra: 'member' },
+      ].map((params) => client.listOrganizationRoleMembers('org', role.id, params)),
     )
     for (const result of invalidPages) {
       expect(result).toMatchObject({ status: 'rejected', reason: { code: 'invalid_input' } })

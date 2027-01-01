@@ -4,11 +4,14 @@ import { ClipboardList, Eye, RefreshCw, UserPlus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import type { Member, MemberPage } from './contracts'
+import { DirectoryListFilter, memberStatusOptions } from './directory-list-filter'
+import type { DirectoryMember } from './directory-query'
 import { ErrorNotice, useRetrySeconds } from './feedback'
 import { InvitationHistoryDrawer } from './invitation-history-drawer'
 import {
   ListBody,
   ListCell,
+  ListEmptyState,
   ListHead,
   ListHeader,
   ListPanel,
@@ -204,16 +207,17 @@ function MemberResults({
               onDetail={onDetail}
             />
           ) : (
-            <div className="grid justify-items-center gap-3 py-16">
-              <p className="text-muted-foreground text-center text-sm">
-                {roleFiltered ? m.keylo_role_members_empty() : m.keylo_member_empty()}
-              </p>
-              {data.pagination.page > 1 && (
-                <Button variant="outline" onClick={onFirstPage}>
-                  {m.keylo_role_first_page()}
-                </Button>
-              )}
-            </div>
+            <ListEmptyState
+              action={
+                data.pagination.page > 1 && (
+                  <Button variant="outline" onClick={onFirstPage}>
+                    {m.keylo_role_first_page()}
+                  </Button>
+                )
+              }
+            >
+              {roleFiltered ? m.keylo_role_members_empty() : m.keylo_member_empty()}
+            </ListEmptyState>
           )}
           <ListPanelFooter>
             <Pagination
@@ -359,54 +363,67 @@ function MemberNotices({
   ) : null
 }
 
-function MembersHeader({
+function MemberDirectoryToolbar({
   refreshing,
   locked,
   showInvite,
   showHistory,
-  onRefresh,
+  showFilters,
+  filters,
   trigger,
-  setInvite,
-  setHistory,
+  onRefresh,
+  onInvite,
+  onHistory,
+  onApply,
 }: {
   refreshing: boolean
   locked: boolean
   showInvite: boolean
   showHistory: boolean
-  onRefresh: () => void
+  showFilters: boolean
+  filters: DirectoryMember
   trigger: { current: HTMLButtonElement | null }
-  setInvite: (value: boolean) => void
-  setHistory: (value: boolean) => void
+  onRefresh: () => void
+  onInvite: () => void
+  onHistory: () => void
+  onApply: (filters: DirectoryMember) => void
 }) {
   return (
-    <MemberListHeader
-      refreshing={refreshing}
-      locked={locked}
-      showInvite={showInvite}
-      showHistory={showHistory}
-      onRefresh={onRefresh}
-      onInvite={(button) => {
-        trigger.current = button
-        setInvite(true)
-      }}
-      onHistory={(button) => {
-        trigger.current = button
-        setHistory(true)
-      }}
-    />
+    <>
+      <MemberListHeader
+        refreshing={refreshing}
+        locked={locked}
+        showInvite={showInvite}
+        showHistory={showHistory}
+        onRefresh={onRefresh}
+        onInvite={(button) => {
+          trigger.current = button
+          onInvite()
+        }}
+        onHistory={(button) => {
+          trigger.current = button
+          onHistory()
+        }}
+      />
+      {showFilters && (
+        <DirectoryListFilter
+          label={m.keylo_directory_member_search()}
+          value={filters}
+          options={memberStatusOptions()}
+          onApply={onApply}
+        />
+      )}
+    </>
   )
 }
 
-function MembersContent({ organizationId, search }: { organizationId: string; search: string }) {
+function useMemberDirectory(organizationId: string, search: string) {
   const [page, setPage] = useState(1)
-  const [invite, setInvite] = useState(false)
-  const [history, setHistory] = useState(false)
-  const [recipient, setRecipient] = useState<string>()
-  const [member, setMember] = useState<Member>()
-  const [detailId, setDetailId] = useState<string>()
-  const [resume, setResume] = useState<{ draft: RoleResume; error: unknown }>()
-  const { can } = useOrgAccess()
+  const [filters, setFilters] = useState<DirectoryMember>({})
   const filter = useRoleMemberFilter(organizationId, search)
+  const query = useMemberListQuery(organizationId, page, filter, filters)
+  const seconds = useRetrySeconds(query.error, query.errorUpdatedAt)
+  const { can } = useOrgAccess()
   const session = useKeylo((state) => state.session)
   const organizationName =
     session?.organizations.find((org) => org.id === organizationId)?.name ?? organizationId
@@ -414,18 +431,42 @@ function MembersContent({ organizationId, search }: { organizationId: string; se
     can('organization.members.read') &&
     can('organization.invitations.create') &&
     session?.active_organization_id === organizationId
+  function applyFilters(next: DirectoryMember) {
+    setFilters(next)
+    setPage(1)
+  }
+  return {
+    query,
+    filter,
+    filters,
+    setPage,
+    seconds,
+    applyFilters,
+    organizationName,
+    canViewInvitations,
+  }
+}
+
+function MembersContent({ organizationId, search }: { organizationId: string; search: string }) {
+  const directory = useMemberDirectory(organizationId, search)
+  const { query, filter, filters, setPage, seconds, applyFilters } = directory
+  const [invite, setInvite] = useState(false)
+  const [history, setHistory] = useState(false)
+  const [recipient, setRecipient] = useState<string>()
+  const [member, setMember] = useState<Member>()
+  const [detailId, setDetailId] = useState<string>()
+  const [resume, setResume] = useState<{ draft: RoleResume; error: unknown }>()
+  const { can } = useOrgAccess()
   const noticeState = useMemberNotice(organizationId)
   const { notice, publish, acknowledged } = noticeState
   const locked = notice?.status === 'unknown' && !acknowledged
   const canManage =
     can('organization.members.roles.write') && can('organization.roles.read') && !locked
-  const query = useMemberListQuery(organizationId, page, filter)
   const { trigger, filterNotice, restore } = useMemberFocus(
     Boolean(filter.role),
     query.data,
     Boolean(member || detailId || invite || history),
   )
-  const seconds = useRetrySeconds(query.error, query.errorUpdatedAt)
   function close() {
     setInvite(false)
     setHistory(false)
@@ -437,7 +478,7 @@ function MembersContent({ organizationId, search }: { organizationId: string; se
   }
   // 重新邀请结束后重新打开记录，读取服务端最新结果。
   function closeInvite() {
-    if (recipient && canViewInvitations) {
+    if (recipient && directory.canViewInvitations) {
       setInvite(false)
       setRecipient(undefined)
       setHistory(true)
@@ -448,15 +489,18 @@ function MembersContent({ organizationId, search }: { organizationId: string; se
   return (
     <div className="flex min-w-0 flex-1 flex-col">
       <ListPanel fill>
-        <MembersHeader
+        <MemberDirectoryToolbar
           refreshing={!filter.ready || query.isFetching || Boolean(seconds)}
           locked={locked}
           showInvite={filter.role === undefined}
-          showHistory={canViewInvitations}
-          onRefresh={() => void query.refetch()}
+          showHistory={directory.canViewInvitations}
+          showFilters={filter.ready && can('organization.members.read')}
+          filters={filters}
           trigger={trigger}
-          setInvite={setInvite}
-          setHistory={setHistory}
+          onRefresh={() => void query.refetch()}
+          onInvite={() => setInvite(true)}
+          onHistory={() => setHistory(true)}
+          onApply={applyFilters}
         />
         <MemberNotices
           noticeState={noticeState}
@@ -495,10 +539,10 @@ function MembersContent({ organizationId, search }: { organizationId: string; se
       </ListPanel>
       <MemberDialogs
         organizationId={organizationId}
-        organizationName={organizationName}
+        organizationName={directory.organizationName}
         invite={invite && can('organization.invitations.create')}
         recipient={recipient}
-        history={history && canViewInvitations}
+        history={history && directory.canViewInvitations}
         detailId={detailId}
         locked={locked}
         member={member && can('organization.members.roles.read') ? member : undefined}

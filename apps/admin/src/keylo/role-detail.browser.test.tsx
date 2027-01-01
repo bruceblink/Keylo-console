@@ -249,10 +249,13 @@ test('筛选说明和成员角色弹窗在成员移出后恢复焦点', async ()
   await trigger.click()
   const dialog = page.getByRole('dialog', { name: '成员角色' })
   await expect.element(dialog.getByRole('button', { name: '取消' })).toBeVisible()
-  keyloQueries.setQueryData([...organizationKey(org), 'members', 'role', role.id, 1], {
-    items: [],
-    pagination: { ...pagination, total: 0, total_pages: 0 },
-  })
+  keyloQueries.setQueryData(
+    [...organizationKey(org), 'members', 'role', role.id, useKeylo.getState().scopeVersion, {}, 1],
+    {
+      items: [],
+      pagination: { ...pagination, total: 0, total_pages: 0 },
+    },
+  )
   await expect.element(trigger).not.toBeInTheDocument()
   await dialog.getByRole('button', { name: '取消' }).click()
   await expect.element(page.getByRole('link', { name: '清除筛选' })).toHaveFocus()

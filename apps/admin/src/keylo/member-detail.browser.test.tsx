@@ -149,7 +149,13 @@ test('手动刷新详情同步当前成员列表', async () => {
   await trigger().click()
   await expect.element(page.getByText(member.user_id, { exact: true })).toBeVisible()
   await page.getByRole('button', { name: m.keylo_member_refresh_detail() }).click()
-  await expect.element(page.getByText(m.keylo_member_disabled(), { exact: true })).toBeVisible()
+  await expect
+    .element(
+      page
+        .getByRole('dialog', { name: '成员详情' })
+        .getByText(m.keylo_member_disabled(), { exact: true }),
+    )
+    .toBeVisible()
   await expect.poll(() => list.mock.calls.length).toBeGreaterThan(1)
 })
 

@@ -28,6 +28,8 @@ import {
 } from './business-ui'
 import { BusinessWriteNotice, useBusinessWrite } from './business-write'
 import { KeyloError, keyloClient } from './client'
+import { announcementStatusOptions, DirectoryListFilter } from './directory-list-filter'
+import type { DirectoryAnnouncement } from './directory-query'
 import { ErrorNotice } from './feedback'
 import { ListStatus } from './list-panel'
 
@@ -211,21 +213,30 @@ function useAnnouncementRecords(scope: BusinessScope) {
   const [id, setId] = useState<string>()
   const [etag, setEtag] = useState('')
   const [latest, setLatest] = useState<{ data: Announcement; etag: string }>()
-  const list = useBusinessList(scope, 'announcements', (page, signal) =>
-    scope.type === 'platform'
-      ? keyloClient.listPlatformAnnouncements({ page, page_size: 20 }, signal)
-      : keyloClient.listOrganizationAnnouncements(
-          scope.organizationId,
-          { page, page_size: 20 },
-          signal,
-        ),
+  const [filters, setFilters] = useState<DirectoryAnnouncement>({})
+  const list = useBusinessList(
+    scope,
+    'announcements',
+    (page, signal) =>
+      scope.type === 'platform'
+        ? keyloClient.listPlatformAnnouncements({ ...filters, page, page_size: 20 }, signal)
+        : keyloClient.listOrganizationAnnouncements(
+            scope.organizationId,
+            { ...filters, page, page_size: 20 },
+            signal,
+          ),
+    [filters],
   )
   const detail = useBusinessDetail(scope, 'announcements', id, (key, signal) =>
     scope.type === 'platform'
       ? keyloClient.getPlatformAnnouncement(key, signal)
       : keyloClient.getOrganizationAnnouncement(scope.organizationId, key, signal),
   )
-  return { list, detail, id, setId, etag, setEtag, latest, setLatest }
+  function applyFilters(next: DirectoryAnnouncement) {
+    setFilters(next)
+    list.setPage(1)
+  }
+  return { list, detail, id, setId, etag, setEtag, latest, setLatest, filters, applyFilters }
 }
 
 function useAnnouncementsPage(scope: BusinessScope) {
@@ -236,8 +247,8 @@ function useAnnouncementsPage(scope: BusinessScope) {
   const [target, setTarget] = useState<AnnouncementStatus>()
   const [invalid, setInvalid] = useState(false)
   const [confirm, setConfirm] = useState(false)
-  const { list, detail, id, setId, etag, setEtag, latest, setLatest } =
-    useAnnouncementRecords(scope)
+  const records = useAnnouncementRecords(scope)
+  const { detail, id, setId, etag, setEtag, setLatest } = records
   const { submitApproval, approvalChanged, checkingApproval, resetApproval } =
     useAnnouncementApproval({
       scope,
@@ -323,24 +334,19 @@ function useAnnouncementsPage(scope: BusinessScope) {
     )
   }
   return {
+    ...records,
     access,
     writer,
-    setId,
     mode,
     setMode,
     draft,
     setDraft,
-    setEtag,
-    latest,
-    setLatest,
     target,
     setTarget,
     invalid,
     setInvalid,
     confirm,
     setConfirm,
-    list,
-    detail,
     close,
     edit,
     status,
@@ -375,6 +381,12 @@ export function AnnouncementsPage({ scope }: { scope: BusinessScope }) {
       }
     >
       {!mode && <BusinessWriteNotice writer={writer} />}
+      <DirectoryListFilter
+        label={m.keylo_directory_announcement_search()}
+        value={model.filters}
+        options={announcementStatusOptions()}
+        onApply={model.applyFilters}
+      />
       <BusinessTable
         list={list}
         columns={[

@@ -8,7 +8,7 @@ import {
   strongEtag,
   writeHeaders,
 } from './business-client-support'
-import { type PageParams } from './contracts'
+import { directoryQuery, type DirectoryPage } from './directory-query'
 import {
   approvalWorkflowKindSchema,
   approvalWorkflowSchema,
@@ -162,9 +162,9 @@ export abstract class Phase05Client {
     return { data, etag: strongEtag(headers) }
   }
 
-  async listOrganizationFiles(org: string, params: PageParams, signal?: AbortSignal) {
+  async listOrganizationFiles(org: string, params: DirectoryPage, signal?: AbortSignal) {
     return this.phaseRead(
-      organizationPath(org) + '/files' + queryString(params),
+      organizationPath(org) + '/files' + directoryQuery(params, 'page'),
       organizationFilePageSchema,
       signal,
     )

@@ -4,6 +4,7 @@ import { skipToken, useQuery } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
 
 import { KeyloError, keyloClient } from './client'
+import type { DirectoryMember } from './directory-query'
 import { ErrorNotice, useRetrySeconds } from './feedback'
 import { organizationKey, readOrganization } from './member-queries'
 import { PageLink } from './navigation'
@@ -83,11 +84,20 @@ export function useMemberListQuery(
   organization: string,
   page: number,
   filter: ReturnType<typeof useRoleMemberFilter>,
+  filters: DirectoryMember,
 ) {
   const { can, handleError } = useOrgAccess()
+  const version = useKeylo((state) => state.scopeVersion)
   const role = filter.role
   return useQuery({
-    queryKey: [...organizationKey(organization), 'members', ...(role ? ['role', role] : []), page],
+    queryKey: [
+      ...organizationKey(organization),
+      'members',
+      ...(role ? ['role', role] : []),
+      version,
+      filters,
+      page,
+    ],
     queryFn: !filter.ready
       ? skipToken
       : ({ signal }) =>
@@ -97,12 +107,12 @@ export function useMemberListQuery(
                 ? keyloClient.listOrganizationRoleMembers(
                     organization,
                     role,
-                    { page, page_size: 20 },
+                    { ...filters, page, page_size: 20 },
                     signal,
                   )
                 : keyloClient.listOrganizationMembers(
                     organization,
-                    { page, page_size: 20 },
+                    { ...filters, page, page_size: 20 },
                     signal,
                   ),
             handleError,

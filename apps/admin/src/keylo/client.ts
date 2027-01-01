@@ -30,7 +30,6 @@ import {
   memberRolesSchema,
   memberSchema,
   operationSchema,
-  pageParamsSchema,
   pendingSchema,
   proofSchema,
   rolePageSchema,
@@ -42,10 +41,10 @@ import {
   type InstallationRequest,
   type InvitationRequest,
   type LoginRequest,
-  type PageParams,
   type ReplaceRolesRequest,
   type Role,
 } from './contracts'
+import { directoryQuery, type DirectoryMember } from './directory-query'
 import { OrganizationApplicationClient } from './organization-application-client'
 import {
   applicationParamsSchema,
@@ -312,9 +311,9 @@ export class KeyloClient extends OrganizationApplicationClient {
     this.clear()
   }
 
-  async listOrganizationMembers(org: string, params: PageParams, signal?: AbortSignal) {
+  async listOrganizationMembers(org: string, params: DirectoryMember, signal?: AbortSignal) {
     const { data } = await this.request(
-      `${organizationPath(org)}/members${queryString(params)}`,
+      `${organizationPath(org)}/members${directoryQuery(params, 'member')}`,
       memberPageSchema,
       'GET',
       undefined,
@@ -365,9 +364,9 @@ export class KeyloClient extends OrganizationApplicationClient {
     return data
   }
 
-  async listOrganizationRoles(org: string, params: PageParams, signal?: AbortSignal) {
+  async listOrganizationRoles(org: string, params: DirectoryMember, signal?: AbortSignal) {
     const { data } = await this.request(
-      `${organizationPath(org)}/roles${queryString(params)}`,
+      `${organizationPath(org)}/roles${directoryQuery(params, 'member')}`,
       rolePageSchema,
       'GET',
       undefined,
@@ -399,13 +398,12 @@ export class KeyloClient extends OrganizationApplicationClient {
   async listOrganizationRoleMembers(
     org: string,
     role: string,
-    params: PageParams,
+    params: DirectoryMember,
     signal?: AbortSignal,
   ) {
     const path = organizationRolePath(org, role)
-    const page = inputValue(pageParamsSchema, params)
     const { data } = await this.request(
-      `${path}/members${queryString(page)}`,
+      `${path}/members${directoryQuery(params, 'member')}`,
       memberPageSchema,
       'GET',
       undefined,

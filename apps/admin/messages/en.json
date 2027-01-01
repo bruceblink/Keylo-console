@@ -1,4 +1,12 @@
 {
+  "keylo_directory_member_search": "Search member usernames",
+  "keylo_directory_role_search": "Search role names",
+  "keylo_directory_file_search": "Search file names",
+  "keylo_directory_announcement_search": "Search announcement titles",
+  "keylo_directory_parameter_search": "Search parameter keys",
+  "keylo_parameter_welcome_message": "Workbench welcome message",
+  "keylo_parameter_announcement_limit": "Workbench announcement limit",
+  "keylo_parameter_show_activity": "Show workbench activity",
   "keylo_navigation_audit": "Audit log",
   "keylo_navigation_certificates": "Certificates and identities",
   "keylo_navigation_published": "Published announcements",

@@ -1,5 +1,6 @@
 import './org-contract-cases'
 import './invitation-history-contract-cases'
+import './directory-query-contract-cases'
 import './console-workspaces-contract-cases'
 import './organization-applications-contract-cases'
 import './application-oidc-contract-cases'

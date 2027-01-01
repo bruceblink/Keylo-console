@@ -10,7 +10,15 @@ import { ChevronDown, Eye, Pencil } from 'lucide-react'
 import { useRef } from 'react'
 
 import type { Role } from './contracts'
-import { ListBody, ListCell, ListHead, ListHeader, ListRow, ListTable } from './list-panel'
+import {
+  ListBody,
+  ListCell,
+  ListEmptyState,
+  ListHead,
+  ListHeader,
+  ListRow,
+  ListTable,
+} from './list-panel'
 import {
   canManageRole,
   RoleOrigin,
@@ -90,9 +98,7 @@ export function RolesList({
   onEdit: (role: Role, trigger: HTMLButtonElement) => void
 }) {
   if (!roles.length) {
-    return (
-      <p className="text-muted-foreground py-16 text-center text-sm">{m.keylo_roles_empty()}</p>
-    )
+    return <ListEmptyState>{m.keylo_roles_empty()}</ListEmptyState>
   }
   return (
     <ListTable label={m.keylo_roles_page()}>
