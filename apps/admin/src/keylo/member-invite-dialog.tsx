@@ -18,20 +18,21 @@ import { readScopedOperation, scopedProtectedWrite, useOperationScope } from './
 import { createOperationId, executeOperation } from './operation'
 import { useOrgAccess } from './org-access'
 
-export function MemberInviteDialog({
+function useInviteSubmission({
   organizationId,
-  organizationName,
+  recipient,
   onClose,
   publish,
+  setOpen,
+  setInvalid,
 }: {
   organizationId: string
-  organizationName: string
+  recipient: string
   onClose: () => void
   publish: (notice: MemberNotice) => void
+  setOpen: (open: boolean) => void
+  setInvalid: (invalid: boolean) => void
 }) {
-  const [open, setOpen] = useState(true)
-  const [recipient, setRecipient] = useState('')
-  const [invalid, setInvalid] = useState(false)
   const feedback = useFeedback()
   const begin = useOperationScope()
   const { handleError } = useOrgAccess()
@@ -86,6 +87,34 @@ export function MemberInviteDialog({
     })
   }
 
+  return { feedback, submit }
+}
+
+export function MemberInviteDialog({
+  organizationId,
+  organizationName,
+  initialRecipient,
+  onClose,
+  publish,
+}: {
+  organizationId: string
+  organizationName: string
+  initialRecipient?: string
+  onClose: () => void
+  publish: (notice: MemberNotice) => void
+}) {
+  const [open, setOpen] = useState(true)
+  const [recipient, setRecipient] = useState(initialRecipient ?? '')
+  const [invalid, setInvalid] = useState(false)
+  const { feedback, submit } = useInviteSubmission({
+    organizationId,
+    recipient,
+    onClose,
+    publish,
+    setOpen,
+    setInvalid,
+  })
+
   return (
     <Dialog
       open={open}
@@ -101,6 +130,9 @@ export function MemberInviteDialog({
           <DialogDescription>{m.keylo_invite_description()}</DialogDescription>
         </DialogHeader>
         <p className="min-w-0 text-sm font-medium wrap-anywhere">{organizationName}</p>
+        {initialRecipient && (
+          <p className="text-muted-foreground text-sm">{m.keylo_invitation_history_warning()}</p>
+        )}
         <form
           noValidate
           className="grid gap-4"

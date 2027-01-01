@@ -12,6 +12,11 @@ import {
   segment,
   strongEtag,
 } from './business-client-support'
+import {
+  invitationHistoryPageSchema,
+  invitationHistoryParamsSchema,
+  type InvitationHistoryParams,
+} from './invitation-history-contracts'
 export { KeyloError } from './business-client-support'
 
 import {
@@ -459,6 +464,30 @@ export class KeyloClient extends OrganizationApplicationClient {
     }
     requireRoleOrganization(org, data.protected_roles)
     return { data, etag: strongEtag(headers) }
+  }
+
+  async listOrganizationInvitations(
+    org: string,
+    params: InvitationHistoryParams,
+    signal?: AbortSignal,
+  ) {
+    const input = inputValue(invitationHistoryParamsSchema, params)
+    const query = new URLSearchParams()
+    for (const key of ['page', 'page_size', 'q', 'status'] as const) {
+      if (input[key] !== undefined) {
+        query.set(key, String(input[key]))
+      }
+    }
+    const { data } = await this.request(
+      `${organizationPath(org)}/invitations${query.size ? `?${query}` : ''}`,
+      invitationHistoryPageSchema,
+      'GET',
+      undefined,
+      45000,
+      [200],
+      { signal },
+    )
+    return data
   }
 
   async inviteMember(org: string, input: InvitationRequest, operationId: string, proof?: string) {

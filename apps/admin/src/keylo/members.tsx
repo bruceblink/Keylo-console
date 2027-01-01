@@ -1,10 +1,11 @@
 import { Button } from '@/components/ui/button'
 import { m } from '@/paraglide/messages.js'
-import { Eye, RefreshCw, UserPlus } from 'lucide-react'
+import { ClipboardList, Eye, RefreshCw, UserPlus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import type { Member, MemberPage } from './contracts'
 import { ErrorNotice, useRetrySeconds } from './feedback'
+import { InvitationHistoryDrawer } from './invitation-history-drawer'
 import {
   ListBody,
   ListCell,
@@ -37,14 +38,18 @@ function MemberListHeader({
   refreshing,
   locked,
   showInvite,
+  showHistory,
   onRefresh,
   onInvite,
+  onHistory,
 }: {
   refreshing: boolean
   locked: boolean
   showInvite: boolean
+  showHistory: boolean
   onRefresh: () => void
   onInvite: (button: HTMLButtonElement) => void
+  onHistory: (button: HTMLButtonElement) => void
 }) {
   return (
     <ListPanelToolbar>
@@ -62,6 +67,12 @@ function MemberListHeader({
             </Button>
             {showInvite && (
               <Can permission="organization.invitations.create">
+                {showHistory && (
+                  <Button variant="outline" onClick={(event) => onHistory(event.currentTarget)}>
+                    <ClipboardList aria-hidden="true" />
+                    {m.keylo_invitation_history_title()}
+                  </Button>
+                )}
                 <Button disabled={locked} onClick={(event) => onInvite(event.currentTarget)}>
                   <UserPlus aria-hidden="true" />
                   {m.keylo_invite_title()}
@@ -221,19 +232,33 @@ function MemberDialogs({
   organizationId,
   organizationName,
   invite,
+  recipient,
+  history,
+  detailId,
+  locked,
   member,
   allowEdit,
   resume,
   onClose,
+  onInviteClose,
+  onReinvite,
+  onDetailRefresh,
   publish,
 }: {
   organizationId: string
   organizationName: string
   invite: boolean
+  recipient?: string
+  history: boolean
+  detailId?: string
+  locked: boolean
   member?: Member
   allowEdit: boolean
   resume?: { draft: RoleResume; error: unknown }
   onClose: () => void
+  onInviteClose: () => void
+  onReinvite: (recipient: string) => void
+  onDetailRefresh: () => void
   publish: ReturnType<typeof useMemberNotice>['publish']
 }) {
   return (
@@ -242,7 +267,8 @@ function MemberDialogs({
         <MemberInviteDialog
           organizationId={organizationId}
           organizationName={organizationName}
-          onClose={onClose}
+          initialRecipient={recipient}
+          onClose={onInviteClose}
           publish={publish}
         />
       )}
@@ -256,6 +282,20 @@ function MemberDialogs({
           publish={publish}
         />
       )}
+      {history && (
+        <InvitationHistoryDrawer
+          organizationId={organizationId}
+          locked={locked}
+          onClose={onClose}
+          onReinvite={onReinvite}
+        />
+      )}
+      <MemberDetailDrawer
+        organizationId={organizationId}
+        memberId={detailId}
+        onClose={onClose}
+        onRefreshList={onDetailRefresh}
+      />
     </>
   )
 }
@@ -294,9 +334,74 @@ function useMemberFocus(filtered: boolean, data: MemberPage | undefined, dialogO
   return { trigger, filterNotice, restore }
 }
 
+function MemberNotices({
+  noticeState,
+  canManage,
+  onResume,
+}: {
+  noticeState: ReturnType<typeof useMemberNotice>
+  canManage: boolean
+  onResume: (draft: RoleResume, error: unknown, button: HTMLButtonElement) => void
+}) {
+  const { notice, publish, acknowledged, acknowledge } = noticeState
+  return notice ? (
+    <div className="p-4">
+      <MemberOperationNotice
+        key={notice.operationId}
+        notice={notice}
+        publish={publish}
+        acknowledged={acknowledged}
+        acknowledge={acknowledge}
+        canResume={canManage}
+        onResume={onResume}
+      />
+    </div>
+  ) : null
+}
+
+function MembersHeader({
+  refreshing,
+  locked,
+  showInvite,
+  showHistory,
+  onRefresh,
+  trigger,
+  setInvite,
+  setHistory,
+}: {
+  refreshing: boolean
+  locked: boolean
+  showInvite: boolean
+  showHistory: boolean
+  onRefresh: () => void
+  trigger: { current: HTMLButtonElement | null }
+  setInvite: (value: boolean) => void
+  setHistory: (value: boolean) => void
+}) {
+  return (
+    <MemberListHeader
+      refreshing={refreshing}
+      locked={locked}
+      showInvite={showInvite}
+      showHistory={showHistory}
+      onRefresh={onRefresh}
+      onInvite={(button) => {
+        trigger.current = button
+        setInvite(true)
+      }}
+      onHistory={(button) => {
+        trigger.current = button
+        setHistory(true)
+      }}
+    />
+  )
+}
+
 function MembersContent({ organizationId, search }: { organizationId: string; search: string }) {
   const [page, setPage] = useState(1)
   const [invite, setInvite] = useState(false)
+  const [history, setHistory] = useState(false)
+  const [recipient, setRecipient] = useState<string>()
   const [member, setMember] = useState<Member>()
   const [detailId, setDetailId] = useState<string>()
   const [resume, setResume] = useState<{ draft: RoleResume; error: unknown }>()
@@ -305,7 +410,12 @@ function MembersContent({ organizationId, search }: { organizationId: string; se
   const session = useKeylo((state) => state.session)
   const organizationName =
     session?.organizations.find((org) => org.id === organizationId)?.name ?? organizationId
-  const { notice, publish, acknowledged, acknowledge } = useMemberNotice(organizationId)
+  const canViewInvitations =
+    can('organization.members.read') &&
+    can('organization.invitations.create') &&
+    session?.active_organization_id === organizationId
+  const noticeState = useMemberNotice(organizationId)
+  const { notice, publish, acknowledged } = noticeState
   const locked = notice?.status === 'unknown' && !acknowledged
   const canManage =
     can('organization.members.roles.write') && can('organization.roles.read') && !locked
@@ -313,48 +423,50 @@ function MembersContent({ organizationId, search }: { organizationId: string; se
   const { trigger, filterNotice, restore } = useMemberFocus(
     Boolean(filter.role),
     query.data,
-    Boolean(member || detailId || invite),
+    Boolean(member || detailId || invite || history),
   )
   const seconds = useRetrySeconds(query.error, query.errorUpdatedAt)
-
   function close() {
     setInvite(false)
+    setHistory(false)
+    setRecipient(undefined)
     setMember(undefined)
     setDetailId(undefined)
     setResume(undefined)
     restore()
   }
-
+  // 重新邀请结束后重新打开记录，读取服务端最新结果。
+  function closeInvite() {
+    if (recipient && canViewInvitations) {
+      setInvite(false)
+      setRecipient(undefined)
+      setHistory(true)
+    } else {
+      close()
+    }
+  }
   return (
     <div className="flex min-w-0 flex-1 flex-col">
       <ListPanel fill>
-        <MemberListHeader
+        <MembersHeader
           refreshing={!filter.ready || query.isFetching || Boolean(seconds)}
           locked={locked}
           showInvite={filter.role === undefined}
+          showHistory={canViewInvitations}
           onRefresh={() => void query.refetch()}
-          onInvite={(button) => {
+          trigger={trigger}
+          setInvite={setInvite}
+          setHistory={setHistory}
+        />
+        <MemberNotices
+          noticeState={noticeState}
+          canManage={canManage}
+          onResume={(draft, error, button) => {
             trigger.current = button
-            setInvite(true)
+            setResume({ draft, error })
+            setMember(draft.member)
           }}
         />
-        {notice && (
-          <div className="p-4">
-            <MemberOperationNotice
-              key={notice.operationId}
-              notice={notice}
-              publish={publish}
-              acknowledged={acknowledged}
-              acknowledge={acknowledge}
-              canResume={canManage}
-              onResume={(draft, error, button) => {
-                trigger.current = button
-                setResume({ draft, error })
-                setMember(draft.member)
-              }}
-            />
-          </div>
-        )}
         <div ref={filterNotice}>
           <RoleMemberFilterNotice filter={filter} />
         </div>
@@ -385,17 +497,22 @@ function MembersContent({ organizationId, search }: { organizationId: string; se
         organizationId={organizationId}
         organizationName={organizationName}
         invite={invite && can('organization.invitations.create')}
+        recipient={recipient}
+        history={history && canViewInvitations}
+        detailId={detailId}
+        locked={locked}
         member={member && can('organization.members.roles.read') ? member : undefined}
         allowEdit={canManage}
         resume={resume}
         onClose={close}
+        onInviteClose={closeInvite}
+        onReinvite={(email) => {
+          setHistory(false)
+          setRecipient(email)
+          setInvite(true)
+        }}
+        onDetailRefresh={() => void query.refetch()}
         publish={publish}
-      />
-      <MemberDetailDrawer
-        organizationId={organizationId}
-        memberId={detailId}
-        onClose={close}
-        onRefreshList={() => void query.refetch()}
       />
     </div>
   )
