@@ -1,6 +1,22 @@
 # 账号恢复开发与验收
 
-## 当前状态
+## 正式版目标与本机配对结果
+
+Keylo Console 1.1.0 配对 Keylo 3.1.0。开发顺序见[双仓主计划第 10 节](https://github.com/bruceblink/Keylo/blob/main/docs/plans/01-keylo-development-plan.md#10-keylo-v31-后续计划)。
+当前 rc.1 仅覆盖 K31-01 和 K31-02。接下来依次验证管理员隔离、接管与组织授权、限时支持和跨仓发布条件。
+前端只展示后端返回的可用操作，不以界面隐藏代替服务端授权。
+
+2027-01-02（北京时间）在 Console `b2eb48efe1024b4c38e9fb9a1bebfd44e43b847b` 的基础上更新
+[配对清单](../../.github/keylo-openapi-pair.json)至 Keylo `fbacb90b67ae8c4d830af670a6ed29ae9b181f47`。
+规格为 OpenAPI 1.25.0，119 条路径、158 个唯一操作，文件摘要不变。
+
+使用 Node.js 24.22.2、pnpm 12.30.1 和正式构建产物。静态检查、构建、713 项单元测试和
+325 项浏览器组件测试通过。Playwright 契约测试 333 项通过，另 1 项真实 OIDC 场景跳过，未计入本次通过数。
+按下文邮箱用例，用本机回环 HTTP 同源代理、独立 PostgreSQL 17.12、
+真实 Keylo 和 Mailpit v1.21.8 运行无头 Chromium，1 项通过。旧密码和旧会话失效，
+原验证器登录与离线恢复码换绑成功。本轮未验证外部邮件投递、生产环境和正式发布。
+
+## K31-01 历史验收
 
 K31-01 的安装、本人验证器管理和登录前换绑已接入候选界面。Console 配对已合并至 Keylo
 `main` 的提交 [`0fd519539e0912318ad5923c2d8fe11a63e97923`](https://github.com/bruceblink/Keylo/commit/0fd519539e0912318ad5923c2d8fe11a63e97923)。
