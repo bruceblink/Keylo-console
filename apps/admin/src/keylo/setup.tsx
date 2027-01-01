@@ -71,7 +71,11 @@ export function SetupPage() {
         <p className="text-muted-foreground text-sm">{m.keylo_setup_intro()}</p>
       </header>
       <ErrorNotice error={feedback.error} seconds={feedback.seconds} />
-      {notInstalled && <p role="status">{m.keylo_not_installed()}</p>}
+      {notInstalled && (
+        <p role="status" className="auth-message">
+          {m.keylo_not_installed()}
+        </p>
+      )}
       {unknown ? (
         <div className="grid gap-3">
           <p>{m.keylo_install_unknown()}</p>
@@ -92,8 +96,20 @@ export function SetupPage() {
             disabled={feedback.busy || Boolean(feedback.seconds)}
             className="grid min-w-0 gap-4"
           >
-            <legend className="text-muted-foreground mb-3 text-sm" aria-live="polite">
+            <legend className="text-muted-foreground mb-4 w-full text-sm" aria-live="polite">
               {m.keylo_setup_step({ step: index + 1, total: steps.length })}
+              <span aria-hidden="true" className="mt-2 flex gap-1.5">
+                {steps.map((item, position) => (
+                  <span
+                    key={item}
+                    className={
+                      position <= index
+                        ? 'bg-primary h-1 flex-1 rounded-full'
+                        : 'bg-muted h-1 flex-1 rounded-full'
+                    }
+                  />
+                ))}
+              </span>
             </legend>
             <SetupStepFields
               step={step}
@@ -102,7 +118,7 @@ export function SetupPage() {
               secret={secret}
               onEnable={enableMfa}
             />
-            <div className="border-border flex flex-wrap items-center gap-2 border-t pt-4">
+            <div className="border-border flex flex-wrap items-center justify-end gap-2 border-t pt-4">
               {index > 0 && (
                 <Button
                   type="button"

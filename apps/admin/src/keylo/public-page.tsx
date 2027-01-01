@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { PublicAccount } from './public-account'
 import { consumePublicEntry, type PublicEntry } from './public-entry'
 import { PublicOidc } from './public-oidc'
+import { usePageTitle } from './title'
 
 /** 公共交接不初始化管理台会话。只允许顶层浏览器访问。 */
 function PublicPage({
@@ -18,14 +19,30 @@ function PublicPage({
   onLocaleChange: () => void
 }) {
   const blocked = typeof window !== 'undefined' && window.top !== window.self
+  const title =
+    entry.kind === 'oidc' || window.location.pathname === '/oidc/authorize'
+      ? m.keylo_public_authorize()
+      : entry.kind === 'verify' || window.location.pathname === '/account/email-verification'
+        ? m.keylo_public_verify()
+        : m.keylo_public_reset()
+  usePageTitle(title)
   return (
     <AuthFrame siteName="Keylo Console" onLocaleChange={onLocaleChange} localeKey={locale}>
       {blocked || entry.kind === 'invalid' ? (
-        <p role="alert">
-          {window.location.pathname === '/oidc/authorize'
-            ? m.keylo_public_oidc_invalid()
-            : m.keylo_public_invalid()}
-        </p>
+        <div className="grid gap-4">
+          <h1>{title}</h1>
+          <p role="alert" className="auth-message">
+            {window.location.pathname === '/oidc/authorize'
+              ? m.keylo_public_oidc_invalid()
+              : m.keylo_public_invalid()}
+          </p>
+          <a
+            className="text-muted-foreground hover:text-foreground w-fit text-sm underline underline-offset-4"
+            href="/sign-in"
+          >
+            {m.keylo_return_login()}
+          </a>
+        </div>
       ) : entry.kind === 'oidc' ? (
         <PublicOidc fields={entry.fields} locale={locale} />
       ) : (

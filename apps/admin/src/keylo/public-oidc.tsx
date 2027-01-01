@@ -1,11 +1,10 @@
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { m } from '@/paraglide/messages.js'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 
 import { KeyloError, keyloClient } from './client'
 import { type PendingVerification } from './contracts'
-import { codeProps, usernameProps } from './feedback'
+import { codeProps, Field, usernameProps } from './feedback'
 import { readOidc, type OidcStep } from './public-client'
 import { PublicConsent } from './public-consent'
 
@@ -136,8 +135,10 @@ export function PublicOidc({ fields, locale }: { fields: [string, string][]; loc
   if (!step && error === 'load') {
     return (
       <div className="grid gap-4">
-        <h1 className="text-xl font-semibold">{m.keylo_public_authorize()}</h1>
-        <p role="alert">{m.keylo_public_unavailable()}</p>
+        <h1>{m.keylo_public_authorize()}</h1>
+        <p role="alert" className="auth-message">
+          {m.keylo_public_unavailable()}
+        </p>
         <Button onClick={retry}>{m.keylo_retry()}</Button>
       </div>
     )
@@ -151,13 +152,13 @@ export function PublicOidc({ fields, locale }: { fields: [string, string][]; loc
   }
   return (
     <div lang={locale} className="grid min-w-0 gap-4">
-      <h1 className="text-2xl font-semibold wrap-anywhere">
-        {pending ? m.keylo_verify_title() : m.keylo_public_authorize()}
-      </h1>
-      <p className="text-muted-foreground wrap-anywhere">{step.client_name}</p>
-      <p className="text-sm wrap-anywhere">
-        {m.keylo_public_scopes()} {step.scope}
-      </p>
+      <h1>{pending ? m.keylo_verify_title() : m.keylo_public_authorize()}</h1>
+      <section className="border-border bg-muted/35 grid gap-1 rounded-lg border p-3.5">
+        <p className="font-medium wrap-anywhere">{step.client_name}</p>
+        <p className="text-muted-foreground text-sm wrap-anywhere">
+          {m.keylo_public_scopes()} · {step.scope}
+        </p>
+      </section>
       {step.step === 'consent' ? (
         <PublicConsent fields={fields} csrf={step.console_csrf_token} />
       ) : step.console_reauthentication_required ? (
@@ -199,25 +200,22 @@ function PublicOidcCredentials({
       {pending ? (
         <>
           <p className="text-muted-foreground text-sm">{m.keylo_verify_hint()}</p>
-          <label className="grid gap-1.5 text-sm">
-            {m.keylo_code()}
-            <Input name="code" {...codeProps} pattern="[0-9]{6}" required />
-          </label>
+          <Field name="code" label={m.keylo_code()} {...codeProps} required />
         </>
       ) : (
         <>
-          <label className="grid gap-1.5 text-sm">
-            {m.keylo_username()}
-            <Input name="username" {...usernameProps} required />
-          </label>
-          <label className="grid gap-1.5 text-sm">
-            {m.keylo_password()}
-            <Input name="password" type="password" autoComplete="current-password" required />
-          </label>
+          <Field name="username" label={m.keylo_username()} {...usernameProps} required />
+          <Field
+            name="password"
+            label={m.keylo_password()}
+            type="password"
+            autoComplete="current-password"
+            required
+          />
         </>
       )}
       {error && (
-        <p role="alert" className="text-destructive text-sm">
+        <p role="alert" className="auth-message">
           {error === 'credentials'
             ? m.keylo_public_credentials()
             : error === 'code'
@@ -239,7 +237,7 @@ function PublicOidcCredentials({
         </Button>
       ) : (
         <a
-          className="text-primary text-sm underline"
+          className="text-muted-foreground hover:text-foreground w-fit text-sm underline underline-offset-4"
           href="/account/password-reset"
           target="_blank"
           rel="noopener noreferrer"

@@ -1,9 +1,9 @@
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { m } from '@/paraglide/messages.js'
 import { useRef, useState, type FormEvent } from 'react'
 
 import { validPassword } from './account-validation'
+import { Field } from './feedback'
 import { accountRequest } from './public-client'
 
 export function PublicAccount({
@@ -85,11 +85,10 @@ export function PublicAccount({
                 : undefined
   return (
     <div lang={locale} className="grid min-w-0 gap-4">
-      <h1 className="text-2xl font-semibold">
-        {kind === 'verify' ? m.keylo_public_verify() : m.keylo_public_reset()}
-      </h1>
+      <h1>{kind === 'verify' ? m.keylo_public_verify() : m.keylo_public_reset()}</h1>
       {message && (
         <p
+          className="auth-message"
           role={
             status === 'invalid' || status === 'unknown' || status === 'failed' ? 'alert' : 'status'
           }
@@ -101,15 +100,26 @@ export function PublicAccount({
         <form className="grid gap-3" onSubmit={(event) => void submit(event)}>
           {kind === 'reset' &&
             (token ? (
-              <label className="grid gap-1.5 text-sm">
-                {m.keylo_public_new_password()}
-                <Input name="password" type="password" autoComplete="new-password" required />
-              </label>
+              <>
+                <Field
+                  name="password"
+                  label={m.keylo_public_new_password()}
+                  type="password"
+                  autoComplete="new-password"
+                  aria-describedby="keylo-public-password-hint"
+                  required
+                />
+                <p id="keylo-public-password-hint" className="text-muted-foreground text-xs">
+                  {m.keylo_password_hint()}
+                </p>
+              </>
             ) : (
-              <label className="grid gap-1.5 text-sm">
-                {m.keylo_public_identifier()}
-                <Input name="identifier" autoComplete="username" required />
-              </label>
+              <Field
+                name="identifier"
+                label={m.keylo_public_identifier()}
+                autoComplete="username"
+                required
+              />
             ))}
           <Button type="submit" disabled={busy}>
             {kind === 'verify'
@@ -120,7 +130,10 @@ export function PublicAccount({
           </Button>
         </form>
       )}
-      <a className="text-primary text-sm underline" href="/sign-in">
+      <a
+        className="text-muted-foreground hover:text-foreground w-fit text-sm underline underline-offset-4"
+        href="/sign-in"
+      >
         {m.keylo_return_login()}
       </a>
     </div>

@@ -188,6 +188,7 @@ export function SignInPage({
       state.bootstrap?.installation === 'ready' &&
       state.bootstrap.modules.includes('organization-management'),
   )
+  const passwordRecovery = useKeylo((state) => state.bootstrap?.mode !== 'standalone-pki')
   return (
     <div className="grid gap-5">
       <header className="grid gap-2">
@@ -199,15 +200,19 @@ export function SignInPage({
         </p>
       </header>
       {!pending && new URLSearchParams(window.location.search).get('setup') === 'complete' && (
-        <p role="status">{m.keylo_setup_complete()}</p>
+        <p role="status" className="auth-message">
+          {m.keylo_setup_complete()}
+        </p>
       )}
       {!pending && new URLSearchParams(window.location.search).get('setup') === 'mfa' && (
-        <p role="status">{m.keylo_setup_complete_mfa()}</p>
+        <p role="status" className="auth-message">
+          {m.keylo_setup_complete_mfa()}
+        </p>
       )}
       {Boolean(error) && <EntryError error={error} retry={retry} />}
       {unavailable && (
         <div className="grid gap-3">
-          <p role="alert">
+          <p role="alert" className="auth-message">
             {mfaUnavailable ? m.keylo_setup_mfa_unavailable() : m.keylo_unavailable()}
           </p>
           <Button type="button" variant="outline" onClick={retry}>
@@ -255,13 +260,25 @@ export function SignInPage({
         </fieldset>
       </form>
       {!pending && checking && <div aria-hidden="true" className="min-h-5" />}
-      {!pending && available && invitations && (
-        <PageLink
-          href="/accept-invitation"
-          className="text-muted-foreground hover:text-foreground w-fit text-sm underline underline-offset-4 focus-visible:outline-2"
-        >
-          {m.keylo_accept_title()}
-        </PageLink>
+      {!pending && available && (passwordRecovery || invitations) && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          {passwordRecovery && (
+            <a
+              href="/account/password-reset"
+              className="text-muted-foreground hover:text-foreground w-fit text-sm underline underline-offset-4 focus-visible:outline-2"
+            >
+              {m.keylo_public_forgot()}
+            </a>
+          )}
+          {invitations && (
+            <PageLink
+              href="/accept-invitation"
+              className="text-muted-foreground hover:text-foreground w-fit text-sm underline underline-offset-4 focus-visible:outline-2"
+            >
+              {m.keylo_accept_title()}
+            </PageLink>
+          )}
+        </div>
       )}
       <ConsoleSourceLinks className="mt-2" />
     </div>
