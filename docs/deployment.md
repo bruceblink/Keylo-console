@@ -2,12 +2,15 @@
 
 ## 下载与校验
 
-配对的 Keylo 3.0 是不兼容的全新设计，必须使用独立空库及新部署配置完成首次安装。
-禁止复用旧版本数据库或旧数据卷作为新部署数据。旧版备份仅用于独立恢复原版本。
+从 Keylo 2.x 等旧版本进入 3.0 须使用独立空库及新部署配置完成首次安装。
+禁止复用旧系列数据库或数据卷作为新安装数据。旧版本备份用于独立恢复原版本。
+已安装 Keylo 3.0.2 时，按 [Keylo 部署手册](https://github.com/bruceblink/Keylo/blob/main/docs/operations/DEPLOYMENT.md)迁移原数据库，保留管理员、TOTP 和密钥。先备份并验证恢复能力，关闭管理员引导，执行迁移后确认安装状态为 `ready`，再用原管理员和新 TOTP 登录。迁移失败时保留原库和迁移账本，修复后重试。回退前核对旧程序与数据库的兼容性。
 版本是否已发布以及离线文件是否可用，以实际 GitHub Release 为准。
 
-已发布的 Console [v1.0.1](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.1) 配对 [Keylo v3.0.2](https://github.com/bruceblink/Keylo/releases/tag/v3.0.2)。部署时从对应 GitHub Release 下载镜像和校验清单。镜像支持 linux/amd64 和 linux/arm64。未发布主线的接口配对见[版本基线](versions.md)。
-以下命令只用于已发布版本。需要主线接口时，使用版本基线中固定的 Keylo 提交和当前 Console 构建。不要将发布镜像与主线 Keylo 混装。
+已发布的 Console [v1.0.1](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.1) 配对 [Keylo v3.0.2](https://github.com/bruceblink/Keylo/releases/tag/v3.0.2)。部署时从对应 GitHub Release 下载镜像和校验清单。镜像支持 linux/amd64 和 linux/arm64。1.0.2 候选配对来源见[版本基线](versions.md)。
+
+Console 1.0.2 候选配对 Keylo 3.0.3。发布后可将以下示例中的版本替换为 `v1.0.2`，并使用对应镜像标签 `1.0.2`。先核对 Release 和镜像元数据中的配对提交。
+以下命令只用于已发布版本。使用候选构建时，核对版本基线中的 Keylo 提交与 Console 配对信息。
 
 ```bash
 set -euo pipefail
@@ -30,7 +33,7 @@ docker load -i "keylo-console-${version#v}-linux-${arch}.docker.tar.gz"
 
 Linux 也可用 `sha256sum -c SHA256SUMS`。校验失败时停止部署，重新从指定版本下载并核对。核对发布仓库、版本和 `image-metadata.json` 中的架构、源码提交及 Keylo 配对信息。
 
-新构建的元数据使用 `schema_version=2`。主线开发配对的 `keylo.source_ref` 为 `main`，`keylo.release` 为 `null`。此类镜像须按 `keylo.openapi_source_commit` 核对固定提交，并校验 `keylo.openapi_sha256`、`keylo.openapi_version` 和 `keylo.operation_count`。发布标签配对时，`source_ref` 与 `release` 必须是同一个具体 Keylo 标签。历史镜像保留原元数据格式。
+新构建的元数据使用 `schema_version=2`。开发配对的 `keylo.source_ref` 为 `main`，`keylo.release` 为 `null`。发布标签配对时，`source_ref` 与 `release` 必须是同一个具体 Keylo 标签。按 `keylo.openapi_source_commit` 核对固定提交，并校验 `keylo.openapi_sha256`、`keylo.openapi_version` 和 `keylo.operation_count`。历史镜像保留原元数据格式。
 
 GHCR 访问受限时仍可使用 Release 离线镜像。有 GHCR 访问权限时也可拉取镜像。生产环境使用元数据中的索引摘要固定版本。以下命令需要 `jq`。
 

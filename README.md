@@ -8,7 +8,7 @@ Keylo Console 是 [Keylo](https://github.com/bruceblink/Keylo) 的现代化 Web 
 
 已发布的 Console [v1.0.1](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.1) 配对 [Keylo v3.0.2](https://github.com/bruceblink/Keylo/releases/tag/v3.0.2)。版本变更见[更新记录](CHANGELOG.md)。
 
-当前开发分支使用尚未发布的 Keylo 接口规格。配对提交和摘要见[版本基线](docs/versions.md)。
+Console 1.0.2 候选配对 Keylo 3.0.3，使用 OpenAPI `1.21.0`（142 个操作）。配对提交和摘要见[版本基线](docs/versions.md)。
 
 ## 功能特性
 
@@ -33,10 +33,12 @@ Keylo Console 是 [Keylo](https://github.com/bruceblink/Keylo) 的现代化 Web 
 
 ## 镜像部署
 
-配对的 Keylo 3.0 必须重新安装。不支持旧版 Keylo 的原地升级或数据库迁移；保留原版本备份仅用于独立恢复。
+从 Keylo 2.x 等旧版本进入 3.0 须全新安装。已安装的 Keylo 3.0.2 升级至 3.0.3 时，按后端部署手册迁移原数据库，保留管理员和 TOTP。升级前备份数据库、密钥和配置，核验恢复能力。
 
 从 [Console v1.0.1 发布页](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.1) 下载对应架构的 Docker 镜像和校验清单。核对摘要后使用 `docker load -i` 导入。
-有 GHCR 访问权限时也可拉取 `ghcr.io/bruceblink/keylo-console:1.0.1`。生产部署使用镜像摘要。已发布镜像只配对 Keylo v3.0.2。主线新接口须使用[版本基线](docs/versions.md)中的开发配对。网络、同源代理和回退步骤见[部署指南](docs/deployment.md)。
+有 GHCR 访问权限时也可拉取 `ghcr.io/bruceblink/keylo-console:1.0.1`。生产部署使用镜像摘要。该镜像配对 Keylo v3.0.2。网络、同源代理和回退步骤见[部署指南](docs/deployment.md)。
+
+1.0.2 候选镜像配对 Keylo 3.0.3。发布后从对应 Release 下载镜像和校验清单，或使用 `ghcr.io/bruceblink/keylo-console:1.0.2`。发布状态以 GitHub Release 为准。
 
 当前开发版本的安装向导使用 Keylo 入口提供的实际部署模式。多组织平台需要填写初始组织，其他模式无需组织。公开地址已由服务配置时，页面只读展示该地址。安装完成后使用平台管理员账号登录。
 
@@ -53,7 +55,7 @@ pnpm dev
 
 ## 文档
 
-[Keylo 开发计划](https://github.com/bruceblink/Keylo/blob/main/docs/plans/01-keylo-development-plan.md) · [品牌规范](docs/brand-spec.md) · [本机开发](docs/local-development.md) · [测试指南](docs/testing.md) · [配对 Keylo OpenAPI](https://github.com/bruceblink/Keylo/blob/6ba29e254a46d482ea45a97767e1d0440755a6d7/docs/design/keylo.openapi.json)
+[Keylo 开发计划](https://github.com/bruceblink/Keylo/blob/main/docs/plans/01-keylo-development-plan.md) · [品牌规范](docs/brand-spec.md) · [本机开发](docs/local-development.md) · [测试指南](docs/testing.md) · [配对 Keylo OpenAPI](https://github.com/bruceblink/Keylo/blob/b0afff5da53bb04906bca6f8e044dcb6b5b2a09c/docs/design/keylo.openapi.json)
 
 ## 开源协议
 

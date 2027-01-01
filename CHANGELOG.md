@@ -1,5 +1,34 @@
 # Keylo Console 更新记录
 
+## [1.0.2] - 2027-01-01
+
+Keylo Console 1.0.2
+
+对比范围：`v1.0.1..v1.0.2` 发布日期：2027-01-01（UTC，拟定）
+
+本版本候选配对 [Keylo 3.0.3 提交](https://github.com/bruceblink/Keylo/commit/b0afff5da53bb04906bca6f8e044dcb6b5b2a09c)。发布须核对标签与提交一致并完成验收。实际发布状态以 GitHub Release 和 Tag 为准。
+
+### 🚀 新功能 / Features
+
+- 支持从 Console 管理上游身份源、工作负载身份、信任域和证书签发策略，并核对敏感操作结果。
+- 组织成员支持查看和重发本人邀请。角色页面支持编辑权限，目录支持跨页搜索和筛选。
+- 消息中心支持公告和审批相关操作。平台及组织看板展示审计分析，工作区统一相关页面。
+
+### 🐛 问题修复 / Bug Fixes
+
+- 恢复会话时避免登录页闪现，默认进入管理概览。改善窄屏导航、表格和表单布局。
+- 统一文件与 CSV 下载响应头，避免重复发送 `nosniff`。
+
+### 🧰 维护、文档与测试 / Maintenance, Docs & Tests
+
+- 更新配对 Keylo OpenAPI 至 `1.21.0`，共 142 个操作。构建与镜像元数据使用同一配对清单。
+- 扩展安装、MFA、OIDC、角色权限、身份源和工作负载操作的无头测试，更新双语使用指南。
+- 更新部署说明。旧系列进入 Keylo 3.0 须全新安装，已安装的 3.0.2 升级时保留原数据库、管理员及 TOTP。
+
+---
+
+**Full Changelog** · [v1.0.1...v1.0.2](https://github.com/bruceblink/Keylo-console/compare/v1.0.1...v1.0.2)
+
 ## [1.0.1] - 2026-12-30
 
 Keylo Console 1.0.1
