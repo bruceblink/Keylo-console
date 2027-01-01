@@ -434,3 +434,21 @@ SPIFFE 公开叶证书，私钥直接写入 `/dev/null`。证书只在测试进�
 KEYLO_E2E_REAL=1 KEYLO_E2E_WORKLOAD_CREATION=1 pnpm --filter @likanug-console/admin exec playwright \
   test -c playwright.keylo.config.ts --project=real --grep 'real platform workload creation and management'
 ```
+
+### 全新安装后的平台身份源创建和维护
+
+使用独立空 PostgreSQL 测试库和本机 `saas-platform` 实例。启用管理员双因素认证，配置
+`MFA_SECRET_KEY` 和指向受保护密钥环文件的 `PROVIDER_CREDENTIAL_KEYRING_FILE`。
+启动 Keylo 和 Console 同源代理，将 `KEYLO_E2E_BASE_URL` 指向该本机代理。仅向测试进程
+安全提供 `KEYLO_E2E_INSTALLATION_CREDENTIAL`。每次运行使用新的空库。
+
+测试安装首位管理员并完成验证器登录，使用进程内生成的合成凭据和 HTTPS
+`example.test` 发行者创建 OIDC 身份源。测试检查默认停用、查询、详情、修改显示名称、
+轮换密钥、启用和停用。每次写入检查 428 验证请求、相同操作 ID 和正文的 TOTP 重试、
+成功响应、操作回执和审计。测试检查响应和界面不显示客户端密钥。浏览器仅允许本机同源请求，
+不访问发行者，不保存截图、录像或跟踪。测试不得用于生产环境。
+
+```bash
+KEYLO_E2E_REAL=1 KEYLO_E2E_IDENTITY_MANAGEMENT=1 pnpm --filter @likanug-console/admin exec playwright \
+  test -c playwright.keylo.config.ts --project=real --grep 'real platform identity source creation and management'
+```
