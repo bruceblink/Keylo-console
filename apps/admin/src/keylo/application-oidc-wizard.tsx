@@ -176,11 +176,15 @@ function useOidcWizard(organizationId: string, applicationId: string) {
   const queryKey = [...organizationKey(organizationId), 'application-oidc', applicationId, version]
   const query = useQuery({
     queryKey,
-    queryFn: ({ signal }) =>
-      readOrganization(
+    queryFn: async ({ signal }) => {
+      // StrictMode 重新订阅时，取消尚未发出的请求。
+      await Promise.resolve()
+      signal.throwIfAborted()
+      return readOrganization(
         () => keyloClient.getApplicationOidc(organizationId, applicationId, signal),
         handleError,
-      ),
+      )
+    },
     gcTime: 0,
     retry: false,
     refetchOnWindowFocus: false,

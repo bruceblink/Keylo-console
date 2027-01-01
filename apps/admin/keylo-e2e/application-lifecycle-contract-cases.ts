@@ -145,10 +145,13 @@ test('application lifecycle respects read-only access and archived records', asy
   await open(page)
   await expect(page.getByText(input.name).filter({ visible: true })).toBeVisible()
   await expect(page.getByRole('button', { name: '创建应用' })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: input.name })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: input.name, exact: true })).toHaveCount(0)
   orgApi.permissions.push('organization.applications.write')
   await page.reload()
-  await page.getByRole('button', { name: input.name }).filter({ visible: true }).click()
+  await page
+    .getByRole('button', { name: input.name, exact: true })
+    .filter({ visible: true })
+    .click()
   const drawer = page.getByRole('dialog', { name: '应用详情' })
   await expect(drawer.getByText('已归档的应用不能编辑或启停。')).toBeVisible()
   await expect(drawer.getByRole('button', { name: '编辑应用' })).toHaveCount(0)
@@ -178,4 +181,47 @@ test('application creation handles duplicate slug and narrow English layout', as
     page.getByRole('dialog', { name: 'Create application' }).getByLabel('Application slug'),
   ).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})
+
+test('应用筛选在窄屏深色英文下可用，并可通过键盘清除空结果', async ({ page, orgApi }) => {
+  const state = new ApplicationLifecycleContract(orgApi)
+  state.add(input)
+  orgApi.override('GET', `${orgPath}/applications`, (request) => {
+    const q = new URL(request.url()).searchParams.get('q')
+    const items = q ? [] : [{ id: 'app-1', ...input, status: 'active' }]
+    return {
+      status: 200,
+      json: {
+        items: items.map(({ id, name, slug, kind, status }) => ({ id, name, slug, kind, status })),
+        pagination: {
+          page: 1,
+          page_size: 20,
+          total: items.length,
+          total_pages: items.length ? 1 : 0,
+        },
+      },
+    }
+  })
+  await open(page)
+  await page.getByRole('button', { name: '切换到深色模式' }).click()
+  await page.getByRole('button', { name: '切换语言' }).click()
+  await page.getByRole('menuitem', { name: 'English' }).click()
+  await page.setViewportSize({ width: 360, height: 800 })
+  await expect(page.locator('html')).toHaveClass(/dark/)
+  const search = page.getByRole('searchbox', { name: 'Search application name or slug' })
+  await search.fill('missing')
+  await search.press('Enter')
+  await expect(page.getByText('No organization applications.')).toBeVisible()
+  const clear = page.getByRole('button', { name: 'Clear filters' })
+  await clear.focus()
+  await expect(clear).toBeFocused()
+  await clear.press('Enter')
+  await expect(
+    page.getByRole('button', { name: input.name, exact: true }).filter({ visible: true }),
+  ).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  const detail = page.getByRole('button', { name: `Application details · ${input.name}` })
+  await detail.focus()
+  await detail.press('Enter')
+  await expect(page.getByRole('dialog', { name: 'Application details' })).toBeVisible()
 })

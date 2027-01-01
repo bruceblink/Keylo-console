@@ -2,6 +2,7 @@ import { expect } from '@playwright/test'
 
 import { failure } from './contract-server'
 import { test } from './org-contract-cases'
+import type { OrgContractServer } from './org-contract-server'
 import { orgLogin } from './org-contract-ui'
 
 for (const oidcWrite of [false, true]) {
@@ -115,6 +116,7 @@ test('有应用写权限时刷新仍读取应用详情', async ({ page, orgApi }
   await page.getByRole('button', { name: 'Portal', exact: true }).filter({ visible: true }).click()
   const drawer = page.getByRole('dialog', { name: '应用详情' })
   await expect(drawer.getByRole('button', { name: '编辑应用' })).toBeVisible()
+  expect(orgApi.calls.filter((call) => call === `GET /api/v1${path}/app-1`)).toHaveLength(1)
   const listReads = orgApi.calls.filter((call) => call === `GET /api/v1${path}`).length
   name = 'Updated detail'
   await drawer.getByRole('button', { name: '刷新数据' }).click()
@@ -124,7 +126,53 @@ test('有应用写权限时刷新仍读取应用详情', async ({ page, orgApi }
   expect(orgApi.calls.filter((call) => call === `GET /api/v1${path}/app-1`)).toHaveLength(2)
 })
 
-test('应用 OIDC 配置、冲突和一次性密钥轮换', async ({ page, orgApi }) => {
+test('应用详情关闭时取消请求，刷新权限和切换组织后清除旧数据', async ({ page, orgApi }) => {
+  const { oidc } = configureOidcContract(orgApi)
+  const detailPath = oidc.replace('/oidc-client', '')
+  let release: () => void = () => {}
+  const pending = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route(`**/api/v1${detailPath}`, async (route) => {
+    await pending
+    await route.abort()
+  })
+  await orgLogin(page)
+  await page.goto('/organization/applications')
+  try {
+    const requested = page.waitForRequest(
+      (request) => new URL(request.url()).pathname === `/api/v1${detailPath}`,
+    )
+    await page
+      .getByRole('button', { name: 'Portal', exact: true })
+      .filter({ visible: true })
+      .click()
+    await requested
+    const drawer = page.getByRole('dialog', { name: '应用详情' })
+    await expect(drawer.getByRole('status')).toBeVisible()
+    const cancelled = page.waitForEvent('requestfailed', {
+      predicate: (request) => new URL(request.url()).pathname === `/api/v1${detailPath}`,
+    })
+    await drawer.getByRole('button', { name: '关闭' }).click()
+    await cancelled
+  } finally {
+    release()
+  }
+  await page.getByRole('link', { name: '个人账户', exact: true }).click()
+  orgApi.permissions = ['organization.applications.read']
+  await page.getByRole('button', { name: '刷新会话' }).click()
+  await expect(page.getByRole('status').filter({ hasText: '会话已刷新' })).toBeVisible()
+  await page.getByRole('link', { name: '组织应用', exact: true }).click()
+  await expect(page.getByRole('button', { name: '创建应用' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Portal', exact: true })).toHaveCount(0)
+  await page.getByRole('link', { name: '个人账户', exact: true }).click()
+  await page.getByLabel('当前组织').selectOption('org-second')
+  await page.getByRole('button', { name: '切换组织' }).click()
+  await expect(page.getByRole('link', { name: '组织应用', exact: true })).toHaveCount(0)
+  await expect(page.getByText('Portal', { exact: true })).toHaveCount(0)
+})
+
+function configureOidcContract(orgApi: OrgContractServer) {
   orgApi.modules.push('resources')
   orgApi.permissions = [
     'organization.applications.read',
@@ -217,11 +265,18 @@ test('应用 OIDC 配置、冲突和一次性密钥轮换', async ({ page, orgAp
       headers: { ETag: etag(version) },
     }
   })
+  return { oidc, writes }
+}
+
+test('应用 OIDC 配置、冲突和一次性密钥轮换', async ({ page, orgApi }) => {
+  const { oidc, writes } = configureOidcContract(orgApi)
   await orgLogin(page)
   await page.goto('/organization/applications')
   await page.getByRole('button', { name: 'Portal', exact: true }).filter({ visible: true }).click()
   await page.getByRole('button', { name: 'OIDC 接入向导' }).click()
   const wizard = page.getByRole('dialog', { name: 'OIDC 接入向导' })
+  await expect(wizard.getByLabel('客户端 ID')).toBeVisible()
+  expect(orgApi.calls.filter((call) => call === `GET /api/v1${oidc}`)).toHaveLength(1)
   await wizard.getByLabel('客户端 ID').fill('portal')
   await wizard.getByLabel('回调地址').fill('http://localhost/callback')
   await wizard.getByRole('button', { name: '创建客户端' }).click()

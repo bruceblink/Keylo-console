@@ -106,11 +106,15 @@ export function ApplicationDetailDrawer({
   const [oidcOpen, setOidcOpen] = useState(false)
   const query = useQuery({
     queryKey: [...organizationKey(organizationId), 'application', id, version],
-    queryFn: ({ signal }) =>
-      readOrganization(
+    queryFn: async ({ signal }) => {
+      // StrictMode 会立即卸载并重新订阅。请求发出前先检查取消状态。
+      await Promise.resolve()
+      signal.throwIfAborted()
+      return readOrganization(
         () => keyloClient.getOrganizationApplication(organizationId, id, signal),
         handleError,
-      ),
+      )
+    },
     enabled: detailAllowed,
     retry: false,
     gcTime: 0,

@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { m } from '@/paraglide/messages.js'
 import { useQuery } from '@tanstack/react-query'
-import { Plus, RefreshCw } from 'lucide-react'
+import { Eye, Plus, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 
 import { BusinessWriteNotice, useBusinessWrite } from './business-write'
@@ -11,6 +11,9 @@ import { ErrorNotice, useRetrySeconds } from './feedback'
 import {
   ListBody,
   ListCell,
+  ListEmptyState,
+  ListFilterBar,
+  ListFilterSelect,
   ListHead,
   ListHeader,
   ListPanel,
@@ -48,8 +51,10 @@ function ApplicationStatusBadge({ status }: { status: ApplicationStatus }) {
 }
 
 function ApplicationFilters({
+  hasFilters,
   onChange,
 }: {
+  hasFilters: boolean
   onChange: (q: string | undefined, status: ApplicationStatus | undefined) => void
 }) {
   const [search, setSearch] = useState('')
@@ -67,44 +72,55 @@ function ApplicationFilters({
   }
   return (
     <form
-      className="border-border grid gap-3 border-b px-4 py-3 @md/list-panel:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] @md/list-panel:items-start"
       onSubmit={(event) => {
         event.preventDefault()
         apply(status)
       }}
     >
-      <div className="grid min-w-0 gap-1.5">
-        <label htmlFor="application-search" className="text-sm font-medium">
+      <ListFilterBar
+        actions={
+          <>
+            <Button type="submit" className="h-9 pointer-coarse:h-11">
+              {m.keylo_applications_query()}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              className="h-9 pointer-coarse:h-11"
+              disabled={!search && !status && !hasFilters}
+              onClick={() => {
+                setSearch('')
+                setStatus(undefined)
+                setInvalid(false)
+                onChange(undefined, undefined)
+              }}
+            >
+              {m.keylo_applications_clear()}
+            </Button>
+          </>
+        }
+      >
+        <label htmlFor="application-search" className="sr-only">
           {m.keylo_applications_search()}
         </label>
-        <div className="flex min-w-0 gap-2">
-          <Input
-            id="application-search"
-            value={search}
-            aria-invalid={invalid}
-            aria-describedby={invalid ? 'application-search-error' : undefined}
-            onChange={(event) => {
-              setSearch(event.target.value)
-              setInvalid(false)
-            }}
-          />
-          <Button type="submit" variant="outline">
-            {m.keylo_applications_query()}
-          </Button>
-        </div>
-        {invalid && (
-          <p id="application-search-error" role="alert" className="text-destructive text-sm">
-            {m.keylo_applications_search_invalid()}
-          </p>
-        )}
-      </div>
-      <div className="grid min-w-0 gap-1.5">
-        <label htmlFor="application-status" className="text-sm font-medium">
+        <Input
+          id="application-search"
+          type="search"
+          className="h-9 min-w-0 flex-1 basis-48 pointer-coarse:h-11"
+          placeholder={m.keylo_applications_search()}
+          value={search}
+          aria-invalid={invalid}
+          aria-describedby={invalid ? 'application-search-error' : undefined}
+          onChange={(event) => {
+            setSearch(event.target.value)
+            setInvalid(false)
+          }}
+        />
+        <label htmlFor="application-status" className="sr-only">
           {m.keylo_applications_status()}
         </label>
-        <select
+        <ListFilterSelect
           id="application-status"
-          className="border-input bg-background h-8 min-w-0 rounded-md border px-3 text-sm"
           value={status ?? ''}
           onChange={(event) =>
             apply(applicationStatusSchema.optional().parse(event.target.value || undefined))
@@ -116,21 +132,13 @@ function ApplicationFilters({
               {statusLabels[value]()}
             </option>
           ))}
-        </select>
-      </div>
-      <Button
-        type="button"
-        variant="outline"
-        className="justify-self-start @md/list-panel:mt-6"
-        onClick={() => {
-          setSearch('')
-          setStatus(undefined)
-          setInvalid(false)
-          onChange(undefined, undefined)
-        }}
-      >
-        {m.keylo_applications_clear()}
-      </Button>
+        </ListFilterSelect>
+        {invalid && (
+          <p id="application-search-error" role="alert" className="text-destructive w-full text-sm">
+            {m.keylo_applications_search_invalid()}
+          </p>
+        )}
+      </ListFilterBar>
     </form>
   )
 }
@@ -156,6 +164,21 @@ function ApplicationList({
       item.name
     )
   }
+  function detail(item: Application) {
+    return (
+      onOpen && (
+        <Button
+          type="button"
+          variant="outline"
+          aria-label={`${m.keylo_applications_detail()} · ${item.name}`}
+          onClick={() => onOpen(item.id)}
+        >
+          <Eye aria-hidden="true" />
+          {m.keylo_applications_detail()}
+        </Button>
+      )
+    )
+  }
   return (
     <>
       <div className="hidden @sm/list-panel:block">
@@ -166,6 +189,7 @@ function ApplicationList({
               <ListHead>{m.keylo_applications_slug()}</ListHead>
               <ListHead>{m.keylo_applications_kind()}</ListHead>
               <ListHead>{m.keylo_applications_status()}</ListHead>
+              {onOpen && <ListHead className="text-end">{m.business_details()}</ListHead>}
             </ListRow>
           </ListHeader>
           <ListBody>
@@ -179,6 +203,7 @@ function ApplicationList({
                 <ListCell>
                   <ApplicationStatusBadge status={item.status} />
                 </ListCell>
+                {onOpen && <ListCell className="text-end">{detail(item)}</ListCell>}
               </ListRow>
             ))}
           </ListBody>
@@ -201,6 +226,7 @@ function ApplicationList({
                 <dd className="inline">{kindLabels[item.kind]()}</dd>
               </div>
             </dl>
+            {onOpen && <div className="justify-self-start">{detail(item)}</div>}
           </li>
         ))}
       </ul>
@@ -276,6 +302,7 @@ function useApplicationsPage(organizationId: string) {
     refreshSummary,
     seconds,
     filter,
+    hasFilters: Boolean(q || status),
     setPage,
   }
 }
@@ -296,6 +323,7 @@ function ApplicationsContent({ organizationId }: { organizationId: string }) {
     refreshSummary,
     seconds,
     filter,
+    hasFilters,
     setPage,
   } = useApplicationsPage(organizationId)
   return (
@@ -331,7 +359,7 @@ function ApplicationsContent({ organizationId }: { organizationId: string }) {
           />
         </ListPanelToolbar>
         {!dialog && (!selected || !canManage) && <BusinessWriteNotice writer={writer} />}
-        <ApplicationFilters onChange={filter} />
+        <ApplicationFilters hasFilters={hasFilters} onChange={filter} />
         {query.isPending ? (
           <PageLoading />
         ) : query.isError ? (
@@ -353,9 +381,7 @@ function ApplicationsContent({ organizationId }: { organizationId: string }) {
                 onOpen={canManage || canViewOidc ? setSelected : undefined}
               />
             ) : (
-              <p className="text-muted-foreground py-16 text-center text-sm">
-                {m.keylo_applications_empty()}
-              </p>
+              <ListEmptyState>{m.keylo_applications_empty()}</ListEmptyState>
             )}
             <ListPanelFooter>
               <Pagination
