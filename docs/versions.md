@@ -6,7 +6,7 @@
 
 已发布的 Console [v1.0.3](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.3) 配对 [Keylo v3.0.4](https://github.com/bruceblink/Keylo/releases/tag/v3.0.4)。Console 标签指向 [`be47cd3240d8ba864c5760d97fd175bd18fddf1a`](https://github.com/bruceblink/Keylo-console/commit/be47cd3240d8ba864c5760d97fd175bd18fddf1a)，Keylo 标签指向 [`00c0b18a001eba122a2a7fbda83f61f82953b5be`](https://github.com/bruceblink/Keylo/commit/00c0b18a001eba122a2a7fbda83f61f82953b5be)。该配对使用 OpenAPI `1.23.0`、149 个唯一操作。
 
-Console `1.1.0-rc.1` 候选配对 Keylo `3.1.0-rc.1` 的 [`0a89eb1aab6e3666e50c134024b0948298601fae`](https://github.com/bruceblink/Keylo/commit/0a89eb1aab6e3666e50c134024b0948298601fae)。配对使用 OpenAPI `1.25.0`、158 个唯一操作，SHA-256 为 `3926c676b72b6f4bac2433bd8e88a7e070841994504913c6d2f023c1a999fc3a`。来源为 `main`，发布标签为空。具体字段见[配对清单](../.github/keylo-openapi-pair.json)。候选尚未创建标签或 Release。兼容范围和发布顺序见[部署指南](deployment.md#版本配对与发布顺序)。
+Console `1.1.0-rc.1` 候选配对 Keylo `3.1.0-rc.1` 的 [`636eebd0c7ec5a34c185285c59ab196d80908fd2`](https://github.com/bruceblink/Keylo/commit/636eebd0c7ec5a34c185285c59ab196d80908fd2)。配对使用 OpenAPI `1.25.0`、158 个唯一操作，SHA-256 为 `3926c676b72b6f4bac2433bd8e88a7e070841994504913c6d2f023c1a999fc3a`。来源为 `main`，发布标签为空。具体字段见[配对清单](../.github/keylo-openapi-pair.json)。候选尚未创建标签或 Release。兼容范围和发布顺序见[部署指南](deployment.md#版本配对与发布顺序)。
 
 [配对清单](../.github/keylo-openapi-pair.json)统一记录来源、固定提交、文件摘要、版本和操作数。前端环境设置与镜像发布脚本均读取该清单。CI 按固定提交下载文件并校验，不从移动的主线地址下载。
 
@@ -25,7 +25,7 @@ Node.js 使用 24 LTS（最低 24.11.0），pnpm 固定为 12.30.1。CI、开发
 | React / React Compiler          | `19.3.1` / `1.0.0`                         | 管理台界面和编译优化                |
 | TanStack Router / Query / Table | workspace catalog 中的锁定版本             | 路由、服务状态和列表                |
 | Paraglide JS                    | `3.5.1`                                    | 中文和英文界面文案                  |
-| Keylo OpenAPI 配对规格          | `0a89eb1aab6e3666e50c134024b0948298601fae` | 客户端、mock 与接口定义同步校验     |
+| Keylo OpenAPI 配对规格          | `636eebd0c7ec5a34c185285c59ab196d80908fd2` | 客户端、mock 与接口定义同步校验     |
 
 当前配对 OpenAPI 文件的 SHA-256 为 `3926c676b72b6f4bac2433bd8e88a7e070841994504913c6d2f023c1a999fc3a`。
 
