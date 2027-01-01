@@ -159,18 +159,47 @@ async function verifyWorkbenchLanguage(page: Page) {
     await button(page, '切换语言').click()
     await page.getByRole('menuitem', { name: 'English', exact: true }).click()
     await page.locator('html[lang="en"]').waitFor()
-    await page.getByRole('heading', { name: 'Workbench', exact: true }).waitFor()
+    await workbenchHeading(page, 'Workbench').waitFor()
     if (new URL(page.url()).pathname !== '/setup/admin') {
       throw new Error('英文切换后页面路径变化')
     }
     await button(page, 'Switch language').click()
     await page.getByRole('menuitem', { name: '简体中文', exact: true }).click()
     await page.locator('html[lang="zh-CN"]').waitFor()
-    await page.getByRole('heading', { name: '工作台', exact: true }).waitFor()
+    await workbenchHeading(page, '工作台').waitFor()
     if (new URL(page.url()).pathname !== '/setup/admin') {
       throw new Error('中文切换后页面路径变化')
     }
   })
+}
+
+function workbenchHeading(page: Page, name: string) {
+  return page.getByRole('main').getByRole('heading', { name, level: 2, exact: true })
+}
+
+async function verifyMemberNavigation(page: Page, mobile: boolean) {
+  const navigation = page.getByRole('navigation', { name: '管理导航', exact: true })
+  if (mobile) {
+    await button(page, '展开导航').click()
+  }
+  await navigation.waitFor()
+  await navigation.getByRole('link', { name: '管理概览', exact: true }).waitFor()
+  expect(await navigation.getByRole('link', { name: '字典管理', exact: true }).count()).toBe(0)
+  if (mobile) {
+    await page.keyboard.press('Escape')
+    await navigation.waitFor({ state: 'hidden' })
+  }
+}
+
+async function verifyMemberWorkbench(page: Page, mobile: boolean) {
+  await page.goto('/setup/admin')
+  await workbenchHeading(page, '工作台').waitFor()
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+    ),
+  ).toBe(true)
+  await verifyMemberNavigation(page, mobile)
 }
 
 test('real business platform', async ({ browser, baseURL }) => {
@@ -261,28 +290,25 @@ test('real business member', async ({ browser, baseURL }) => {
   test.setTimeout(800_000)
   await withBusinessPage(browser, baseURL, async (page) => {
     await businessLogin(page, 'member')
-    await selectBusinessOrganization(page, adminOrganization)
-    await page.setViewportSize({ width: 375, height: 740 })
-    await page.goto('/inbox/announcements')
-    await page.getByRole('heading', { name: '公告', exact: true }).waitFor()
-    await page.goto('/dictionaries')
-    await page.getByText('当前账号无权访问此页面。请联系组织管理员。', { exact: true }).waitFor()
-    if (await page.getByRole('button', { name: '创建', exact: true }).count()) {
-      throw new Error('普通成员可创建字典')
-    }
-    await page.goto('/setup/admin')
-    await page.getByRole('heading', { name: '工作台', exact: true }).waitFor()
-    if (
-      !(await page.evaluate(
-        () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
-      ))
-    ) {
-      throw new Error('窄屏存在横向溢出')
-    }
-    await button(page, '展开导航').click()
-    if (await page.getByRole('link', { name: '字典管理', exact: true }).count()) {
-      throw new Error('普通成员看到管理入口')
-    }
+    await businessStep(page, '选择成员测试组织', () =>
+      selectBusinessOrganization(page, adminOrganization),
+    )
+    await businessStep(page, '核对桌面工作台和成员导航', () => verifyMemberWorkbench(page, false))
+    await businessStep(page, '核对窄屏公告阅读', async () => {
+      await page.setViewportSize({ width: 375, height: 740 })
+      await page.goto('/inbox/announcements')
+      await page
+        .getByRole('main')
+        .getByRole('heading', { name: '公告', level: 1, exact: true })
+        .waitFor()
+    })
+    await businessStep(page, '核对字典访问被拒绝', async () => {
+      await page.goto('/dictionaries')
+      const main = page.getByRole('main')
+      await main.getByText('当前账号无权访问此页面。请联系组织管理员。', { exact: true }).waitFor()
+      expect(await main.getByRole('button', { name: '创建', exact: true }).count()).toBe(0)
+    })
+    await businessStep(page, '核对窄屏工作台和成员导航', () => verifyMemberWorkbench(page, true))
     await verifyWorkbenchLanguage(page)
   })
 })
