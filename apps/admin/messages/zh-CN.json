@@ -2608,6 +2608,7 @@
   "keylo_setup_mfa_available": "服务支持绑定验证器。",
   "keylo_setup_complete": "初始化完成。请使用平台管理员账号登录。",
   "keylo_setup_complete_mfa": "初始化和验证器绑定已完成。请等待验证码更新后登录。",
+  "keylo_setup_operator_hint": "站点名称也是平台运营组织的名称。初始化不会创建客户租户。",
   "keylo_setup_site_name": "站点名称",
   "keylo_setup_public_url": "公开地址",
   "keylo_setup_platform_admin": "平台管理员",

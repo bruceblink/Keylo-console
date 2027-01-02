@@ -112,17 +112,21 @@ export type LoginRequest = { username: string; password: string }
 export type InstallationRequest = {
   installation_credential: string
   recovery_codes?: true
-  organization_name?: string
   administrator: LoginRequest
 } & (
   | { mode?: undefined; organization_name: string }
-  | {
+  | ({
       mode: 'platform'
-      deployment_mode: Bootstrap['mode']
       site_name: string
       public_url: string
       totp?: { secret: string; code: string }
-    }
+    } & (
+      | { deployment_mode: 'standalone-admin'; organization_name?: string }
+      | {
+          deployment_mode: Exclude<Bootstrap['mode'], 'standalone-admin'>
+          organization_name?: never
+        }
+    ))
 )
 
 const uniqueIds = z.array(text).refine((ids) => new Set(ids).size === ids.length)

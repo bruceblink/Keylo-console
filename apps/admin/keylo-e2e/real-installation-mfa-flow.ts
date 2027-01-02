@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
 
-import { type Locator, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 
 export type InstallationAccount = {
   credential: string
@@ -95,13 +95,7 @@ export async function installAndSignIn(
   await page.getByLabel('管理员用户名', { exact: true }).fill(account.username)
   await page.getByLabel('管理员密码', { exact: true }).fill(account.password)
   await page.getByRole('button', { name: '下一步', exact: true }).click()
-  if (await page.getByLabel('组织名称', { exact: true }).isVisible()) {
-    if (!account.organization) {
-      throw new Error('缺少测试组织名称')
-    }
-    await page.getByLabel('组织名称', { exact: true }).fill(account.organization)
-    await page.getByRole('button', { name: '下一步', exact: true }).click()
-  }
+  await expect(page.getByLabel('组织名称', { exact: true })).toHaveCount(0)
   const enable = page.getByLabel('启用验证器', { exact: true })
   if (await enable.isVisible()) {
     await enable.check()

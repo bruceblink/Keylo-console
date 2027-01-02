@@ -1,5 +1,9 @@
 # Keylo Console 更新记录
 
+## 未发布
+
+- SaaS 安装向导使用站点名称初始化平台运营方，不再创建客户租户。首次安装须配对 Keylo OpenAPI 1.26.0。
+
 ## [1.1.0-rc.1] - 2027-01-01
 
 Keylo Console 1.1.0-rc.1

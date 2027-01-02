@@ -1,8 +1,8 @@
 {
   "source_ref": "main",
   "release": null,
-  "commit": "fbacb90b67ae8c4d830af670a6ed29ae9b181f47",
-  "sha256": "3926c676b72b6f4bac2433bd8e88a7e070841994504913c6d2f023c1a999fc3a",
-  "openapi_version": "1.25.0",
+  "commit": "4966a1dc7318a7eb5245e65fec4749e8f0e48a1b",
+  "sha256": "ec08d49a17a9c88dfba700d054a36d70dec4922ac5532da399001b6db7e04ab4",
+  "openapi_version": "1.26.0",
   "operation_count": 158
 }

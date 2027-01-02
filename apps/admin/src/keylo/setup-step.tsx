@@ -63,7 +63,15 @@ export function SetupStepFields({
             autoComplete: 'off',
             required: true,
           })}
-          {field('site_name', m.keylo_setup_site_name(), { required: true })}
+          {field('site_name', m.keylo_setup_site_name(), {
+            required: true,
+            'aria-describedby': bootstrap.mode === 'saas-platform' ? 'operator-hint' : undefined,
+          })}
+          {bootstrap.mode === 'saas-platform' && (
+            <p id="operator-hint" className="text-muted-foreground text-sm">
+              {m.keylo_setup_operator_hint()}
+            </p>
+          )}
           {field('public_url', m.keylo_setup_public_url(), {
             type: 'url',
             required: true,
@@ -89,11 +97,6 @@ export function SetupStepFields({
           </div>
         </>
       )
-    case 'organization':
-      return field('organization_name', m.keylo_organization_name(), {
-        autoComplete: 'organization',
-        required: true,
-      })
     case 'mfa':
       return (
         <SetupMfa

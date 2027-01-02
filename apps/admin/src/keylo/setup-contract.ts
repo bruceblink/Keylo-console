@@ -5,13 +5,12 @@ export type SetupValues = {
   installation_credential: string
   site_name: string
   public_url: string
-  organization_name: string
   username: string
   password: string
   code: string
 }
 export type SetupField = keyof SetupValues
-export type SetupStep = 'site' | 'administrator' | 'organization' | 'mfa'
+export type SetupStep = 'site' | 'administrator' | 'mfa'
 
 function validName(value: string) {
   return Boolean(value.trim()) && Array.from(value).length <= 200 && !hasControl(value)
@@ -54,9 +53,6 @@ export function invalidSetupFields(step: SetupStep, value: SetupValues, withMfa:
     if (!validPassword(value.password)) {
       invalid.push('password')
     }
-  }
-  if (step === 'organization' && !validName(value.organization_name)) {
-    invalid.push('organization_name')
   }
   if (step === 'mfa' && withMfa && !/^\d{6}$/.test(value.code)) {
     invalid.push('code')
@@ -103,7 +99,6 @@ export function setupRequest(
     site_name: value.site_name.trim(),
     public_url: value.public_url,
     administrator: { username: value.username, password: value.password },
-    ...(mode === 'saas-platform' ? { organization_name: value.organization_name.trim() } : {}),
     ...(secret ? { totp: { secret, code: value.code }, recovery_codes: true as const } : {}),
   }
 }

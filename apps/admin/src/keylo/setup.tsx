@@ -27,10 +27,7 @@ export function SetupPage() {
       setNotInstalled,
     },
   )
-  const steps: SetupStep[] =
-    bootstrap.mode === 'saas-platform'
-      ? ['site', 'administrator', 'organization', 'mfa']
-      : ['site', 'administrator', 'mfa']
+  const steps: SetupStep[] = ['site', 'administrator', 'mfa']
   const index = steps.indexOf(step)
   const blocked = bootstrap.mfa_setup_required && !bootstrap.mfa_setup_available
   usePageTitle(

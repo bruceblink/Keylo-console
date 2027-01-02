@@ -10,7 +10,7 @@ Released Console [v1.0.2](https://github.com/bruceblink/Keylo-console/releases/t
 
 Released Console [v1.0.3](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.3) pairs with [Keylo v3.0.4](https://github.com/bruceblink/Keylo/releases/tag/v3.0.4) and OpenAPI `1.23.0` (149 operations). See the [version baseline](docs/versions.md) for the pinned commits and digests.
 
-The Console candidate is `1.1.0-rc.1`, paired with Keylo 3.1. The paired OpenAPI specification is `1.25.0` (158 operations). See the [version baseline](docs/versions.md) for the exact commit and digest. No candidate tag or Release has been created. See the [deployment guide](docs/deployment.md) for compatibility limits and release order.
+The Console candidate is `1.1.0-rc.1`, paired with Keylo 3.1. The paired OpenAPI specification is `1.26.0` (158 operations). See the [version baseline](docs/versions.md) for the exact commit and digest. No candidate tag or Release has been created. See the [deployment guide](docs/deployment.md) for compatibility limits and release order.
 
 ## Features
 

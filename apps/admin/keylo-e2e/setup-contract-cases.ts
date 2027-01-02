@@ -23,7 +23,8 @@ test('多组织安装使用固定地址并绑定验证器', async ({ page, api }
     expect(body.mode).toBe('platform')
     expect(body.deployment_mode).toBe('saas-platform')
     expect(body.public_url).toBe(api.publicUrl)
-    expect(body.organization_name).toBe('First organization')
+    expect(body).not.toHaveProperty('organization_name')
+    expect(body.site_name).toBe('示例运营方')
     const totp = body.totp as { secret: string; code: string }
     expect(/^[A-Z2-7]{32}$/.test(totp.secret)).toBe(true)
     expect(totp.code === '123456').toBe(true)
@@ -33,7 +34,7 @@ test('多组织安装使用固定地址并绑定验证器', async ({ page, api }
     return {
       status: 201,
       json: {
-        organization_id: 'org-first',
+        organization_id: null,
         administrator_id: 'user-one',
         recovery_codes: syntheticRecoveryCodes,
       },
@@ -56,13 +57,14 @@ test('多组织安装使用固定地址并绑定验证器', async ({ page, api }
   )
   await expect(page.getByLabel('公开地址')).toHaveValue(api.publicUrl)
   await expect(page.getByLabel('公开地址')).toHaveAttribute('readonly', '')
+  await expect(page.getByLabel('站点名称')).toHaveAccessibleDescription(/初始化不会创建客户租户/)
+  await page.getByLabel('站点名称').fill('示例运营方')
   await page.getByLabel('初始化凭据').fill('synthetic-credential')
   await page.getByRole('button', { name: '下一步' }).click()
   await page.getByLabel('管理员用户名').fill('admin')
   await page.getByLabel('管理员密码').fill('TestPassword1!')
   await page.getByRole('button', { name: '下一步' }).click()
-  await page.getByLabel('组织名称').fill('First organization')
-  await page.getByRole('button', { name: '下一步' }).click()
+  await expect(page.getByLabel('组织名称')).toHaveCount(0)
   await expect(page.getByText('此部署要求管理员绑定验证器', { exact: true })).toBeVisible()
   await expect(page.getByRole('img', { name: /二维码/ })).toBeVisible()
   await page.getByLabel('验证码').fill('123456')
