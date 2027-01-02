@@ -185,7 +185,8 @@ test('real email binding and password reset preserve authenticator and recovery 
     await submit(publicPage, '/api/v1/session/verification', 200, '验证并登录')
     stage = '退出后使用离线恢复码申请换绑'
     await signOut(publicPage)
-    await publicPage.getByRole('button', { name: '手机丢失？使用恢复码更换验证器' }).click()
+    await publicPage.getByRole('link', { name: '忘记密码？' }).click()
+    await publicPage.getByRole('link', { name: '使用恢复码更换验证器' }).click()
     await publicPage.getByLabel('用户名', { exact: true }).fill(username)
     await publicPage.getByLabel('当前密码').fill(newPassword)
     await publicPage.getByLabel('单枚恢复码').fill(installed.recoveryCodes[0]!)

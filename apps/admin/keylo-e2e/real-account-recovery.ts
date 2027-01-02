@@ -58,7 +58,11 @@ test('real account recovery installation rebind and replacement codes', async ({
     codes = installed.recoveryCodes
     stage = '退出并使用恢复码申请换绑'
     await signOut(page)
-    await page.getByRole('button', { name: '手机丢失？使用恢复码更换验证器' }).click()
+    const recoveryEntry = page.getByRole('link', { name: /^(忘记密码？|恢复账户)$/ })
+    await recoveryEntry.click()
+    if (new URL(page.url()).pathname === '/account/password-reset') {
+      await page.getByRole('link', { name: '使用恢复码更换验证器' }).click()
+    }
     await page.getByLabel('用户名', { exact: true }).fill(username)
     await page.getByLabel('当前密码').fill(password)
     await page.getByLabel('单枚恢复码').fill(codes[0]!)
@@ -76,7 +80,10 @@ test('real account recovery installation rebind and replacement codes', async ({
       throw new Error('恢复码未替换')
     }
     stage = '拒绝旧恢复码'
-    await page.getByRole('button', { name: '手机丢失？使用恢复码更换验证器' }).click()
+    await recoveryEntry.click()
+    if (new URL(page.url()).pathname === '/account/password-reset') {
+      await page.getByRole('link', { name: '使用恢复码更换验证器' }).click()
+    }
     await page.getByLabel('用户名', { exact: true }).fill(username)
     await page.getByLabel('当前密码').fill(password)
     await page.getByLabel('单枚恢复码').fill(codes[1]!)

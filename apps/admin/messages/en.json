@@ -155,7 +155,7 @@
   "keylo_recovery_codes_replace_hint": "Generating new codes immediately invalidates all old codes. Enter your current password and an unused authenticator code.",
   "keylo_recovery_codes_lost": "If the codes were not received or you left this page, sign in with your authenticator and generate new codes.",
   "keylo_totp_rebind": "Replace authenticator",
-  "keylo_totp_rebind_login": "Lost your phone? Replace your authenticator with a recovery code",
+  "keylo_totp_rebind_login": "Replace your authenticator with a recovery code",
   "keylo_totp_rebind_intro": "Enter your username, password and one unused recovery code. Verifying the new authenticator invalidates the old authenticator and recovery codes.",
   "keylo_totp_rebind_current": "Replace with current authenticator code",
   "keylo_totp_recovery_code": "Recovery code",

@@ -155,7 +155,7 @@
   "keylo_recovery_codes_replace_hint": "重新生成后，所有旧恢复码立即失效。请输入当前密码和未使用的验证码。",
   "keylo_recovery_codes_lost": "未收到恢复码或已离开页面。请使用当前验证器登录，再重新生成恢复码。",
   "keylo_totp_rebind": "更换验证器",
-  "keylo_totp_rebind_login": "手机丢失？使用恢复码更换验证器",
+  "keylo_totp_rebind_login": "使用恢复码更换验证器",
   "keylo_totp_rebind_intro": "输入账号、密码和一枚未使用的恢复码。验证新手机后，旧验证器和旧恢复码将失效。",
   "keylo_totp_rebind_current": "使用当前验证码更换验证器",
   "keylo_totp_recovery_code": "单枚恢复码",

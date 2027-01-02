@@ -15,7 +15,7 @@ import {
   useFeedback,
   useFieldFocus,
 } from './feedback'
-import { navigate } from './navigation'
+import { navigate, useLocation } from './navigation'
 import { safeReturn } from './recovery'
 import { publishSessionEvent } from './session-events'
 import { SignInLinks, SignInNotices } from './sign-in-extras'
@@ -170,7 +170,7 @@ export function SignInPage({
   mfaUnavailable?: boolean
   retry: () => void
 }) {
-  const [rebind, setRebind] = useState(false)
+  const location = useLocation()
   const { pending, feedback, submit, field, backToLogin } = useSignIn(available)
   const setBootstrap = useKeylo((state) => state.setBootstrap)
   const invitations = useKeylo(
@@ -188,16 +188,18 @@ export function SignInPage({
     try {
       const next = await keyloClient.bootstrap()
       setBootstrap(next)
-      setRebind(false)
       navigate('/sign-in?totp=enabled', true)
     } catch {
-      setRebind(false)
       navigate('/sign-in?totp=unknown', true)
     }
   }
-  if (rebind) {
+  // 仅在登录初始化完成后进入换绑，沿用现有防跨站请求校验。
+  if (available && !pending && location === '/sign-in?totp=rebind') {
     return (
-      <AccountTotpRebind onCancel={() => setRebind(false)} onComplete={() => void finishRebind()} />
+      <AccountTotpRebind
+        onCancel={() => navigate('/sign-in', true)}
+        onComplete={() => void finishRebind()}
+      />
     )
   }
   return (
@@ -267,7 +269,6 @@ export function SignInPage({
           available={available}
           passwordRecovery={passwordRecovery}
           invitations={invitations}
-          onRebind={() => setRebind(true)}
         />
       </div>
     </div>
