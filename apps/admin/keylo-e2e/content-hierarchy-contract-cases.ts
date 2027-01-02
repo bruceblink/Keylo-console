@@ -6,8 +6,8 @@ import { adminRole, orgPath } from './org-contract-server'
 import { orgLogin } from './org-contract-ui'
 import { installAccounts } from './platform-accounts-contract-cases'
 
-async function textRect(locator: Locator) {
-  return locator.evaluate((element) => {
+async function textLeft(locator: Locator, relativeToCard = false) {
+  return locator.evaluate((element, relative) => {
     const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
     let node = walker.nextNode()
     while (node && !node.textContent?.trim()) {
@@ -19,12 +19,14 @@ async function textRect(locator: Locator) {
     const range = document.createRange()
     range.selectNodeContents(node)
     const rect = range.getBoundingClientRect()
-    return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom }
-  })
-}
-
-async function textLeft(locator: Locator) {
-  return (await textRect(locator)).left
+    // 异步布局可能移动整张卡片。必须在同一次读取中扣除卡片自身的位移。
+    const card = relative ? element.closest('[data-slot="card"]') : null
+    if (relative && !card) {
+      throw new Error('缺少趋势卡片')
+    }
+    const origin = card?.getBoundingClientRect().left ?? 0
+    return rect.left - origin
+  }, relativeToCard)
 }
 
 for (const width of [320, 360, 390, 430]) {
@@ -99,9 +101,9 @@ async function trendGeometry(page: Page, titleText: string, summary: RegExp, leg
   const title = page.getByRole('heading', { name: titleText, exact: true })
   const card = title.locator('..')
   await expect(card.getByText(summary)).toBeVisible()
-  const titleLeft = await textLeft(title)
-  const summaryLeft = await textLeft(card.getByText(summary))
-  const legendLeft = await textLeft(card.getByText(legend, { exact: true }).first())
+  const titleLeft = await textLeft(title, true)
+  const summaryLeft = await textLeft(card.getByText(summary), true)
+  const legendLeft = await textLeft(card.getByText(legend, { exact: true }).first(), true)
   expect(summaryLeft - titleLeft).toBeGreaterThanOrEqual(8)
   expect(legendLeft - titleLeft).toBeGreaterThanOrEqual(8)
   expect(summaryLeft - titleLeft).toBeLessThanOrEqual(16)
