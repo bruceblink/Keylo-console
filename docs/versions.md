@@ -1,5 +1,7 @@
 # 前端工具与依赖版本
 
+Keylo Console 1.1.0 与 Keylo 3.1.0 按 [K31-F1 联合设计冻结](acceptance/31-account-recovery.md)执行。设计编号不替代下方实际接口配对版本。
+
 已发布的 Console [v1.0.1](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.1) 配对 [Keylo v3.0.2](https://github.com/bruceblink/Keylo/releases/tag/v3.0.2)。Console 标签指向 `31b2a48f83a7122324507398c3f18f79771c0572`，Keylo 标签指向 `5c36b463335ddfae6e634063758fe8eadbfed688`。
 
 已发布的 Console [v1.0.2](https://github.com/bruceblink/Keylo-console/releases/tag/v1.0.2) 配对 [Keylo v3.0.3](https://github.com/bruceblink/Keylo/releases/tag/v3.0.3)。Console 标签指向 `58533116f31cb75820818dbf3f5208473d8993dd`，Keylo 标签指向 [`2829cda12057eaf1c3a5f6d3f4ce4732afd89ef1`](https://github.com/bruceblink/Keylo/commit/2829cda12057eaf1c3a5f6d3f4ce4732afd89ef1)。该镜像使用 OpenAPI `1.21.0`、142 个唯一操作，SHA-256 为 `4a84df7fc154d5fc393978b2a59bee154c6c9781961ee9ded84ed014a39c10c7`。
