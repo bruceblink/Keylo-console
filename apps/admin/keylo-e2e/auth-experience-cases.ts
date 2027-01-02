@@ -39,6 +39,7 @@ test('本地密码恢复入口可返回登录并关联密码提示', async ({ pa
   await page.getByRole('link', { name: '返回登录' }).click()
   await expect(page.getByRole('button', { name: '登录', exact: true })).toBeEnabled()
   await page.goto('/account/password-reset#token=synthetic-test-token')
+  await expect(page.getByRole('link', { name: '使用恢复码更换验证器' })).toHaveCount(0)
   await expect(page.getByLabel('新密码', { exact: true })).toHaveAccessibleDescription(
     '使用 8–72 个 UTF-8 字节，并包含大写字母、小写字母、数字和特殊字符。',
   )
@@ -57,6 +58,10 @@ test('独立 PKI 模式不显示密码恢复入口', async ({ page, orgApi }) =>
   await page.goto('/sign-in')
   await expect(page.getByRole('button', { name: '登录', exact: true })).toBeEnabled()
   await expect(page.getByRole('link', { name: '忘记密码？' })).toHaveCount(0)
+  await page.getByRole('link', { name: '恢复账户' }).click()
+  await expect(page.getByLabel('单枚恢复码')).toBeVisible()
+  await page.getByRole('button', { name: '取消', exact: true }).click()
+  await expect(page.getByRole('button', { name: '登录', exact: true })).toBeEnabled()
 })
 
 test('失效公共链接可以返回登录', async ({ page }) => {

@@ -83,46 +83,30 @@ export function SignInLinks({
   available,
   passwordRecovery,
   invitations,
-  onRebind,
 }: {
   pending: boolean
   available: boolean
   passwordRecovery: boolean
   invitations: boolean
-  onRebind: () => void
 }) {
+  if (pending || !available) {
+    return null
+  }
+  const linkStyle =
+    'text-muted-foreground hover:text-foreground w-fit text-sm underline underline-offset-4 focus-visible:outline-2'
   return (
-    <>
-      {!pending && available && (passwordRecovery || invitations) && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          {passwordRecovery && (
-            <a
-              href="/account/password-reset"
-              className="text-muted-foreground hover:text-foreground w-fit text-sm underline underline-offset-4 focus-visible:outline-2"
-            >
-              {m.keylo_public_forgot()}
-            </a>
-          )}
-          {invitations && (
-            <PageLink
-              href="/accept-invitation"
-              className="text-muted-foreground hover:text-foreground w-fit text-sm underline underline-offset-4 focus-visible:outline-2"
-            >
-              {m.keylo_accept_title()}
-            </PageLink>
-          )}
-        </div>
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <a
+        href={passwordRecovery ? '/account/password-reset' : '/sign-in?totp=rebind'}
+        className={linkStyle}
+      >
+        {passwordRecovery ? m.keylo_public_forgot() : m.keylo_public_reset()}
+      </a>
+      {invitations && (
+        <PageLink href="/accept-invitation" className={linkStyle}>
+          {m.keylo_accept_title()}
+        </PageLink>
       )}
-      {!pending && available && (
-        <Button
-          type="button"
-          variant="outline"
-          className="h-auto min-h-9 max-w-full justify-self-start whitespace-normal"
-          onClick={onRebind}
-        >
-          {m.keylo_totp_rebind_login()}
-        </Button>
-      )}
-    </>
+    </div>
   )
 }

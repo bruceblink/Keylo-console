@@ -73,6 +73,8 @@ export function PublicAccount({
     }
   }
 
+  const linkStyle =
+    'text-muted-foreground hover:text-foreground w-fit text-sm underline underline-offset-4 focus-visible:outline-2'
   const finished = status === 'reset' || status === 'verified' || status === 'unknown'
   const message =
     status === 'requested'
@@ -120,12 +122,16 @@ export function PublicAccount({
             onSubmit={submit}
           />
         )}
-        <a
-          className="text-muted-foreground hover:text-foreground w-fit text-sm underline underline-offset-4"
-          href="/sign-in"
-        >
-          {m.keylo_return_login()}
-        </a>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          {kind === 'reset' && !initialToken && !busy && (
+            <a href="/sign-in?totp=rebind" className={linkStyle}>
+              {m.keylo_totp_rebind_login()}
+            </a>
+          )}
+          <a className={linkStyle} href="/sign-in">
+            {m.keylo_return_login()}
+          </a>
+        </div>
       </div>
     </div>
   )

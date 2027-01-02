@@ -118,7 +118,10 @@ test('登录前使用恢复码换绑并确认离线保存', async ({ page, api }
     return { status: 200, json: { enabled: true, recovery_codes: syntheticRecoveryCodes } }
   })
   await page.goto('/sign-in')
-  await page.getByRole('button', { name: '手机丢失？使用恢复码更换验证器' }).click()
+  await expect(page.getByRole('button', { name: '登录', exact: true })).toBeEnabled()
+  await expect(page.getByText(/更换验证器/)).toHaveCount(0)
+  await page.getByRole('link', { name: '忘记密码？' }).click()
+  await page.getByRole('link', { name: '使用恢复码更换验证器' }).click()
   await page.getByLabel('用户名').fill('test-user')
   await page.getByLabel('当前密码').fill('test-password')
   await page.getByLabel('单枚恢复码').fill(syntheticRecoveryCodes[0]!)
