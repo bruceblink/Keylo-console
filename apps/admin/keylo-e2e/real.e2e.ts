@@ -53,7 +53,7 @@ import './real-dashboard-platform-permission-revocation'
 import './real-installation-mfa'
 import './real-installation-role-permissions'
 
-import { test, type Browser, type Page } from '@playwright/test'
+import { expect, test, type Browser, type Page } from '@playwright/test'
 
 import { openOverviewPermissions, showAccountPermission } from './account-permissions'
 import { registerRealBusinessFilesJobs } from './real-business-files-jobs'
@@ -257,9 +257,7 @@ test('real installation and session', async ({ browser, baseURL }) => {
       await page.getByLabel('管理员密码', { exact: true }).fill(required('KEYLO_E2E_PASSWORD'))
       await checkInput(page, '管理员用户名', 'KEYLO_E2E_USERNAME')
       await page.getByRole('button', { name: '下一步', exact: true }).click()
-      await page.getByLabel('组织名称', { exact: true }).fill(required('KEYLO_E2E_ORGANIZATION'))
-      await checkInput(page, '组织名称', 'KEYLO_E2E_ORGANIZATION')
-      await page.getByRole('button', { name: '下一步', exact: true }).click()
+      await expect(page.getByLabel('组织名称', { exact: true })).toHaveCount(0)
       await requestResult(page, 'POST', '/installation', 201, async () => {
         await page.getByRole('button', { name: '完成初始化', exact: true }).click()
       })

@@ -13,7 +13,6 @@ const values: SetupValues = {
   installation_credential: 'synthetic-credential',
   site_name: 'Test site',
   public_url: 'https://example.test',
-  organization_name: 'First organization',
   username: 'admin',
   password: 'TestPassword1!',
   code: '123456',
@@ -33,13 +32,18 @@ describe('安装向导', () => {
     }
   })
 
-  it('按部署模式创建请求，只有多组织平台创建组织', () => {
+  it('按部署模式创建请求，各模式均不提交客户组织', () => {
     expect(setupRequest('saas-platform', values)).toMatchObject({
       mode: 'platform',
       deployment_mode: 'saas-platform',
-      organization_name: values.organization_name,
+      site_name: values.site_name,
     })
-    for (const mode of ['standalone-admin', 'standalone-iam', 'standalone-pki'] as const) {
+    for (const mode of [
+      'saas-platform',
+      'standalone-admin',
+      'standalone-iam',
+      'standalone-pki',
+    ] as const) {
       expect(setupRequest(mode, values)).not.toHaveProperty('organization_name')
     }
   })

@@ -50,6 +50,9 @@ Keylo Console 1.1.0 配对 Keylo 3.1.0。开发顺序见[双仓主计划第 10 �
 当前 rc.1 仅覆盖 K31-01 和 K31-02。接下来依次验证管理员隔离、接管与组织授权、限时支持和跨仓发布条件。
 前端只展示后端返回的可用操作，不以界面隐藏代替服务端授权。
 
+当前安装向导配对 Keylo OpenAPI 1.26.0。SaaS 使用站点名称初始化运营方，不发送 `organization_name`。
+零客户安装后的真实平台会话、权限和首次开通仍待联调。以下 1.25.0 的验收记录只适用于当时的配对版本。
+
 2027-01-02（北京时间）在 Console `b2eb48efe1024b4c38e9fb9a1bebfd44e43b847b` 的基础上更新
 [配对清单](../../.github/keylo-openapi-pair.json)至 Keylo `fbacb90b67ae8c4d830af670a6ed29ae9b181f47`。
 规格为 OpenAPI 1.25.0，119 条路径、158 个唯一操作，文件摘要不变。
@@ -92,12 +95,12 @@ K31-01 已完成上述隔离验收。K31-02 在其基础上增加本人邮箱绑
 设置 `KEYLO_E2E_REAL=1` 和无凭据的本机 `KEYLO_E2E_BASE_URL`。
 每项新安装测试须使用独立的空数据库。
 
-| 测试标题                                                                          | 额外开关和输入                                                       |
-| --------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `real account recovery installation rebind and replacement codes`                 | `KEYLO_E2E_ACCOUNT_RECOVERY=1`，安装凭据、用户名、密码及所需组织名称 |
-| `real administrator OIDC requires MFA before consent`                             | `KEYLO_E2E_OIDC_FRESH_INSTALL=1`，同上，并准备 OIDC 回调测试服务     |
-| `real personal authenticator self-service`                                        | `KEYLO_E2E_ACCOUNT_TOTP=1`，独立普通账号的用户名和密码               |
-| `real email binding and password reset preserve authenticator and recovery codes` | `KEYLO_E2E_ACCOUNT_EMAIL=1`，安装输入及本机 Mailpit 地址             |
+| 测试标题                                                                          | 额外开关和输入                                                   |
+| --------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `real account recovery installation rebind and replacement codes`                 | `KEYLO_E2E_ACCOUNT_RECOVERY=1`，安装凭据、用户名和密码           |
+| `real administrator OIDC requires MFA before consent`                             | `KEYLO_E2E_OIDC_FRESH_INSTALL=1`，同上，并准备 OIDC 回调测试服务 |
+| `real personal authenticator self-service`                                        | `KEYLO_E2E_ACCOUNT_TOTP=1`，独立普通账号的用户名和密码           |
+| `real email binding and password reset preserve authenticator and recovery codes` | `KEYLO_E2E_ACCOUNT_EMAIL=1`，安装输入及本机 Mailpit 地址         |
 
 运行时按标题筛选，避免在同一数据库重复安装。
 

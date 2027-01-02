@@ -10,9 +10,6 @@ export function fieldStep(name: SetupField): SetupStep {
   if (name === 'username' || name === 'password') {
     return 'administrator'
   }
-  if (name === 'organization_name') {
-    return 'organization'
-  }
   if (name === 'code') {
     return 'mfa'
   }
@@ -26,7 +23,6 @@ function issueField(path: string[]): SetupField | undefined {
     name === 'username' ||
     name === 'password' ||
     name === 'installation_credential' ||
-    name === 'organization_name' ||
     name === 'site_name' ||
     name === 'public_url'
   ) {
@@ -41,7 +37,6 @@ export function useSetupForm(bootstrap: Bootstrap) {
       installation_credential: '',
       site_name: bootstrap.site_name,
       public_url: bootstrap.public_url ?? window.location.origin,
-      organization_name: '',
       username: '',
       password: '',
       code: '',

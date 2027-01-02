@@ -2608,6 +2608,7 @@
   "keylo_setup_mfa_available": "The service supports authenticator setup.",
   "keylo_setup_complete": "Setup is complete. Sign in with your platform administrator account.",
   "keylo_setup_complete_mfa": "Setup and authenticator binding are complete. Wait for a new code before signing in.",
+  "keylo_setup_operator_hint": "The site name also identifies the platform operator. Setup creates no customer tenants.",
   "keylo_setup_site_name": "Site name",
   "keylo_setup_public_url": "Public URL",
   "keylo_setup_platform_admin": "Platform administrator",
